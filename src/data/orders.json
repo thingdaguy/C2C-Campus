@@ -1,0 +1,314 @@
+{
+  "orders": [
+    {
+      "id": "ord-01",
+      "orderCode": "UTE-2026-0001",
+      "buyerId": "usr-05",
+      "sellerId": "usr-02",
+      "meetingPointId": "mp-library",
+      "items": [
+        {
+          "id": "oi-01",
+          "listingId": "lst-01",
+          "quantity": 1,
+          "unitPrice": 65000,
+          "pointValue": 65
+        }
+      ],
+      "totalAmount": 65000,
+      "totalPoints": 65,
+      "status": "COMPLETED",
+      "meetupTime": "2026-03-02T10:00:00.000Z",
+      "createdAt": "2026-03-01T18:10:00.000Z"
+    },
+    {
+      "id": "ord-02",
+      "orderCode": "UTE-2026-0002",
+      "buyerId": "usr-03",
+      "sellerId": "usr-01",
+      "meetingPointId": "mp-dorm-a",
+      "items": [
+        {
+          "id": "oi-02",
+          "listingId": "lst-02",
+          "quantity": 1,
+          "unitPrice": 85000,
+          "pointValue": 85
+        }
+      ],
+      "totalAmount": 85000,
+      "totalPoints": 85,
+      "status": "COMPLETED",
+      "meetupTime": "2026-03-03T14:30:00.000Z",
+      "createdAt": "2026-03-02T20:05:00.000Z"
+    },
+    {
+      "id": "ord-03",
+      "orderCode": "UTE-2026-0003",
+      "buyerId": "usr-05",
+      "sellerId": "usr-04",
+      "meetingPointId": "mp-lab",
+      "items": [
+        {
+          "id": "oi-03",
+          "listingId": "lst-03",
+          "quantity": 1,
+          "unitPrice": 190000,
+          "pointValue": 190
+        }
+      ],
+      "totalAmount": 190000,
+      "totalPoints": 190,
+      "status": "PAID",
+      "meetupTime": "2026-03-14T09:00:00.000Z",
+      "createdAt": "2026-03-04T09:15:00.000Z"
+    },
+    {
+      "id": "ord-04",
+      "orderCode": "UTE-2026-0004",
+      "buyerId": "usr-04",
+      "sellerId": "usr-03",
+      "meetingPointId": "mp-main",
+      "items": [
+        {
+          "id": "oi-04",
+          "listingId": "lst-04",
+          "quantity": 1,
+          "unitPrice": 420000,
+          "pointValue": 420
+        }
+      ],
+      "totalAmount": 420000,
+      "totalPoints": 420,
+      "status": "MEETUP_SET",
+      "meetupTime": "2026-03-15T15:00:00.000Z",
+      "createdAt": "2026-03-05T11:20:00.000Z"
+    },
+    {
+      "id": "ord-05",
+      "orderCode": "UTE-2026-0005",
+      "buyerId": "usr-03",
+      "sellerId": "usr-01",
+      "meetingPointId": "mp-library",
+      "items": [
+        {
+          "id": "oi-05",
+          "listingId": "lst-05",
+          "quantity": 1,
+          "unitPrice": 0,
+          "pointValue": 0
+        }
+      ],
+      "totalAmount": 0,
+      "totalPoints": 0,
+      "status": "COMPLETED",
+      "meetupTime": "2026-03-06T11:30:00.000Z",
+      "createdAt": "2026-03-05T19:40:00.000Z"
+    },
+    {
+      "id": "ord-06",
+      "orderCode": "UTE-2026-0006",
+      "buyerId": "usr-01",
+      "sellerId": "usr-05",
+      "meetingPointId": "mp-dorm-b",
+      "items": [
+        {
+          "id": "oi-06",
+          "listingId": "lst-06",
+          "quantity": 1,
+          "unitPrice": 120000,
+          "pointValue": 120
+        }
+      ],
+      "totalAmount": 120000,
+      "totalPoints": 120,
+      "status": "MEETUP_SET",
+      "meetupTime": "2026-03-16T16:00:00.000Z",
+      "createdAt": "2026-03-07T08:50:00.000Z"
+    },
+    {
+      "id": "ord-07",
+      "orderCode": "UTE-2026-0007",
+      "buyerId": "usr-05",
+      "sellerId": "usr-02",
+      "meetingPointId": "mp-main",
+      "items": [
+        {
+          "id": "oi-07",
+          "listingId": "lst-07",
+          "quantity": 1,
+          "unitPrice": 55000,
+          "pointValue": 55
+        }
+      ],
+      "totalAmount": 55000,
+      "totalPoints": 55,
+      "status": "COMPLETED",
+      "meetupTime": "2026-03-08T13:00:00.000Z",
+      "createdAt": "2026-03-07T14:10:00.000Z"
+    },
+    {
+      "id": "ord-08",
+      "orderCode": "UTE-2026-0008",
+      "buyerId": "usr-02",
+      "sellerId": "usr-04",
+      "meetingPointId": "mp-library",
+      "items": [
+        {
+          "id": "oi-08",
+          "listingId": "lst-08",
+          "quantity": 1,
+          "unitPrice": 680000,
+          "pointValue": 680
+        }
+      ],
+      "totalAmount": 680000,
+      "totalPoints": 680,
+      "status": "PENDING",
+      "meetupTime": "2026-03-17T10:30:00.000Z",
+      "createdAt": "2026-03-09T12:00:00.000Z"
+    },
+    {
+      "id": "ord-09",
+      "orderCode": "UTE-2026-0009",
+      "buyerId": "usr-06",
+      "sellerId": "usr-03",
+      "meetingPointId": "mp-lab",
+      "items": [
+        {
+          "id": "oi-09",
+          "listingId": "lst-09",
+          "quantity": 1,
+          "unitPrice": 240000,
+          "pointValue": 240
+        }
+      ],
+      "totalAmount": 240000,
+      "totalPoints": 240,
+      "status": "CANCELLED",
+      "meetupTime": "2026-03-11T09:00:00.000Z",
+      "createdAt": "2026-03-10T10:25:00.000Z"
+    },
+    {
+      "id": "ord-10",
+      "orderCode": "UTE-2026-0010",
+      "buyerId": "usr-01",
+      "sellerId": "usr-05",
+      "meetingPointId": "mp-dorm-a",
+      "items": [
+        {
+          "id": "oi-10",
+          "listingId": "lst-10",
+          "quantity": 1,
+          "unitPrice": 45000,
+          "pointValue": 45
+        }
+      ],
+      "totalAmount": 45000,
+      "totalPoints": 45,
+      "status": "PAID",
+      "meetupTime": "2026-03-18T14:00:00.000Z",
+      "createdAt": "2026-03-12T15:45:00.000Z"
+    }
+  ],
+  "payments": [
+    {
+      "id": "pay-01",
+      "orderId": "ord-01",
+      "method": "VIETQR",
+      "qrPayload": "00020101021238570010A000000727012700069704360113UTE2026000153037045405650005802VN6304A1B2",
+      "amount": 65000,
+      "pointsUsed": 0,
+      "signatureHash": "sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+      "paidAt": "2026-03-02T10:05:00.000Z"
+    },
+    {
+      "id": "pay-02",
+      "orderId": "ord-02",
+      "method": "DIRECT_SWAP",
+      "qrPayload": "",
+      "amount": 0,
+      "pointsUsed": 85,
+      "signatureHash": "sha256:4b227777d4dd1fc61c6f884f48641d02b4d121d3fd328cb08b5531fcacdabf8a",
+      "paidAt": "2026-03-03T14:35:00.000Z"
+    },
+    {
+      "id": "pay-03",
+      "orderId": "ord-03",
+      "method": "MOMO_SANDBOX",
+      "qrPayload": "momo://sandbox/pay?orderCode=UTE-2026-0003&amount=190000",
+      "amount": 190000,
+      "pointsUsed": 0,
+      "signatureHash": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "paidAt": "2026-03-04T09:20:00.000Z"
+    },
+    {
+      "id": "pay-04",
+      "orderId": "ord-05",
+      "method": "CREDIT_POINTS",
+      "qrPayload": "",
+      "amount": 0,
+      "pointsUsed": 0,
+      "signatureHash": "sha256:6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+      "paidAt": "2026-03-06T11:32:00.000Z"
+    },
+    {
+      "id": "pay-05",
+      "orderId": "ord-07",
+      "method": "CREDIT_POINTS",
+      "qrPayload": "",
+      "amount": 0,
+      "pointsUsed": 55,
+      "signatureHash": "sha256:d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35",
+      "paidAt": "2026-03-08T13:05:00.000Z"
+    },
+    {
+      "id": "pay-06",
+      "orderId": "ord-10",
+      "method": "VIETQR",
+      "qrPayload": "00020101021238570010A000000727012700069704360113UTE2026001053037045405450005802VN6304C3D4",
+      "amount": 45000,
+      "pointsUsed": 0,
+      "signatureHash": "sha256:4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce",
+      "paidAt": "2026-03-12T15:50:00.000Z"
+    }
+  ],
+  "reviews": [
+    {
+      "id": "rev-01",
+      "orderId": "ord-01",
+      "reviewerId": "usr-05",
+      "targetUserId": "usr-02",
+      "rating": 5,
+      "comment": "Sách mới tinh, bạn Vy giao đúng giờ ở Thư viện Trung tâm còn tặng thêm file đề cương.",
+      "createdAt": "2026-03-02T11:00:00.000Z"
+    },
+    {
+      "id": "rev-02",
+      "orderId": "ord-02",
+      "reviewerId": "usr-03",
+      "targetUserId": "usr-01",
+      "rating": 5,
+      "comment": "Trao đổi nhanh gọn tại KTX Khu A, ghi chú môn Học máy rất dễ hiểu.",
+      "createdAt": "2026-03-03T15:10:00.000Z"
+    },
+    {
+      "id": "rev-03",
+      "orderId": "ord-05",
+      "reviewerId": "usr-03",
+      "targetUserId": "usr-01",
+      "rating": 5,
+      "comment": "Cảm ơn bạn đã chia sẻ tài liệu lab AWS miễn phí cho sinh viên khóa sau!",
+      "createdAt": "2026-03-06T12:00:00.000Z"
+    },
+    {
+      "id": "rev-04",
+      "orderId": "ord-07",
+      "reviewerId": "usr-05",
+      "targetUserId": "usr-02",
+      "rating": 4,
+      "comment": "Giao dịch bằng điểm tín nhiệm mượt mà, sách đúng mô tả.",
+      "createdAt": "2026-03-08T14:20:00.000Z"
+    }
+  ]
+}

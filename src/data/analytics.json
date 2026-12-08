@@ -1,0 +1,211 @@
+{
+  "behaviorEvents": [
+    {
+      "id": "evt-w01",
+      "userId": "usr-01",
+      "sessionId": "sess-w01-a",
+      "eventType": "W1_COURSE_SEARCH",
+      "courseCode": "DBMS330284",
+      "utmSource": "hcmute_portal",
+      "utmCampaign": "dau_ky_2026",
+      "deviceType": "desktop",
+      "createdAt": "2026-01-12T08:15:00.000Z"
+    },
+    {
+      "id": "evt-w02",
+      "userId": "usr-02",
+      "sessionId": "sess-w02-a",
+      "eventType": "W2_LISTING_VIEW",
+      "courseCode": "ECOM430984",
+      "utmSource": "facebook_ute_confession",
+      "utmCampaign": "cho_giao_trinh_w2",
+      "deviceType": "mobile",
+      "createdAt": "2026-01-19T10:30:00.000Z"
+    },
+    {
+      "id": "evt-w03",
+      "userId": "usr-05",
+      "sessionId": "sess-w03-a",
+      "eventType": "W3_FILTER_TEXTBOOK",
+      "courseCode": "ENG101",
+      "utmSource": "zalo_lop",
+      "utmCampaign": "tieng_anh_hoc_thuat",
+      "deviceType": "mobile",
+      "createdAt": "2026-01-26T14:00:00.000Z"
+    },
+    {
+      "id": "evt-w04",
+      "userId": "usr-03",
+      "sessionId": "sess-w04-a",
+      "eventType": "W4_MEETUP_BOOKED",
+      "courseCode": "DBMS330284",
+      "utmSource": "direct",
+      "utmCampaign": "dau_ky_2026",
+      "deviceType": "mobile",
+      "createdAt": "2026-02-02T09:45:00.000Z"
+    },
+    {
+      "id": "evt-w05",
+      "userId": "usr-04",
+      "sessionId": "sess-w05-a",
+      "eventType": "W5_SWAP_PROPOSED",
+      "courseCode": "PRSE331079",
+      "utmSource": "hcmute_portal",
+      "utmCampaign": "trao_doi_do_an",
+      "deviceType": "desktop",
+      "createdAt": "2026-02-09T11:20:00.000Z"
+    },
+    {
+      "id": "evt-w06",
+      "userId": "usr-01",
+      "sessionId": "sess-w06-a",
+      "eventType": "W6_LISTING_CREATED",
+      "courseCode": "MALE431984",
+      "utmSource": "referral_ute",
+      "utmCampaign": "ai_ml_week6",
+      "deviceType": "desktop",
+      "createdAt": "2026-02-16T15:10:00.000Z"
+    },
+    {
+      "id": "evt-w07",
+      "userId": "usr-02",
+      "sessionId": "sess-w07-a",
+      "eventType": "W7_VIETQR_CHECKOUT",
+      "courseCode": "CLCO332779",
+      "utmSource": "facebook_ute_confession",
+      "utmCampaign": "midterm_prep_w7",
+      "deviceType": "mobile",
+      "createdAt": "2026-02-23T16:40:00.000Z"
+    },
+    {
+      "id": "evt-w08",
+      "userId": "usr-05",
+      "sessionId": "sess-w08-a",
+      "eventType": "W8_REVIEW_SUBMITTED",
+      "courseCode": "ECOM430984",
+      "utmSource": "zalo_lop",
+      "utmCampaign": "midterm_prep_w8",
+      "deviceType": "mobile",
+      "createdAt": "2026-03-02T11:05:00.000Z"
+    },
+    {
+      "id": "evt-w09",
+      "userId": "usr-04",
+      "sessionId": "sess-w09-a",
+      "eventType": "W9_LAB_KIT_REQUEST",
+      "courseCode": "NETW330580",
+      "utmSource": "hcmute_portal",
+      "utmCampaign": "lab_week9",
+      "deviceType": "desktop",
+      "createdAt": "2026-03-09T13:15:00.000Z"
+    },
+    {
+      "id": "evt-w10",
+      "userId": "usr-03",
+      "sessionId": "sess-w10-a",
+      "eventType": "W10_MOMO_SANDBOX_PAY",
+      "courseCode": "SPPR330885",
+      "utmSource": "direct",
+      "utmCampaign": "do_an_nhung_w10",
+      "deviceType": "mobile",
+      "createdAt": "2026-03-16T10:00:00.000Z"
+    },
+    {
+      "id": "evt-w11",
+      "userId": "usr-06",
+      "sessionId": "sess-w11-a",
+      "eventType": "W11_CREDIT_POINTS_REDEEM",
+      "courseCode": "ECOM430984",
+      "utmSource": "referral_ute",
+      "utmCampaign": "ute_credit_w11",
+      "deviceType": "mobile",
+      "createdAt": "2026-03-23T09:30:00.000Z"
+    },
+    {
+      "id": "evt-w12",
+      "userId": "usr-01",
+      "sessionId": "sess-w12-a",
+      "eventType": "W12_FREE_SHARE_CLAIMED",
+      "courseCode": "CLCO332779",
+      "utmSource": "facebook_ute_confession",
+      "utmCampaign": "chia_se_tai_lieu_w12",
+      "deviceType": "desktop",
+      "createdAt": "2026-03-30T14:50:00.000Z"
+    },
+    {
+      "id": "evt-w13",
+      "userId": "usr-02",
+      "sessionId": "sess-w13-a",
+      "eventType": "W13_FACULTY_EXCHANGE",
+      "courseCode": "PRSE331079",
+      "utmSource": "zalo_lop",
+      "utmCampaign": "on_thi_cuoi_ky",
+      "deviceType": "mobile",
+      "createdAt": "2026-04-06T16:20:00.000Z"
+    },
+    {
+      "id": "evt-w14",
+      "userId": "usr-04",
+      "sessionId": "sess-w14-a",
+      "eventType": "W14_FACULTY_EXCHANGE",
+      "courseCode": "MALE431984",
+      "utmSource": "hcmute_portal",
+      "utmCampaign": "on_thi_cuoi_ky",
+      "deviceType": "desktop",
+      "createdAt": "2026-04-13T11:10:00.000Z"
+    },
+    {
+      "id": "evt-w15",
+      "userId": "usr-05",
+      "sessionId": "sess-w15-a",
+      "eventType": "W15_SEMESTER_WRAPUP",
+      "courseCode": "SPPR330885",
+      "utmSource": "direct",
+      "utmCampaign": "tong_ket_hk2",
+      "deviceType": "mobile",
+      "createdAt": "2026-04-20T18:00:00.000Z"
+    }
+  ],
+  "securityAuditLogs": [
+    {
+      "id": "sec-01",
+      "userId": "usr-06",
+      "action": "MULTIPLE_OTP_FAILURES_EDU_EMAIL",
+      "ipAddress": "115.79.142.18",
+      "riskLevel": "MEDIUM",
+      "createdAt": "2026-03-01T14:22:10.000Z"
+    },
+    {
+      "id": "sec-02",
+      "userId": "usr-05",
+      "action": "VIETQR_SIGNATURE_MISMATCH_RETRY",
+      "ipAddress": "14.161.22.94",
+      "riskLevel": "HIGH",
+      "createdAt": "2026-03-04T09:18:45.000Z"
+    },
+    {
+      "id": "sec-03",
+      "userId": "usr-03",
+      "action": "NEW_DEVICE_LOGIN_CAMPUS_WIFI",
+      "ipAddress": "171.244.63.102",
+      "riskLevel": "LOW",
+      "createdAt": "2026-03-06T07:55:00.000Z"
+    },
+    {
+      "id": "sec-04",
+      "userId": "usr-06",
+      "action": "RAPID_ORDER_CANCELLATION_DETECTED",
+      "ipAddress": "115.79.142.18",
+      "riskLevel": "HIGH",
+      "createdAt": "2026-03-10T10:27:30.000Z"
+    },
+    {
+      "id": "sec-05",
+      "userId": "usr-01",
+      "action": "ADMIN_ROLE_AUDIT_EXPORT",
+      "ipAddress": "203.162.4.190",
+      "riskLevel": "LOW",
+      "createdAt": "2026-03-12T17:05:12.000Z"
+    }
+  ]
+}

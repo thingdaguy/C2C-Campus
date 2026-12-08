@@ -1,0 +1,42 @@
+[
+  {
+    "id": "mp-library",
+    "campusZone": "LIBRARY",
+    "buildingName": "Thư viện Trung tâm HCMUTE (Tầng trệt)",
+    "latitude": 10.85072,
+    "longitude": 106.77181,
+    "isActive": true
+  },
+  {
+    "id": "mp-dorm-a",
+    "campusZone": "DORM_A",
+    "buildingName": "Sảnh Ký túc xá Khu A",
+    "latitude": 10.85214,
+    "longitude": 106.77045,
+    "isActive": true
+  },
+  {
+    "id": "mp-dorm-b",
+    "campusZone": "DORM_B",
+    "buildingName": "Cổng Ký túc xá Khu B",
+    "latitude": 10.85341,
+    "longitude": 106.77322,
+    "isActive": true
+  },
+  {
+    "id": "mp-main",
+    "campusZone": "MAIN_CAMPUS",
+    "buildingName": "Sảnh Tòa A2 (Khu Trung tâm)",
+    "latitude": 10.85031,
+    "longitude": 106.77219,
+    "isActive": true
+  },
+  {
+    "id": "mp-lab",
+    "campusZone": "LAB_AREA",
+    "buildingName": "Xưởng Thực hành Cơ khí",
+    "latitude": 10.84952,
+    "longitude": 106.77294,
+    "isActive": true
+  }
+]

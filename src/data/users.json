@@ -1,0 +1,108 @@
+{
+  "users": [
+    {
+      "id": "usr-01",
+      "studentCode": "22110101",
+      "eduEmail": "22110101@student.hcmute.edu.vn",
+      "fullName": "Nguyễn Minh Khôi",
+      "faculty": "CNTT",
+      "creditPoints": 420,
+      "trustScore": 4.9,
+      "role": "ADMIN",
+      "status": "ACTIVE"
+    },
+    {
+      "id": "usr-02",
+      "studentCode": "22110215",
+      "eduEmail": "22110215@student.hcmute.edu.vn",
+      "fullName": "Trần Thảo Vy",
+      "faculty": "Kinh tế",
+      "creditPoints": 310,
+      "trustScore": 4.8,
+      "role": "MODERATOR",
+      "status": "ACTIVE"
+    },
+    {
+      "id": "usr-03",
+      "studentCode": "23145032",
+      "eduEmail": "23145032@student.hcmute.edu.vn",
+      "fullName": "Lê Hoàng Nam",
+      "faculty": "Cơ khí",
+      "creditPoints": 185,
+      "trustScore": 4.7,
+      "role": "STUDENT",
+      "status": "ACTIVE"
+    },
+    {
+      "id": "usr-04",
+      "studentCode": "22142088",
+      "eduEmail": "22142088@student.hcmute.edu.vn",
+      "fullName": "Phạm Gia Hân",
+      "faculty": "Điện - Điện tử",
+      "creditPoints": 260,
+      "trustScore": 4.9,
+      "role": "STUDENT",
+      "status": "ACTIVE"
+    },
+    {
+      "id": "usr-05",
+      "studentCode": "23110344",
+      "eduEmail": "23110344@student.hcmute.edu.vn",
+      "fullName": "Võ Quốc Bảo",
+      "faculty": "CNTT",
+      "creditPoints": 95,
+      "trustScore": 4.5,
+      "role": "STUDENT",
+      "status": "ACTIVE"
+    },
+    {
+      "id": "usr-06",
+      "studentCode": "24126019",
+      "eduEmail": "24126019@student.hcmute.edu.vn",
+      "fullName": "Đặng Ngọc Mai",
+      "faculty": "Kinh tế",
+      "creditPoints": 50,
+      "trustScore": 4.2,
+      "role": "STUDENT",
+      "status": "PENDING_VERIFY"
+    }
+  ],
+  "referrals": [
+    {
+      "id": "ref-01",
+      "inviterId": "usr-01",
+      "inviteeEmail": "23110344@student.hcmute.edu.vn",
+      "referralCode": "UTE-KHOI-2211",
+      "bonusListings": 3,
+      "isRedeemed": true,
+      "createdAt": "2026-02-10T08:30:00.000Z"
+    },
+    {
+      "id": "ref-02",
+      "inviterId": "usr-02",
+      "inviteeEmail": "24126019@student.hcmute.edu.vn",
+      "referralCode": "UTE-VY-2215",
+      "bonusListings": 2,
+      "isRedeemed": false,
+      "createdAt": "2026-03-01T14:15:00.000Z"
+    },
+    {
+      "id": "ref-03",
+      "inviterId": "usr-04",
+      "inviteeEmail": "23145032@student.hcmute.edu.vn",
+      "referralCode": "UTE-HAN-2088",
+      "bonusListings": 3,
+      "isRedeemed": true,
+      "createdAt": "2026-02-18T09:45:00.000Z"
+    },
+    {
+      "id": "ref-04",
+      "inviterId": "usr-03",
+      "inviteeEmail": "24145112@student.hcmute.edu.vn",
+      "referralCode": "UTE-NAM-5032",
+      "bonusListings": 2,
+      "isRedeemed": false,
+      "createdAt": "2026-03-12T16:20:00.000Z"
+    }
+  ]
+}

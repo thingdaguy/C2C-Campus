@@ -1,0 +1,66 @@
+[
+  {
+    "id": "crs-01",
+    "courseCode": "ECOM430984",
+    "courseName": "Thương mại điện tử",
+    "faculty": "Kinh tế",
+    "semesterWeek": 8,
+    "seoSlug": "thuong-mai-dien-tu-ecom430984"
+  },
+  {
+    "id": "crs-02",
+    "courseCode": "MALE431984",
+    "courseName": "Học máy",
+    "faculty": "CNTT",
+    "semesterWeek": 6,
+    "seoSlug": "hoc-may-male431984"
+  },
+  {
+    "id": "crs-03",
+    "courseCode": "SPPR330885",
+    "courseName": "Xử lý tiếng nói",
+    "faculty": "CNTT",
+    "semesterWeek": 10,
+    "seoSlug": "xu-ly-tieng-noi-sppr330885"
+  },
+  {
+    "id": "crs-04",
+    "courseCode": "CLCO332779",
+    "courseName": "Điện toán đám mây",
+    "faculty": "CNTT",
+    "semesterWeek": 7,
+    "seoSlug": "dien-toan-dam-may-clco332779"
+  },
+  {
+    "id": "crs-05",
+    "courseCode": "PRSE331079",
+    "courseName": "Công nghệ phần mềm",
+    "faculty": "CNTT",
+    "semesterWeek": 5,
+    "seoSlug": "cong-nghe-phan-mem-prse331079"
+  },
+  {
+    "id": "crs-06",
+    "courseCode": "DBMS330284",
+    "courseName": "Cơ sở dữ liệu",
+    "faculty": "CNTT",
+    "semesterWeek": 4,
+    "seoSlug": "co-so-du-lieu-dbms330284"
+  },
+  {
+    "id": "crs-07",
+    "courseCode": "NETW330580",
+    "courseName": "Mạng máy tính",
+    "faculty": "CNTT",
+    "semesterWeek": 9,
+    "seoSlug": "mang-may-tinh-netw330580"
+  },
+  {
+    "id": "crs-08",
+    "courseCode": "ENG101",
+    "courseName": "Tiếng Anh học thuật",
+    "faculty": "Ngoại ngữ",
+    "semesterWeek": 3,
+    "seoSlug": "tieng-anh-hoc-thuat-eng101"
+  }
+]
