@@ -43,40 +43,6 @@ function buildFilterHref(
   return qs ? `/?${qs}` : '/';
 }
 
-function CategoryTabIcon({ category }: { category?: ListingCategory }) {
-  if (!category) {
-    return (
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" className="h-5 w-5" aria-hidden="true">
-        <rect x="3" y="3" width="7" height="7" rx="1.5" />
-        <rect x="14" y="3" width="7" height="7" rx="1.5" />
-        <rect x="3" y="14" width="7" height="7" rx="1.5" />
-        <rect x="14" y="14" width="7" height="7" rx="1.5" />
-      </svg>
-    );
-  }
-  if (category === 'TEXTBOOK') {
-    return (
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" className="h-5 w-5" aria-hidden="true">
-        <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
-        <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
-      </svg>
-    );
-  }
-  if (category === 'STUDY_DEVICE') {
-    return (
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" className="h-5 w-5" aria-hidden="true">
-        <rect x="4" y="2" width="16" height="20" rx="2" />
-        <path d="M8 6h8M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01M8 18h8" />
-      </svg>
-    );
-  }
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" className="h-5 w-5" aria-hidden="true">
-      <path d="M9 3h6M10 3v6l-4.5 8.2A2 2 0 0 0 7.25 20h9.5a2 2 0 0 0 1.75-2.8L14 9V3M7.5 15h9" />
-    </svg>
-  );
-}
-
 export default function FilterPillBar({ faculties, activeFilter }: FilterPillBarProps) {
   const hasAnyFilter = Boolean(
     activeFilter.q ||
@@ -88,9 +54,9 @@ export default function FilterPillBar({ faculties, activeFilter }: FilterPillBar
   );
 
   return (
-    <section aria-label="Danh mục và bộ lọc" className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-brand-border/50">
-        <div className="flex items-center gap-8 overflow-x-auto">
+    <section aria-label="Danh mục và bộ lọc" className="space-y-4">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-brand-border">
+        <div className="flex items-center gap-7 overflow-x-auto">
           {CATEGORY_TABS.map((tab) => {
             const isActive =
               tab.value === undefined
@@ -101,20 +67,20 @@ export default function FilterPillBar({ faculties, activeFilter }: FilterPillBar
               <Link
                 key={tab.label}
                 href={buildFilterHref(activeFilter, { category: tab.value })}
-                className={`flex shrink-0 flex-col items-center gap-2 border-b-2 pb-3.5 text-xs transition ${
+                aria-current={isActive ? 'page' : undefined}
+                className={`inline-flex min-h-[42px] shrink-0 items-center border-b-2 pb-2.5 text-sm transition-colors duration-150 ${
                   isActive
-                    ? 'border-brand font-semibold text-slate-900'
-                    : 'border-transparent font-medium text-slate-500 hover:border-slate-300 hover:text-slate-900'
+                    ? 'border-nocturne font-semibold text-foreground'
+                    : 'border-transparent font-medium text-brand-muted hover:border-brand-border hover:text-foreground'
                 }`}
               >
-                <CategoryTabIcon category={tab.value} />
-                <span>{tab.label}</span>
+                {tab.label}
               </Link>
             );
           })}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 pb-3">
+        <div className="flex flex-wrap items-center gap-4 pb-2.5 text-[13px]">
           {LISTING_TYPE_OPTIONS.map((typeOpt) => {
             const isActive = activeFilter.listingType === typeOpt.value;
             return (
@@ -123,10 +89,10 @@ export default function FilterPillBar({ faculties, activeFilter }: FilterPillBar
                 href={buildFilterHref(activeFilter, {
                   listingType: isActive ? undefined : typeOpt.value,
                 })}
-                className={`rounded-full border px-3 py-1.5 text-xs font-medium transition ${
+                className={`border-b py-0.5 transition-colors duration-150 ${
                   isActive
-                    ? 'border-brand bg-brand text-white'
-                    : 'border-slate-200 bg-white text-slate-700 hover:border-slate-400'
+                    ? 'border-brand font-semibold text-brand'
+                    : 'border-transparent font-medium text-ink-secondary hover:text-foreground'
                 }`}
               >
                 {typeOpt.label}
@@ -137,7 +103,7 @@ export default function FilterPillBar({ faculties, activeFilter }: FilterPillBar
           {hasAnyFilter && (
             <Link
               href="/"
-              className="rounded-full border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-100"
+              className="rounded-sm border border-danger-border bg-danger-soft px-2.5 py-1 text-xs font-semibold text-danger transition-colors duration-150 hover:bg-danger/10"
             >
               Xóa lọc
             </Link>
@@ -145,14 +111,14 @@ export default function FilterPillBar({ faculties, activeFilter }: FilterPillBar
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 text-xs">
-        <span className="font-medium text-slate-400">Khoa:</span>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px]">
+        <span className="font-medium text-brand-muted">Khoa:</span>
         <Link
           href={buildFilterHref(activeFilter, { faculty: undefined })}
-          className={`rounded-full px-2.5 py-1 font-medium transition ${
+          className={`transition-colors duration-150 ${
             !activeFilter.faculty
-              ? 'bg-slate-900 text-white'
-              : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+              ? 'font-semibold text-foreground underline decoration-nocturne underline-offset-4'
+              : 'text-ink-secondary hover:text-foreground'
           }`}
         >
           Tất cả
@@ -163,10 +129,10 @@ export default function FilterPillBar({ faculties, activeFilter }: FilterPillBar
             <Link
               key={faculty}
               href={buildFilterHref(activeFilter, { faculty: isActive ? undefined : faculty })}
-              className={`rounded-full px-2.5 py-1 font-medium transition ${
+              className={`transition-colors duration-150 ${
                 isActive
-                  ? 'bg-slate-900 text-white'
-                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                  ? 'font-semibold text-foreground underline decoration-nocturne underline-offset-4'
+                  : 'text-ink-secondary hover:text-foreground'
               }`}
             >
               {faculty}

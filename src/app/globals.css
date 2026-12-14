@@ -1,34 +1,131 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f6f9fb;
-  --foreground: #18222c;
-  --surface-subtle: #eef4f7;
+  --background: #f2ede0;
+  --surface: #faf7ef;
+  --surface-subtle: #e7e1d1;
+  --surface-muted: #dad3c0;
+  --mineral: #d7dfd8;
+
+  --nocturne: #152530;
+  --nocturne-soft: #1e3240;
+  --brass: #e6c973;
+  --brass-hover: #d8b95c;
+
+  --foreground: #182329;
+  --ink-secondary: #48545c;
+  --brand-muted: #616d75;
+
   --brand: #166088;
-  --brand-secondary: #4a6fa5;
-  --brand-muted: #4f6d7a;
-  --brand-border: #c0d6df;
-  --brand-soft: #dbe9ee;
+  --brand-hover: #0e4666;
+  --brand-secondary: #3b6d8c;
+  --brand-border: #c9c2b0;
+  --brand-soft: #e1ebf0;
+
+  --success: #166649;
+  --success-soft: #e3f0ea;
+  --success-border: #b3d4c4;
+
+  --warning: #945814;
+  --warning-soft: #f9efdc;
+  --warning-border: #e5cca0;
+
+  --danger: #a43428;
+  --danger-soft: #f8e7e4;
+  --danger-border: #e6bab4;
+
+  --ease-editorial: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-canvas: var(--background);
+  --color-surface: var(--surface);
   --color-surface-subtle: var(--surface-subtle);
+  --color-surface-muted: var(--surface-muted);
+  --color-mineral: var(--mineral);
+
+  --color-nocturne: var(--nocturne);
+  --color-nocturne-soft: var(--nocturne-soft);
+  --color-brass: var(--brass);
+  --color-brass-hover: var(--brass-hover);
+
+  --color-ink-secondary: var(--ink-secondary);
   --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
   --color-brand-secondary: var(--brand-secondary);
   --color-brand-muted: var(--brand-muted);
   --color-brand-border: var(--brand-border);
   --color-brand-soft: var(--brand-soft);
+
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-success-border: var(--success-border);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-border: var(--warning-border);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-border: var(--danger-border);
+
   --font-sans: var(--font-sans-ui);
   --font-display: var(--font-display);
   --font-mono: var(--font-jetbrains-mono);
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-sans-ui), system-ui, -apple-system, sans-serif;
-  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans-ui), system-ui, -apple-system, sans-serif;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -webkit-tap-highlight-color: rgba(22, 96, 136, 0.14);
+  }
+
+  :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+}
+
+.transition-editorial {
+  transition-timing-function: var(--ease-editorial);
+  transition-duration: 240ms;
+}
+
+.skip-link {
+  position: fixed;
+  top: -100px;
+  left: 1rem;
+  z-index: 60;
+  border-radius: 2px;
+  background: var(--nocturne);
+  color: var(--surface);
+  padding: 0.625rem 1.125rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  transition: top 160ms var(--ease-editorial);
+}
+
+.skip-link:focus {
+  top: 1rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

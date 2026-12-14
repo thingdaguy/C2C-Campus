@@ -19,21 +19,25 @@ export default async function AdminBIDashboardPage() {
   ]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-canvas">
-      <Navbar />
-      <main className="mx-auto w-full max-w-7xl flex-1 px-5 py-9 sm:px-8 lg:px-10 space-y-8">
-        <div className="flex flex-wrap items-center justify-between gap-4">
+    <div className="flex flex-1 flex-col bg-canvas">
+      <Navbar activeRoute="bi" />
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="mx-auto w-full max-w-7xl flex-1 space-y-8 px-5 py-8 sm:px-8 lg:px-10"
+      >
+        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-brand-border/70 pb-5">
           <div>
-            <h1 className="font-display text-3xl font-bold tracking-tight text-foreground">
+            <h1 className="font-display text-3xl font-semibold tracking-[-0.03em] text-foreground [text-wrap:balance]">
               Phân tích vận hành và an toàn hệ thống
             </h1>
-            <p className="mt-1 text-sm text-slate-500">
+            <p className="mt-1.5 text-sm text-ink-secondary">
               Theo dõi nhu cầu theo tuần học kỳ, luồng trao đổi liên khoa, điểm hẹn và nhật ký bảo mật.
             </p>
           </div>
           <Link
             href="/"
-            className="rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:border-slate-400"
+            className="inline-flex items-center rounded-full border border-brand-border/80 bg-surface px-4 py-2 text-xs font-semibold text-ink-secondary transition-colors duration-150 hover:border-brand hover:text-foreground"
           >
             Quay lại sàn giao dịch
           </Link>

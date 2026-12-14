@@ -1,6 +1,8 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { ListingArtwork } from '@/components/catalog/ListingArtwork';
+import { CAMPUS_ZONE_LABELS } from '@/config/campus.config';
 import type { Listing, MeetingPoint, PaymentMethod } from '@/types';
 
 interface CheckoutInteractiveProps {
@@ -48,7 +50,7 @@ function computeSignaturePreview(seed: string): string {
   }
   const head = h1.toString(16).padStart(8, '0');
   const tail = h2.toString(16).padStart(8, '0').slice(-4);
-  return `sig: ${head}...${tail}`;
+  return `sig: ${head}…${tail}`;
 }
 
 function buildQrMatrix(seed: string, size = 15): boolean[][] {
@@ -121,202 +123,217 @@ export function CheckoutInteractive({
         ? `${listing.pointValue.toLocaleString('vi-VN')} điểm`
         : `${listing.price.toLocaleString('vi-VN')} ₫`;
 
+  const selectedPaymentOption =
+    PAYMENT_OPTIONS.find((opt) => opt.method === paymentMethod) ?? PAYMENT_OPTIONS[0];
+  const hasNotes = listing.category === 'TEXTBOOK' ? listing.hasNotes : false;
+
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-      {/* Stepper */}
-      <ol className="grid grid-cols-3 gap-2 border-b border-slate-100 pb-5">
-        {[
-          { num: 1 as const, title: 'Điểm hẹn & Giờ' },
-          { num: 2 as const, title: 'Thanh toán' },
-          { num: 3 as const, title: 'QR & Xác nhận' },
-        ].map((item) => {
-          const active = step === item.num;
-          const completed = step > item.num || (item.num === 3 && isPaid);
-          return (
-            <li key={item.num}>
+    <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+      {/* Left 7 columns: Interactive 3-Step Flow */}
+      <div className="border border-foreground/20 bg-surface p-6 lg:col-span-7">
+        <ol className="grid grid-cols-1 gap-2 border-b border-brand-border/50 pb-5 sm:grid-cols-3">
+          {[
+            { num: 1 as const, title: 'Điểm hẹn & Giờ' },
+            { num: 2 as const, title: 'Thanh toán' },
+            { num: 3 as const, title: 'QR & Xác nhận' },
+          ].map((item) => {
+            const active = step === item.num;
+            const completed = step > item.num || (item.num === 3 && isPaid);
+            return (
+              <li key={item.num}>
+                <button
+                  type="button"
+                  onClick={() => setStep(item.num)}
+                  aria-current={active ? 'step' : undefined}
+                  className={`flex min-h-[42px] w-full cursor-pointer items-center gap-2.5 border px-3 py-2 text-left text-xs font-semibold transition-colors duration-150 ${
+                    active
+                      ? 'border-brand bg-brand-soft text-brand'
+                      : completed
+                        ? 'border-success-border bg-success-soft text-success'
+                        : 'border-brand-border/70 bg-surface-subtle text-ink-secondary hover:bg-surface-muted'
+                  }`}
+                >
+                  <span
+                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold tabular-nums ${
+                      active
+                        ? 'bg-brand text-surface'
+                        : completed
+                          ? 'bg-success text-surface'
+                          : 'bg-brand-border text-foreground'
+                    }`}
+                  >
+                    {completed ? '✓' : item.num}
+                  </span>
+                  <span className="truncate">{item.title}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+
+        {step === 1 && (
+          <div className="mt-6 space-y-6">
+            <div>
+              <h2 className="text-sm font-semibold text-foreground">
+                1. Chọn điểm hẹn giao dịch trong khuôn viên
+              </h2>
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                {meetingPoints.map((mp) => {
+                  const selected = mp.id === selectedPoint?.id;
+                  return (
+                    <button
+                      key={mp.id}
+                      type="button"
+                      disabled={!mp.isActive}
+                      aria-pressed={selected}
+                      onClick={() => setSelectedPointId(mp.id)}
+                      className={`cursor-pointer border p-3.5 text-left transition-colors duration-150 ${
+                        selected
+                          ? 'border-brand bg-brand-soft/60 ring-1 ring-brand'
+                          : 'border-brand-border bg-surface hover:border-foreground'
+                      } ${!mp.isActive ? 'cursor-not-allowed opacity-50' : ''}`}
+                    >
+                      <p className="text-sm font-semibold text-foreground">
+                        {mp.buildingName}
+                      </p>
+                      <p className="mt-1 text-xs text-ink-secondary tabular-nums">
+                        {CAMPUS_ZONE_LABELS[mp.campusZone]} ({mp.latitude.toFixed(4)},{' '}
+                        {mp.longitude.toFixed(4)})
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div>
+              <h2 className="text-sm font-semibold text-foreground">
+                Chọn khung giờ gặp mặt
+              </h2>
+              <div className="mt-3 flex flex-wrap gap-2.5">
+                {TIME_SLOTS.map((slot) => {
+                  const selected = slot === selectedSlot;
+                  return (
+                    <button
+                      key={slot}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => setSelectedSlot(slot)}
+                      className={`min-h-[40px] cursor-pointer border px-4 py-2 font-mono text-sm font-semibold tabular-nums transition-colors duration-150 ${
+                        selected
+                          ? 'border-nocturne bg-nocturne text-surface'
+                          : 'border-brand-border bg-surface-subtle text-ink-secondary hover:border-foreground hover:text-foreground'
+                      }`}
+                    >
+                      {slot}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="flex justify-end border-t border-brand-border/45 pt-4">
               <button
                 type="button"
-                onClick={() => setStep(item.num)}
-                className={`flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-semibold transition ${
-                  active
-                    ? 'bg-indigo-50 text-indigo-700 ring-1 ring-indigo-200'
-                    : completed
-                      ? 'bg-emerald-50 text-emerald-700'
-                      : 'bg-slate-50 text-slate-500 hover:bg-slate-100'
+                onClick={() => setStep(2)}
+                className="cursor-pointer bg-nocturne px-5 py-2.5 text-sm font-semibold text-surface transition-colors duration-150 hover:bg-brand"
+              >
+                Tiếp tục chọn thanh toán
+              </button>
+            </div>
+          </div>
+        )}
+
+        {step === 2 && (
+          <div className="mt-6 space-y-6">
+            <div>
+              <h2 className="text-sm font-semibold text-foreground">
+                2. Chọn phương thức thanh toán
+              </h2>
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                {PAYMENT_OPTIONS.map((opt) => {
+                  const selected = paymentMethod === opt.method;
+                  return (
+                    <button
+                      key={opt.method}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => {
+                        setPaymentMethod(opt.method);
+                        setIsPaid(false);
+                      }}
+                      className={`cursor-pointer rounded-xl border p-4 text-left transition-colors duration-150 ${
+                        selected
+                          ? 'border-brand bg-brand-soft/60 ring-1 ring-brand'
+                          : 'border-brand-border/80 bg-surface hover:border-brand/60'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-sm font-semibold text-foreground">
+                          {opt.label}
+                        </span>
+                        <span
+                          translate="no"
+                          className="rounded-md bg-surface-subtle px-1.5 py-0.5 font-mono text-[10px] font-semibold text-brand-muted"
+                        >
+                          {opt.method}
+                        </span>
+                      </div>
+                      <p className="mt-1.5 text-xs leading-relaxed text-ink-secondary">
+                        {opt.desc}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between border-t border-brand-border/45 pt-4">
+              <button
+                type="button"
+                onClick={() => setStep(1)}
+                className="cursor-pointer rounded-xl border border-brand-border/80 bg-surface px-4 py-2.5 text-sm font-medium text-ink-secondary transition-colors duration-150 hover:bg-surface-subtle hover:text-foreground"
+              >
+                Quay lại
+              </button>
+              <button
+                type="button"
+                onClick={() => setStep(3)}
+                className="cursor-pointer rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-surface transition-colors duration-150 hover:bg-brand-hover"
+              >
+                Tạo mã thanh toán QR
+              </button>
+            </div>
+          </div>
+        )}
+
+        {step === 3 && (
+          <div className="mt-6 space-y-6">
+            <div className="flex flex-col items-center rounded-2xl border border-brand-border/70 bg-surface-subtle p-6 text-center">
+              <span
+                className={`mb-4 inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold ${
+                  isPaid
+                    ? 'border-success-border bg-success-soft text-success'
+                    : 'border-warning-border bg-warning-soft text-warning'
                 }`}
               >
                 <span
-                  className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${
-                    active
-                      ? 'bg-indigo-600 text-white'
-                      : completed
-                        ? 'bg-emerald-600 text-white'
-                        : 'bg-slate-300 text-slate-700'
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    isPaid ? 'bg-success' : 'bg-warning'
                   }`}
-                >
-                  {completed ? '✓' : item.num}
-                </span>
-                <span className="truncate">{item.title}</span>
-              </button>
-            </li>
-          );
-        })}
-      </ol>
-
-      {/* Step 1: MeetingPoint + Time slot */}
-      {step === 1 && (
-        <div className="mt-5 space-y-5">
-          <div>
-            <h3 className="text-sm font-semibold text-slate-900">
-              1. Chọn điểm hẹn giao dịch trong khuôn viên
-            </h3>
-            <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
-              {meetingPoints.map((mp) => {
-                const selected = mp.id === selectedPoint?.id;
-                return (
-                  <button
-                    key={mp.id}
-                    type="button"
-                    disabled={!mp.isActive}
-                    onClick={() => setSelectedPointId(mp.id)}
-                    className={`rounded-xl border p-3.5 text-left transition ${
-                      selected
-                        ? 'border-indigo-600 bg-indigo-50/70 ring-1 ring-indigo-600'
-                        : 'border-slate-200 bg-white hover:border-slate-300'
-                    } ${!mp.isActive ? 'cursor-not-allowed opacity-50' : ''}`}
-                  >
-                    <p className="text-sm font-semibold text-slate-900">
-                      {mp.buildingName}
-                    </p>
-                    <p className="mt-0.5 text-xs text-slate-500">
-                      {mp.campusZone} · ({mp.latitude.toFixed(4)},{' '}
-                      {mp.longitude.toFixed(4)})
-                    </p>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div>
-            <h3 className="text-sm font-semibold text-slate-900">
-              Chọn khung giờ gặp mặt
-            </h3>
-            <div className="mt-2.5 flex flex-wrap gap-2.5">
-              {TIME_SLOTS.map((slot) => {
-                const selected = slot === selectedSlot;
-                return (
-                  <button
-                    key={slot}
-                    type="button"
-                    onClick={() => setSelectedSlot(slot)}
-                    className={`rounded-xl border px-4 py-2 text-sm font-semibold transition ${
-                      selected
-                        ? 'border-indigo-600 bg-indigo-600 text-white'
-                        : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
-                    }`}
-                  >
-                    {slot}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="flex justify-end pt-2">
-            <button
-              type="button"
-              onClick={() => setStep(2)}
-              className="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700"
-            >
-              Tiếp tục chọn thanh toán
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Step 2: PaymentMethod */}
-      {step === 2 && (
-        <div className="mt-5 space-y-5">
-          <div>
-            <h3 className="text-sm font-semibold text-slate-900">
-              2. Chọn phương thức thanh toán
-            </h3>
-            <div className="mt-3 grid gap-3 sm:grid-cols-2">
-              {PAYMENT_OPTIONS.map((opt) => {
-                const selected = paymentMethod === opt.method;
-                return (
-                  <button
-                    key={opt.method}
-                    type="button"
-                    onClick={() => {
-                      setPaymentMethod(opt.method);
-                      setIsPaid(false);
-                    }}
-                    className={`rounded-xl border p-3.5 text-left transition ${
-                      selected
-                        ? 'border-indigo-600 bg-indigo-50/70 ring-1 ring-indigo-600'
-                        : 'border-slate-200 bg-white hover:border-slate-300'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-sm font-semibold text-slate-900">
-                        {opt.label}
-                      </span>
-                      <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-600">
-                        {opt.method}
-                      </span>
-                    </div>
-                    <p className="mt-1 text-xs text-slate-500">{opt.desc}</p>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between pt-2">
-            <button
-              type="button"
-              onClick={() => setStep(1)}
-              className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-            >
-              Quay lại
-            </button>
-            <button
-              type="button"
-              onClick={() => setStep(3)}
-              className="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700"
-            >
-              Tạo mã thanh toán QR
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Step 3: Dynamic SVG QR + Summary + HMAC-SHA256 + Simulate Callback */}
-      {step === 3 && (
-        <div className="mt-5 space-y-5">
-          <div className="grid gap-5 md:grid-cols-5">
-            {/* QR panel */}
-            <div className="flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 p-4 md:col-span-2">
-              <span
-                className={`mb-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${
-                  isPaid
-                    ? 'bg-emerald-100 text-emerald-800 ring-1 ring-emerald-300'
-                    : 'bg-amber-100 text-amber-800 ring-1 ring-amber-300'
-                }`}
-              >
-                {isPaid ? 'PAID · Check-in QR' : `PENDING · ${paymentMethod}`}
+                  aria-hidden="true"
+                />
+                {isPaid ? 'Đã thanh toán · Check-in QR' : `Chờ thanh toán · ${selectedPaymentOption.label}`}
               </span>
 
-              <div className="rounded-xl bg-white p-3 shadow-sm ring-1 ring-slate-200">
+              <div className="rounded-2xl border border-brand-border/80 bg-surface p-3.5 shadow-card">
                 <svg
                   viewBox="0 0 150 150"
-                  className="h-36 w-36"
+                  className="h-40 w-40"
                   role="img"
                   aria-label={isPaid ? 'Mã QR Check-in nhận hàng' : 'Mã QR Thanh toán'}
                 >
-                  <rect width="150" height="150" fill="#ffffff" />
+                  <rect width="150" height="150" fill="var(--surface)" />
                   {(isPaid ? checkinMatrix : qrMatrix).map((row, rIdx) =>
                     row.map((cell, cIdx) =>
                       cell ? (
@@ -326,7 +343,7 @@ export function CheckoutInteractive({
                           y={rIdx * 10}
                           width="10"
                           height="10"
-                          fill={isPaid ? '#059669' : '#0f172a'}
+                          fill={isPaid ? 'var(--success)' : 'var(--foreground)'}
                         />
                       ) : null
                     )
@@ -334,110 +351,137 @@ export function CheckoutInteractive({
                 </svg>
               </div>
 
-              <p className="mt-3 font-mono text-[11px] text-slate-600">
+              <p className="mt-3.5 font-mono text-xs font-medium text-ink-secondary" translate="no">
                 {signaturePreview}
               </p>
-              <span className="mt-0.5 text-[10px] font-medium uppercase tracking-wider text-slate-400">
-                HMAC-SHA256 Verified Payload
+              <span className="mt-1 text-[11px] font-medium text-brand-muted">
+                Chữ ký xác thực HMAC-SHA256 chống giả mạo callback
               </span>
             </div>
 
-            {/* Order summary */}
-            <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 md:col-span-3">
-              <div>
-                <h3 className="text-sm font-semibold text-slate-900">
-                  Tóm tắt đơn hàng Campus
-                </h3>
-                <dl className="mt-3 space-y-2 text-sm">
-                  <div className="flex justify-between gap-2">
-                    <dt className="text-slate-500">Sản phẩm</dt>
-                    <dd className="text-right font-medium text-slate-900">
-                      {listing.title}
-                    </dd>
-                  </div>
-                  <div className="flex justify-between gap-2">
-                    <dt className="text-slate-500">Mã học phần</dt>
-                    <dd className="font-mono font-medium text-indigo-700">
-                      {listing.courseCode}
-                    </dd>
-                  </div>
-                  <div className="flex justify-between gap-2">
-                    <dt className="text-slate-500">Điểm hẹn</dt>
-                    <dd className="text-right font-medium text-slate-800">
-                      {selectedPoint
-                        ? `${selectedPoint.buildingName} (${selectedPoint.campusZone})`
-                        : 'Chưa chọn'}
-                    </dd>
-                  </div>
-                  <div className="flex justify-between gap-2">
-                    <dt className="text-slate-500">Giờ gặp</dt>
-                    <dd className="font-semibold text-slate-900">
-                      {selectedSlot}
-                    </dd>
-                  </div>
-                  <div className="flex justify-between gap-2">
-                    <dt className="text-slate-500">Phương thức</dt>
-                    <dd className="font-mono text-xs font-semibold text-slate-700">
-                      {paymentMethod}
-                    </dd>
-                  </div>
-                  <div className="flex justify-between gap-2 border-t border-slate-100 pt-2">
-                    <dt className="font-semibold text-slate-700">Tổng giá trị</dt>
-                    <dd className="text-base font-bold text-indigo-700">
-                      {formattedAmount}
-                    </dd>
-                  </div>
-                </dl>
-              </div>
-
+            <div aria-live="polite">
               {isPaid ? (
-                <div className="mt-4 rounded-xl bg-emerald-50 p-3 text-xs text-emerald-800 ring-1 ring-emerald-200">
+                <div
+                  role="status"
+                  className="rounded-xl border border-success-border bg-success-soft p-4 text-[13px] text-success"
+                >
                   <p className="font-semibold">
                     Thanh toán thành công (Trạng thái: PAID)
                   </p>
-                  <p className="mt-0.5">
-                    Xuất trình mã Check-in QR bên cạnh tại{' '}
-                    <span className="font-semibold">
+                  <p className="mt-1 leading-relaxed">
+                    Xuất trình mã Check-in QR ở trên tại{' '}
+                    <strong className="font-semibold">
                       {selectedPoint?.buildingName ?? 'điểm hẹn'}
-                    </span>{' '}
-                    lúc <span className="font-semibold">{selectedSlot}</span> để
-                    hoàn tất nhận đồ.
+                    </strong>{' '}
+                    lúc <strong className="font-mono font-semibold">{selectedSlot}</strong> để hoàn tất nhận đồ.
                   </p>
                 </div>
               ) : (
-                <div className="mt-4 rounded-xl bg-slate-50 p-3 text-xs text-slate-600">
-                  Chữ ký <span className="font-mono">HMAC-SHA256</span> đảm bảo
-                  callback thanh toán không bị giả mạo trước khi cấp mã Check-in.
+                <div className="rounded-xl border border-brand-border/60 bg-surface-subtle p-4 text-xs leading-relaxed text-ink-secondary">
+                  Chữ ký <span className="font-mono font-semibold text-brand" translate="no">HMAC-SHA256</span> xác nhận giao dịch hợp lệ trước khi cấp mã Check-in nhận tài liệu trực tiếp.
                 </div>
               )}
             </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-brand-border/45 pt-4">
+              <button
+                type="button"
+                onClick={() => setStep(2)}
+                className="cursor-pointer rounded-xl border border-brand-border/80 bg-surface px-4 py-2.5 text-sm font-medium text-ink-secondary transition-colors duration-150 hover:bg-surface-subtle hover:text-foreground"
+              >
+                Đổi phương thức
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setIsPaid((prev) => !prev)}
+                className={`cursor-pointer rounded-xl px-5 py-2.5 text-sm font-semibold text-surface transition-colors duration-150 ${
+                  isPaid
+                    ? 'bg-foreground hover:bg-ink-secondary'
+                    : 'bg-success hover:bg-brand'
+                }`}
+              >
+                {isPaid
+                  ? 'Đặt lại trạng thái chờ thanh toán'
+                  : 'Giả lập Callback Thanh toán thành công'}
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Right 5 columns: Sticky Stripe-style Order Summary */}
+      <aside className="lg:col-span-5">
+        <div className="sticky top-24 space-y-5 border border-foreground/20 bg-surface p-6">
+          <div className="flex items-center justify-between border-b border-brand-border/50 pb-4">
+            <h2 className="font-display text-lg font-semibold text-foreground">
+              Tóm tắt đơn hàng
+            </h2>
+            <span
+              translate="no"
+              className="rounded-md bg-brand-soft px-2 py-0.5 font-mono text-xs font-semibold text-brand"
+            >
+              {listing.courseCode}
+            </span>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-            <button
-              type="button"
-              onClick={() => setStep(2)}
-              className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-            >
-              Đổi phương thức
-            </button>
+          <div className="flex items-center gap-4">
+            <div className="h-18 w-24 shrink-0 overflow-hidden border border-brand-border">
+              <ListingArtwork
+                listingId={listing.id}
+                title={listing.title}
+                category={listing.category}
+                courseCode={listing.courseCode}
+                hasNotes={hasNotes}
+                variant="mini"
+              />
+            </div>
+            <div className="min-w-0 space-y-1">
+              <p className="line-clamp-2 text-sm font-semibold leading-snug text-foreground">
+                {listing.title}
+              </p>
+              <p className="text-xs text-brand-muted">
+                {CAMPUS_ZONE_LABELS[listing.campusZone]}
+              </p>
+            </div>
+          </div>
 
-            <button
-              type="button"
-              onClick={() => setIsPaid((prev) => !prev)}
-              className={`rounded-xl px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition ${
-                isPaid
-                  ? 'bg-slate-700 hover:bg-slate-800'
-                  : 'bg-emerald-600 hover:bg-emerald-700'
-              }`}
-            >
-              {isPaid
-                ? 'Đặt lại trạng thái chờ thanh toán'
-                : 'Giả lập Callback Thanh toán thành công'}
-            </button>
+          <dl className="space-y-3 border-t border-brand-border/50 pt-4 text-[13px]">
+            <div className="flex items-start justify-between gap-3">
+              <dt className="text-brand-muted">Điểm hẹn</dt>
+              <dd className="text-right font-medium text-foreground">
+                {selectedPoint
+                  ? `${selectedPoint.buildingName} (${CAMPUS_ZONE_LABELS[selectedPoint.campusZone]})`
+                  : 'Chưa chọn'}
+              </dd>
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <dt className="text-brand-muted">Khung giờ gặp</dt>
+              <dd className="font-mono font-semibold text-foreground tabular-nums">
+                {selectedSlot}
+              </dd>
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <dt className="text-brand-muted">Phương thức</dt>
+              <dd className="font-medium text-foreground">{selectedPaymentOption.label}</dd>
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <dt className="text-brand-muted">Phí nền tảng sinh viên</dt>
+              <dd className="font-medium text-success tabular-nums">0 ₫</dd>
+            </div>
+            <div className="flex items-baseline justify-between gap-3 border-t border-brand-border/60 pt-3">
+              <dt className="text-sm font-semibold text-foreground">Tổng thanh toán</dt>
+              <dd className="text-xl font-bold text-brand tabular-nums">
+                {formattedAmount}
+              </dd>
+            </div>
+          </dl>
+
+          <div className="rounded-xl border border-brand-border/50 bg-surface-subtle px-4 py-3 text-xs leading-relaxed text-ink-secondary">
+            Giao dịch chỉ hoàn tất khi hai bên quét mã Check-in QR trực tiếp tại điểm hẹn trong khuôn viên HCMUTE.
           </div>
         </div>
-      )}
+      </aside>
     </div>
   );
 }
