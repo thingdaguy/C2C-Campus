@@ -1,6 +1,6 @@
 # Quy ước đóng góp (Contributing Guidelines)
 
-Tên nhánh, commit message và tiêu đề Pull Request (PR) **dùng tiếng Anh**.
+Tên nhánh **dùng tiếng Anh**; nội dung commit message và tiêu đề Pull Request (PR) **dùng tiếng Việt**.
 
 ---
 
@@ -28,9 +28,9 @@ Cú pháp:
 - **`type`:** `feat`, `fix`, `refactor`, `style`, `docs`, `perf`, `test`, `chore`
 - **`scope` (tùy chọn):** `ui`, `catalog`, `detail`, `checkout`, `bi`, `auth`, `prisma`, `api`, `seo`, `map`, `security`, `docs`
 - **Ví dụ:**
-  - `feat(checkout): add vietqr dynamic qr and hmac signature check`
-  - `fix(catalog): preserve campus zone filter when switching faculty`
-  - `feat(prisma): add listing and order schema with 6-month seed data`
+  - `feat(checkout): thêm mã VietQR động và kiểm tra chữ ký HMAC`
+  - `fix(catalog): giữ bộ lọc khu vực khi chuyển khoa đào tạo`
+  - `feat(prisma): thêm schema tin đăng, đơn hàng và dữ liệu mẫu 6 tháng`
 - Mỗi commit chỉ làm một việc. Không viết message mơ hồ (`update`, `fix bug`, `done`, `fix all`...).
 
 ---
