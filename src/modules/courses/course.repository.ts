@@ -1,20 +1,31 @@
-import coursesData from '@/data/courses.json';
+import { prisma } from '@/lib/prisma';
 import type { Course } from '@/types/listing';
 import type { CourseRepository } from './course.schema';
 
-const courses = coursesData as Course[];
-
-export class JsonCourseRepository implements CourseRepository {
+export class PrismaCourseRepository implements CourseRepository {
   async findAll(): Promise<Course[]> {
-    return [...courses];
+    return prisma.course.findMany({
+      orderBy: { courseCode: 'asc' },
+    });
   }
 
   async findByCode(code: string): Promise<Course | null> {
-    const normalized = code.trim().toLowerCase();
-    return courses.find((c) => c.courseCode.toLowerCase() === normalized) ?? null;
+    const normalized = code.trim();
+    if (!normalized) return null;
+
+    return prisma.course.findFirst({
+      where: {
+        courseCode: { equals: normalized, mode: 'insensitive' },
+      },
+    });
   }
 
   async getFaculties(): Promise<string[]> {
-    return Array.from(new Set(courses.map((c) => c.faculty)));
+    const rows = await prisma.course.findMany({
+      select: { faculty: true },
+      distinct: ['faculty'],
+      orderBy: { faculty: 'asc' },
+    });
+    return rows.map((row) => row.faculty);
   }
 }

@@ -1,4 +1,4 @@
-import { JsonTelemetryRepository } from './telemetry.repository';
+import { PrismaTelemetryRepository } from './telemetry.repository';
 import type { TelemetryRepository } from './telemetry.schema';
 
 export class TelemetryService {
@@ -9,4 +9,4 @@ export class TelemetryService {
   }
 }
 
-export const telemetryService = new TelemetryService(new JsonTelemetryRepository());
+export const telemetryService = new TelemetryService(new PrismaTelemetryRepository());

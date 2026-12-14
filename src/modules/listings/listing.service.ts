@@ -1,4 +1,4 @@
-import { JsonListingRepository } from './listing.repository';
+import { PrismaListingRepository } from './listing.repository';
 import type { ListingFilter, ListingRepository } from './listing.schema';
 
 export class ListingService {
@@ -25,4 +25,4 @@ export class ListingService {
   }
 }
 
-export const listingService = new ListingService(new JsonListingRepository());
+export const listingService = new ListingService(new PrismaListingRepository());

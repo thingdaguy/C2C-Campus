@@ -1,4 +1,4 @@
-import { JsonCourseRepository } from './course.repository';
+import { PrismaCourseRepository } from './course.repository';
 import type { CourseRepository } from './course.schema';
 
 export class CourseService {
@@ -17,4 +17,4 @@ export class CourseService {
   }
 }
 
-export const courseService = new CourseService(new JsonCourseRepository());
+export const courseService = new CourseService(new PrismaCourseRepository());

@@ -1,36 +1,70 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# CampusC2C (`tmdt-ck`)
 
-## Getting Started
+Nền tảng trao đổi, mua bán giáo trình, thiết bị học tập và bộ thí nghiệm cho sinh viên HCMUTE.
 
-First, run the development server:
+## Yêu cầu môi trường
+
+- Node.js >= 20
+- PostgreSQL (hoặc database Neon Postgres dùng chung của nhóm)
+
+## Hướng dẫn setup cho thành viên mới
+
+### 1. Cài đặt dependencies
+
+```bash
+cd tmdt-ck
+npm install
+```
+
+### 2. Cấu hình biến môi trường
+
+Sao chép file mẫu `.env.example` thành `.env` và điền `DATABASE_URL` (lấy chuỗi kết nối Neon Postgres từ nhóm):
+
+```bash
+cp .env.example .env
+```
+
+Nội dung `.env`:
+
+```env
+DATABASE_URL="postgresql://USER:PASSWORD@HOST/neondb?sslmode=require&channel_binding=require"
+```
+
+### 3. Khởi tạo Database & Seed dữ liệu
+
+Chạy lệnh setup tổng (tự động generate Prisma Client, push schema lên Postgres và chạy seed):
+
+```bash
+npm run db:setup
+```
+
+Các lệnh database riêng lẻ khi cần:
+
+- `npm run db:generate` — Generate lại Prisma Client sau khi sửa `prisma/schema.prisma`
+- `npm run db:push` — Đồng bộ schema lên database
+- `npm run db:seed` — Chạy lại seed dữ liệu mẫu (chạy trong transaction, tự rollback nếu lỗi)
+
+### 4. Chạy ứng dụng
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Mở [http://localhost:3000](http://localhost:3000) để xem ứng dụng.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Cấu trúc chính
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- `prisma/schema.prisma` — Định nghĩa bảng và quan hệ PostgreSQL
+- `prisma/seed.ts` & `prisma/seeds/` — File seed chính và các module seed tách riêng (`users`, `courses`, `meetingPoints`, `listings`, `orders`, `telemetry`)
+- `scripts/setup-db.ts` — Script setup database
+- `src/modules/` — Tầng `*.schema.ts`, `*.repository.ts` (Prisma), `*.service.ts`
+- `src/app/` — Các trang App Router và REST API (`src/app/api/`)
 
-## Learn More
+## Kiểm tra trước khi push code
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+npm run build
+npm run lint
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Xem thêm quy ước nhánh và commit tại [CONTRIBUTING.md](./CONTRIBUTING.md).

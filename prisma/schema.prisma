@@ -1,0 +1,291 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  STUDENT
+  MODERATOR
+  ADMIN
+}
+
+enum UserStatus {
+  PENDING_VERIFY
+  ACTIVE
+  LOCKED
+}
+
+enum CampusZone {
+  MAIN_CAMPUS
+  DORM_A
+  DORM_B
+  LIBRARY
+  LAB_AREA
+}
+
+enum OrderStatus {
+  PENDING
+  MEETUP_SET
+  PAID
+  COMPLETED
+  CANCELLED
+}
+
+enum PaymentMethod {
+  VIETQR
+  MOMO_SANDBOX
+  CREDIT_POINTS
+  DIRECT_SWAP
+}
+
+enum ListingType {
+  SELL
+  SWAP
+  FREE_SHARE
+}
+
+enum ItemCondition {
+  NEW
+  LIKE_NEW
+  GOOD
+  FAIR
+}
+
+enum ListingStatus {
+  ACTIVE
+  RESERVED
+  SOLD
+  HIDDEN
+}
+
+enum ListingCategory {
+  TEXTBOOK
+  STUDY_DEVICE
+  LAB_KIT
+}
+
+enum RiskLevel {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+model StudentUser {
+  id           String     @id @default(cuid())
+  studentCode  String     @unique
+  eduEmail     String     @unique
+  fullName     String
+  faculty      String
+  creditPoints Int        @default(0)
+  trustScore   Float      @default(5.0)
+  role         UserRole   @default(STUDENT)
+  status       UserStatus @default(ACTIVE)
+  createdAt    DateTime   @default(now())
+
+  listings          Listing[]
+  buyOrders         Order[]             @relation("OrderBuyer")
+  sellOrders        Order[]             @relation("OrderSeller")
+  referralsSent     ReferralInvite[]    @relation("ReferralInviter")
+  reviewsGiven      TransactionReview[] @relation("ReviewAuthor")
+  reviewsReceived   TransactionReview[] @relation("ReviewTarget")
+  behaviorEvents    BehaviorEvent[]
+  securityAuditLogs SecurityAuditLog[]
+}
+
+model ReferralInvite {
+  id            String   @id @default(cuid())
+  inviterId     String
+  inviteeEmail  String
+  referralCode  String   @unique
+  bonusListings Int      @default(1)
+  isRedeemed    Boolean  @default(false)
+  createdAt     DateTime @default(now())
+
+  inviter StudentUser @relation("ReferralInviter", fields: [inviterId], references: [id], onDelete: Cascade)
+
+  @@index([inviterId])
+}
+
+model Course {
+  id           String @id @default(cuid())
+  courseCode   String @unique
+  courseName   String
+  faculty      String
+  semesterWeek Int
+  seoSlug      String @unique
+
+  listings Listing[]
+}
+
+model MeetingPoint {
+  id           String     @id @default(cuid())
+  campusZone   CampusZone
+  buildingName String
+  latitude     Float
+  longitude    Float
+  isActive     Boolean    @default(true)
+
+  orders Order[]
+}
+
+model Listing {
+  id              String          @id @default(cuid())
+  slug            String          @unique
+  sellerId        String
+  courseCode      String
+  category        ListingCategory
+  title           String
+  description     String
+  price           Int
+  pointValue      Int
+  condition       ItemCondition
+  listingType     ListingType
+  status          ListingStatus   @default(ACTIVE)
+  meetingPointIds String[]
+  campusZone      CampusZone
+  viewCount       Int             @default(0)
+  createdAt       DateTime        @default(now())
+
+  // Textbook fields
+  isbn        String?
+  edition     String?
+  authors     String[]
+  hasNotes    Boolean?
+  publishYear Int?
+
+  // StudyDevice fields
+  brand               String?
+  model               String?
+  warrantyMonths      Int?
+  accessoriesIncluded String[]
+
+  // LabKit fields
+  subjectArea   String?
+  componentList String[]
+  safetyChecked Boolean?
+
+  seller     StudentUser    @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  course     Course         @relation(fields: [courseCode], references: [courseCode], onDelete: Restrict)
+  images     ListingImage[]
+  orderItems OrderItem[]
+
+  @@index([courseCode])
+  @@index([sellerId])
+  @@index([category, status])
+}
+
+model ListingImage {
+  id        String  @id @default(cuid())
+  listingId String
+  imageUrl  String
+  isPrimary Boolean @default(false)
+  sortOrder Int     @default(0)
+
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@index([listingId])
+}
+
+model Order {
+  id             String      @id @default(cuid())
+  orderCode      String      @unique
+  buyerId        String
+  sellerId       String
+  meetingPointId String
+  totalAmount    Int
+  totalPoints    Int
+  status         OrderStatus @default(PENDING)
+  meetupTime     DateTime
+  createdAt      DateTime    @default(now())
+
+  buyer        StudentUser         @relation("OrderBuyer", fields: [buyerId], references: [id], onDelete: Restrict)
+  seller       StudentUser         @relation("OrderSeller", fields: [sellerId], references: [id], onDelete: Restrict)
+  meetingPoint MeetingPoint        @relation(fields: [meetingPointId], references: [id], onDelete: Restrict)
+  items        OrderItem[]
+  payment      Payment?
+  reviews      TransactionReview[]
+
+  @@index([buyerId])
+  @@index([sellerId])
+  @@index([meetingPointId])
+}
+
+model OrderItem {
+  id         String @id @default(cuid())
+  orderId    String
+  listingId  String
+  quantity   Int
+  unitPrice  Int
+  pointValue Int
+
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Restrict)
+
+  @@index([orderId])
+  @@index([listingId])
+}
+
+model Payment {
+  id            String        @id @default(cuid())
+  orderId       String        @unique
+  method        PaymentMethod
+  qrPayload     String
+  amount        Int
+  pointsUsed    Int           @default(0)
+  signatureHash String
+  paidAt        DateTime      @default(now())
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+}
+
+model TransactionReview {
+  id           String   @id @default(cuid())
+  orderId      String
+  reviewerId   String
+  targetUserId String
+  rating       Int
+  comment      String
+  createdAt    DateTime @default(now())
+
+  order      Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  reviewer   StudentUser @relation("ReviewAuthor", fields: [reviewerId], references: [id], onDelete: Restrict)
+  targetUser StudentUser @relation("ReviewTarget", fields: [targetUserId], references: [id], onDelete: Restrict)
+
+  @@index([orderId])
+  @@index([targetUserId])
+}
+
+model BehaviorEvent {
+  id          String   @id @default(cuid())
+  userId      String
+  sessionId   String
+  eventType   String
+  courseCode  String
+  utmSource   String
+  utmCampaign String
+  deviceType  String
+  createdAt   DateTime @default(now())
+
+  user StudentUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([courseCode])
+}
+
+model SecurityAuditLog {
+  id        String    @id @default(cuid())
+  userId    String
+  action    String
+  ipAddress String
+  riskLevel RiskLevel
+  createdAt DateTime  @default(now())
+
+  user StudentUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([riskLevel])
+}
