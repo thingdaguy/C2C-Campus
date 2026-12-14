@@ -1,11 +1,5 @@
-import analyticsData from '@/data/analytics.json';
-import listingsData from '@/data/listings.json';
-import ordersData from '@/data/orders.json';
-import usersData from '@/data/users.json';
-import type { Listing } from '@/types/listing';
-import type { Order } from '@/types/order';
-import type { BehaviorEvent, SecurityAuditLog } from '@/types/telemetry';
-import type { StudentUser } from '@/types/user';
+import { prisma } from '@/lib/prisma';
+import type { SecurityAuditLog } from '@/types/telemetry';
 import type {
   DashboardSummary,
   FacultyExchangeLink,
@@ -14,25 +8,35 @@ import type {
   WeeklyCourseDemandCell,
 } from './telemetry.schema';
 
-const analytics = analyticsData as {
-  behaviorEvents: BehaviorEvent[];
-  securityAuditLogs: SecurityAuditLog[];
-};
-const orders = (ordersData as { orders: Order[] }).orders;
-const listings = listingsData as Listing[];
-const users = (usersData as { users: StudentUser[] }).users;
-
-function extractSemesterWeek(event: BehaviorEvent): number {
-  const match = /^W(\d+)_/i.exec(event.eventType);
+function extractSemesterWeek(eventType: string, createdAt: Date): number {
+  const match = /^W(\d+)_/i.exec(eventType);
   if (match) return Number.parseInt(match[1], 10);
-  const date = new Date(event.createdAt);
-  const startOfYear = new Date(Date.UTC(date.getUTCFullYear(), 0, 1));
-  const dayOfYear = Math.floor((date.getTime() - startOfYear.getTime()) / 86_400_000) + 1;
+  const startOfYear = new Date(Date.UTC(createdAt.getUTCFullYear(), 0, 1));
+  const dayOfYear = Math.floor((createdAt.getTime() - startOfYear.getTime()) / 86_400_000) + 1;
   return Math.max(1, Math.ceil(dayOfYear / 7));
 }
 
-export class JsonTelemetryRepository implements TelemetryRepository {
+export class PrismaTelemetryRepository implements TelemetryRepository {
   async getDashboardSummary(): Promise<DashboardSummary> {
+    const [listings, orders, users, behaviorEvents, auditLogs] = await Promise.all([
+      prisma.listing.findMany({ select: { status: true } }),
+      prisma.order.findMany({
+        select: {
+          buyerId: true,
+          sellerId: true,
+          meetingPointId: true,
+          totalAmount: true,
+          totalPoints: true,
+          status: true,
+        },
+      }),
+      prisma.studentUser.findMany({ select: { id: true, faculty: true, status: true } }),
+      prisma.behaviorEvent.findMany({
+        select: { eventType: true, courseCode: true, createdAt: true },
+      }),
+      prisma.securityAuditLog.findMany({ orderBy: { createdAt: 'desc' } }),
+    ]);
+
     const userById = new Map(users.map((user) => [user.id, user]));
 
     const activeListings = listings.filter((l) => l.status === 'ACTIVE').length;
@@ -44,11 +48,11 @@ export class JsonTelemetryRepository implements TelemetryRepository {
       .filter((o) => o.status !== 'CANCELLED')
       .reduce((sum, o) => sum + o.totalPoints, 0);
     const activeUsers = users.filter((u) => u.status === 'ACTIVE').length;
-    const highRiskAlerts = analytics.securityAuditLogs.filter((l) => l.riskLevel === 'HIGH').length;
+    const highRiskAlerts = auditLogs.filter((l) => l.riskLevel === 'HIGH').length;
 
     const demandMap = new Map<string, WeeklyCourseDemandCell>();
-    for (const event of analytics.behaviorEvents) {
-      const week = extractSemesterWeek(event);
+    for (const event of behaviorEvents) {
+      const week = extractSemesterWeek(event.eventType, event.createdAt);
       const key = `${event.courseCode}::${week}`;
       const existing = demandMap.get(key);
       if (existing) {
@@ -95,9 +99,14 @@ export class JsonTelemetryRepository implements TelemetryRepository {
       successRate: stats.total > 0 ? Math.round((stats.completed / stats.total) * 1000) / 10 : 0,
     }));
 
-    const securityAuditLogs = [...analytics.securityAuditLogs].sort((a, b) =>
-      b.createdAt.localeCompare(a.createdAt),
-    );
+    const securityAuditLogs: SecurityAuditLog[] = auditLogs.map((log) => ({
+      id: log.id,
+      userId: log.userId,
+      action: log.action,
+      ipAddress: log.ipAddress,
+      riskLevel: log.riskLevel,
+      createdAt: log.createdAt.toISOString(),
+    }));
 
     return {
       kpis: {
@@ -109,7 +118,7 @@ export class JsonTelemetryRepository implements TelemetryRepository {
         totalPointsExchanged,
         totalUsers: users.length,
         activeUsers,
-        totalEvents: analytics.behaviorEvents.length,
+        totalEvents: behaviorEvents.length,
         highRiskAlerts,
       },
       weeklyCourseDemand: Array.from(demandMap.values()).sort(

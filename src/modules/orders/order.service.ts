@@ -1,4 +1,4 @@
-import { JsonOrderRepository } from './order.repository';
+import { PrismaOrderRepository } from './order.repository';
 import type { OrderRepository } from './order.schema';
 
 export class OrderService {
@@ -13,4 +13,4 @@ export class OrderService {
   }
 }
 
-export const orderService = new OrderService(new JsonOrderRepository());
+export const orderService = new OrderService(new PrismaOrderRepository());

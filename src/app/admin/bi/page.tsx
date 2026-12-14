@@ -5,6 +5,8 @@ import { AdminBIPanels } from '@/components/bi/AdminBIPanels';
 import { listingService } from '@/modules/listings/listing.service';
 import { telemetryService } from '@/modules/telemetry/telemetry.service';
 
+export const dynamic = 'force-dynamic';
+
 export const metadata: Metadata = {
   title: 'Admin BI Dashboard & Giám sát An toàn',
   description: 'Bảng điều khiển phân tích nhu cầu môn học, mạng lưới trao đổi liên khoa và giám sát an toàn hệ thống Campus C2C.',
