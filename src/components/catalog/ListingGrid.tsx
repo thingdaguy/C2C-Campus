@@ -10,40 +10,25 @@ export interface ListingGridProps {
 export default function ListingGrid({ listings, courseMap }: ListingGridProps) {
   if (listings.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center">
-        <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-400">
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.75"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="h-6 w-6"
-            aria-hidden="true"
-          >
-            <circle cx="11" cy="11" r="8" />
-            <path d="m21 21-4.3-4.3" />
-          </svg>
-        </div>
-        <h2 className="text-base font-semibold text-slate-900">
+      <div className="flex flex-col items-center justify-center border border-dashed border-brand-border bg-surface px-6 py-16 text-center">
+        <h3 className="font-display text-xl font-semibold text-foreground">
           Không tìm thấy tin đăng phù hợp
-        </h2>
-        <p className="mt-1 max-w-md text-sm text-slate-500">
-          Thử thay đổi từ khóa tìm kiếm hoặc xóa bớt bộ lọc để xem toàn bộ giáo trình và thiết bị đang có sẵn.
+        </h3>
+        <p className="mt-2 max-w-md text-sm leading-relaxed text-ink-secondary">
+          Thử thay đổi từ khóa tìm kiếm hoặc xóa bớt bộ lọc để xem toàn bộ giáo trình và thiết bị đang mở trong trường.
         </p>
         <Link
           href="/"
-          className="mt-5 inline-flex items-center rounded-full bg-brand px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-secondary"
+          className="mt-6 inline-flex items-center bg-nocturne px-5 py-2.5 text-xs font-semibold tracking-wide text-surface transition-colors duration-150 hover:bg-brand"
         >
-          Xóa bộ lọc
+          Xem tất cả tin đăng
         </Link>
       </div>
     );
   }
 
   return (
-    <div className="grid grid-cols-1 gap-x-7 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid grid-cols-1 gap-x-7 gap-y-11 sm:grid-cols-2 lg:grid-cols-4">
       {listings.map((listing) => (
         <ListingCard
           key={listing.id}

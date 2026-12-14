@@ -20,19 +20,27 @@ export default async function CheckoutPage({ params }: { params: Params }) {
   );
 
   return (
-    <div className="min-h-screen flex flex-col bg-canvas">
-      <Navbar />
-      <main className="mx-auto w-full max-w-5xl flex-1 px-5 py-9 sm:px-8 space-y-8">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <Link href={`/tin/${listing.slug}`} className="text-xs font-medium text-brand-muted hover:text-brand">
+    <div className="flex flex-1 flex-col bg-canvas">
+      <Navbar activeRoute="checkout" />
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="mx-auto w-full max-w-6xl flex-1 space-y-7 px-5 py-8 sm:px-8 lg:px-10"
+      >
+        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-brand-border/70 pb-5">
+          <div className="space-y-1.5">
+            <Link
+              href={`/tin/${listing.slug}`}
+              className="inline-block text-xs font-semibold text-brand transition-colors hover:text-brand-hover"
+            >
               Quay lại tin đăng
             </Link>
-            <h1 className="mt-1 font-display text-3xl font-bold tracking-tight text-foreground">
+            <h1 className="font-display text-3xl font-semibold tracking-[-0.03em] text-foreground">
               Đặt hẹn và thanh toán
             </h1>
           </div>
-          <span className="rounded-full bg-brand-soft px-3 py-1 text-xs font-semibold text-brand">
+          <span className="inline-flex items-center gap-2 rounded-full border border-brand-border/75 bg-surface px-3.5 py-1.5 text-xs font-semibold text-brand shadow-2xs">
+            <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden="true" />
             Xác thực giao dịch HMAC-SHA256
           </span>
         </div>

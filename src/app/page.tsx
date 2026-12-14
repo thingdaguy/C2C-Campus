@@ -2,6 +2,9 @@ import Navbar from '@/components/layout/Navbar';
 import ReferralBanner from '@/components/catalog/ReferralBanner';
 import FilterPillBar from '@/components/catalog/FilterPillBar';
 import ListingGrid from '@/components/catalog/ListingGrid';
+import { ProcessTrustBand } from '@/components/catalog/ProcessTrustBand';
+import { CourseLedger } from '@/components/catalog/CourseLedger';
+import { CampusTrustBand } from '@/components/catalog/CampusTrustBand';
 import { courseService } from '@/modules/courses/course.service';
 import { parseListingFilter } from '@/modules/listings/listing.schema';
 import { listingService } from '@/modules/listings/listing.service';
@@ -21,10 +24,11 @@ export default async function HomePage({
   const activeFilter = parseListingFilter(sp);
   const showBonusToast = pickStr(sp.referral) === '1';
 
-  const [listings, courses, faculties] = await Promise.all([
+  const [listings, courses, faculties, meetingPoints] = await Promise.all([
     listingService.findAll(activeFilter),
     courseService.findAll(),
     courseService.getFaculties(),
+    listingService.getMeetingPoints(),
   ]);
 
   const courseMap = Object.fromEntries(
@@ -32,18 +36,45 @@ export default async function HomePage({
   );
 
   return (
-    <div className="min-h-screen flex flex-col bg-canvas">
-      <Navbar initialQuery={activeFilter.q} initialZone={activeFilter.campusZone} />
-      <main className="mx-auto w-full max-w-7xl flex-1 px-5 py-9 sm:px-8 lg:px-10 space-y-8">
-        <ReferralBanner showBonusToast={showBonusToast} />
-        <FilterPillBar faculties={faculties} activeFilter={activeFilter} />
-        <div className="flex items-center justify-between pt-1 text-[13px] text-brand-muted">
-          <span>
-            <strong className="font-semibold text-foreground">{listings.length}</strong> tin đăng phù hợp
-          </span>
-          <span className="text-xs text-slate-400">HCMUTE Campus C2C</span>
-        </div>
-        <ListingGrid listings={listings} courseMap={courseMap} />
+    <div className="flex flex-1 flex-col bg-canvas">
+      <Navbar
+        initialQuery={activeFilter.q}
+        initialZone={activeFilter.campusZone}
+        activeRoute="home"
+      />
+
+      <main id="main-content" tabIndex={-1} className="flex-1">
+        <ReferralBanner
+          showBonusToast={showBonusToast}
+          totalListings={listings.length}
+          initialQuery={activeFilter.q}
+          initialZone={activeFilter.campusZone}
+        />
+
+        <section
+          id="catalog"
+          aria-labelledby="catalog-heading"
+          className="mx-auto w-full max-w-7xl space-y-7 px-5 py-14 sm:px-8 lg:px-10"
+        >
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <h2
+              id="catalog-heading"
+              className="font-display text-3xl font-normal tracking-[-0.03em] text-foreground [text-wrap:balance] sm:text-4xl"
+            >
+              Kệ trao đổi học kỳ này.
+            </h2>
+            <p className="font-mono text-xs text-ink-secondary tabular-nums">
+              {listings.length} TIN ĐĂNG ĐANG MỞ
+            </p>
+          </div>
+
+          <FilterPillBar faculties={faculties} activeFilter={activeFilter} />
+          <ListingGrid listings={listings} courseMap={courseMap} />
+        </section>
+
+        <ProcessTrustBand />
+        <CourseLedger courses={courses} />
+        <CampusTrustBand meetingPoints={meetingPoints} />
       </main>
     </div>
   );
