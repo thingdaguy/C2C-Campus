@@ -10,6 +10,12 @@ export interface StudentUser {
   trustScore: number;
   role: UserRole;
   status: UserStatus;
+  isVerified?: boolean;
+  freeListingQuota?: number;
+  walletBalance?: number;
+  bankId?: string | null;
+  bankAccountNo?: string | null;
+  bankAccountName?: string | null;
 }
 
 export interface ReferralInvite {

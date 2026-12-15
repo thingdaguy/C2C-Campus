@@ -28,7 +28,27 @@ export interface Order {
   totalPoints: number;
   status: OrderStatus;
   meetupTime: string;
+  meetupNote?: string | null;
+  qrCheckinToken?: string | null;
   createdAt: string;
+}
+
+export type WithdrawalStatus = 'PENDING' | 'PAID' | 'REJECTED';
+
+export interface WithdrawalRequest {
+  id: string;
+  withdrawalCode: string;
+  sellerId: string;
+  amount: number;
+  bankId: string;
+  bankAccountNo: string;
+  bankAccountName: string;
+  qrUrl: string;
+  status: WithdrawalStatus;
+  bankRefCode?: string | null;
+  processedBy?: string | null;
+  createdAt: string;
+  paidAt?: string | null;
 }
 
 export interface Payment {

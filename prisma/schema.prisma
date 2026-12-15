@@ -74,6 +74,12 @@ enum RiskLevel {
   HIGH
 }
 
+enum WithdrawalStatus {
+  PENDING
+  PAID
+  REJECTED
+}
+
 model StudentUser {
   id           String     @id @default(cuid())
   studentCode  String     @unique
@@ -82,9 +88,18 @@ model StudentUser {
   faculty      String
   creditPoints Int        @default(0)
   trustScore   Float      @default(5.0)
-  role         UserRole   @default(STUDENT)
-  status       UserStatus @default(ACTIVE)
-  createdAt    DateTime   @default(now())
+  role             UserRole   @default(STUDENT)
+  status           UserStatus @default(ACTIVE)
+  passwordHash     String     @default("")
+  isVerified       Boolean    @default(true)
+  otpCodeHash      String?
+  otpExpiresAt     DateTime?
+  freeListingQuota Int        @default(3)
+  walletBalance    Int        @default(0)
+  bankId           String?
+  bankAccountNo    String?
+  bankAccountName  String?
+  createdAt        DateTime   @default(now())
 
   listings          Listing[]
   buyOrders         Order[]             @relation("OrderBuyer")
@@ -94,6 +109,7 @@ model StudentUser {
   reviewsReceived   TransactionReview[] @relation("ReviewTarget")
   behaviorEvents    BehaviorEvent[]
   securityAuditLogs SecurityAuditLog[]
+  withdrawals       WithdrawalRequest[] @relation("SellerWithdrawals")
 }
 
 model ReferralInvite {
@@ -200,6 +216,8 @@ model Order {
   totalPoints    Int
   status         OrderStatus @default(PENDING)
   meetupTime     DateTime
+  meetupNote     String?
+  qrCheckinToken String?
   createdAt      DateTime    @default(now())
 
   buyer        StudentUser         @relation("OrderBuyer", fields: [buyerId], references: [id], onDelete: Restrict)
@@ -288,4 +306,24 @@ model SecurityAuditLog {
 
   @@index([userId])
   @@index([riskLevel])
+}
+
+model WithdrawalRequest {
+  id              String           @id @default(cuid())
+  withdrawalCode  String           @unique
+  sellerId        String
+  amount          Int
+  bankId          String
+  bankAccountNo   String
+  bankAccountName String
+  qrUrl           String
+  status          WithdrawalStatus @default(PENDING)
+  bankRefCode     String?
+  processedBy     String?
+  createdAt       DateTime         @default(now())
+  paidAt          DateTime?
+
+  seller StudentUser @relation("SellerWithdrawals", fields: [sellerId], references: [id], onDelete: Restrict)
+
+  @@index([sellerId, status])
 }
