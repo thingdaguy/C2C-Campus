@@ -7,9 +7,14 @@ export async function POST(req: Request) {
     const body = await req.json();
     const parsed = loginSchema.safeParse(body);
     if (!parsed.success) {
-      throw new AppError(400, parsed.error.issues[0]?.message ?? 'Dữ liệu không hợp lệ.', 'VALIDATION_ERROR');
+      throw new AppError(
+        400,
+        parsed.error.issues[0]?.message ?? 'Dữ liệu không hợp lệ.',
+        'VALIDATION_ERROR',
+      );
     }
-    const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || '127.0.0.1';
+    const ip =
+      req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || '127.0.0.1';
     const user = await authService.login(parsed.data, ip);
     return ok({ user });
   } catch (err) {

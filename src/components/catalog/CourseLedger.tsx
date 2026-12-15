@@ -22,7 +22,8 @@ export function CourseLedger({ courses }: CourseLedgerProps) {
             </h2>
           </div>
           <p className="text-sm leading-relaxed text-ink-secondary md:col-span-5 md:text-right">
-            Chọn đúng mã học phần để lọc giáo trình, tài liệu ôn thi và thiết bị thực hành theo từng khoa.
+            Chọn đúng mã học phần để lọc giáo trình, tài liệu ôn thi và thiết bị
+            thực hành theo từng khoa.
           </p>
         </div>
 

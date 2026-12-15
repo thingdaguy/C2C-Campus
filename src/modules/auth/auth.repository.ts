@@ -101,7 +101,12 @@ export class PrismaAuthRepository {
     });
   }
 
-  recordSecurityLog(userId: string, action: string, ipAddress: string, riskLevel: RiskLevel) {
+  recordSecurityLog(
+    userId: string,
+    action: string,
+    ipAddress: string,
+    riskLevel: RiskLevel,
+  ) {
     return prisma.securityAuditLog.create({
       data: { userId, action, ipAddress, riskLevel },
     });

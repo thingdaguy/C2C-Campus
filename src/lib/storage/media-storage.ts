@@ -55,7 +55,12 @@ export class UrlLinkStorageAdapter implements MediaStorageAdapter {
  */
 export class S3PresignedStorageAdapter extends UrlLinkStorageAdapter {
   getS3EnvChecklist(): string[] {
-    return ['AWS_REGION', 'AWS_S3_BUCKET', 'AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY'];
+    return [
+      'AWS_REGION',
+      'AWS_S3_BUCKET',
+      'AWS_ACCESS_KEY_ID',
+      'AWS_SECRET_ACCESS_KEY',
+    ];
   }
 }
 

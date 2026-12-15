@@ -80,7 +80,7 @@ function toListingDomain(row: ListingRow): Listing {
 
 export class PrismaListingRepository implements ListingRepository {
   async findAll(filter?: ListingFilter): Promise<Listing[]> {
-    const where: Prisma.ListingWhereInput = {};
+    const where: Prisma.ListingWhereInput = { status: 'ACTIVE' };
     const query = filter?.q?.trim();
 
     if (query) {
@@ -92,6 +92,8 @@ export class PrismaListingRepository implements ListingRepository {
       ];
     }
 
+    if (filter?.meetingPointId)
+      where.meetingPointIds = { has: filter.meetingPointId };
     if (filter?.courseCode) where.courseCode = filter.courseCode;
     if (filter?.faculty) where.course = { faculty: filter.faculty };
     if (filter?.category) where.category = filter.category;
@@ -168,7 +170,8 @@ export class PrismaListingRepository implements ListingRepository {
       ...(input.imageUrl ? [input.imageUrl] : []),
     ];
     const normalizedUrls = mediaStorage.normalizeAssetUrls(candidateUrls, 5);
-    const finalUrls = normalizedUrls.length > 0 ? normalizedUrls : [fallbackImage];
+    const finalUrls =
+      normalizedUrls.length > 0 ? normalizedUrls : [fallbackImage];
 
     const slugBase = input.title
       .toLowerCase()
@@ -180,8 +183,11 @@ export class PrismaListingRepository implements ListingRepository {
     const slug = `${slugBase || 'listing'}-${Date.now().toString(36)}`;
 
     const row = await prisma.$transaction(async (tx) => {
-      const seller = await tx.studentUser.findUnique({ where: { id: sellerId } });
-      if (!seller) throw new AppError(404, 'Không tìm thấy tài khoản.', 'USER_NOT_FOUND');
+      const seller = await tx.studentUser.findUnique({
+        where: { id: sellerId },
+      });
+      if (!seller)
+        throw new AppError(404, 'Không tìm thấy tài khoản.', 'USER_NOT_FOUND');
       if (seller.freeListingQuota <= 0) {
         throw new AppError(
           403,
@@ -232,21 +238,32 @@ export class PrismaListingRepository implements ListingRepository {
     input: UpdateListingInput,
   ): Promise<Listing> {
     const existing = await prisma.listing.findUnique({ where: { id } });
-    if (!existing) throw new AppError(404, 'Không tìm thấy tin đăng.', 'LISTING_NOT_FOUND');
+    if (!existing)
+      throw new AppError(404, 'Không tìm thấy tin đăng.', 'LISTING_NOT_FOUND');
     if (existing.sellerId !== actorId && !isAdminOrMod) {
-      throw new AppError(403, 'Bạn không có quyền chỉnh sửa tin của người khác.', 'FORBIDDEN');
+      throw new AppError(
+        403,
+        'Bạn không có quyền chỉnh sửa tin của người khác.',
+        'FORBIDDEN',
+      );
     }
 
     const normalizedImages =
-      input.images !== undefined ? mediaStorage.normalizeAssetUrls(input.images, 5) : undefined;
+      input.images !== undefined
+        ? mediaStorage.normalizeAssetUrls(input.images, 5)
+        : undefined;
 
     const updated = await prisma.listing.update({
       where: { id },
       data: {
         ...(input.title !== undefined ? { title: input.title } : {}),
-        ...(input.description !== undefined ? { description: input.description } : {}),
+        ...(input.description !== undefined
+          ? { description: input.description }
+          : {}),
         ...(input.price !== undefined ? { price: input.price } : {}),
-        ...(input.pointValue !== undefined ? { pointValue: input.pointValue } : {}),
+        ...(input.pointValue !== undefined
+          ? { pointValue: input.pointValue }
+          : {}),
         ...(input.status !== undefined ? { status: input.status } : {}),
         ...(normalizedImages !== undefined
           ? {

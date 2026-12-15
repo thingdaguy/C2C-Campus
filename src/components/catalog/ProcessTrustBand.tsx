@@ -29,13 +29,13 @@ export function ProcessTrustBand() {
         <div className="flex flex-wrap items-end justify-between gap-4 border-b border-surface/15 pb-8">
           <h2
             id="process-trust-heading"
-            className="font-display text-4xl font-normal leading-[1.04] tracking-[-0.03em] text-surface sm:text-5xl"
+            className="font-sans text-3xl font-semibold leading-[1.04] tracking-[-0.03em] text-surface sm:text-5xl"
           >
             Ít rủi ro hơn.
             <br />
             Minh bạch từng bước.
           </h2>
-          <span className="font-mono text-xs tracking-wider text-brass">
+          <span className="font-mono text-xs tracking-normal text-brass">
             QUY TRÌNH TRAO ĐỔI AN TOÀN
           </span>
         </div>
@@ -53,7 +53,10 @@ export function ProcessTrustBand() {
                 >
                   {step.num}
                 </span>
-                <span className="h-px flex-1 bg-surface/15" aria-hidden="true" />
+                <span
+                  className="h-px flex-1 bg-surface/15"
+                  aria-hidden="true"
+                />
               </div>
 
               <h3

@@ -6,7 +6,11 @@ interface SendOtpEmailInput {
   otp: string;
 }
 
-export async function sendOtpEmail({ to, fullName, otp }: SendOtpEmailInput): Promise<void> {
+export async function sendOtpEmail({
+  to,
+  fullName,
+  otp,
+}: SendOtpEmailInput): Promise<void> {
   if (process.env.MAIL_SANDBOX_MODE === 'true') {
     console.info(`[MAIL_SANDBOX_MODE] OTP for ${to}: ${otp}`);
     return;

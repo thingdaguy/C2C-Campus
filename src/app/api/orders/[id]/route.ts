@@ -15,7 +15,11 @@ export async function GET(_req: Request, { params }: { params: Params }) {
     if (!order) {
       throw new AppError(404, 'Không tìm thấy đơn hàng.', 'ORDER_NOT_FOUND');
     }
-    if (order.buyerId !== session.userId && order.sellerId !== session.userId && session.role !== 'ADMIN') {
+    if (
+      order.buyerId !== session.userId &&
+      order.sellerId !== session.userId &&
+      session.role !== 'ADMIN'
+    ) {
       throw new AppError(403, 'Không có quyền xem đơn hàng này.', 'FORBIDDEN');
     }
     return ok({ order });

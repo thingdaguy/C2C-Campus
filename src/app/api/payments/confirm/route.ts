@@ -16,7 +16,11 @@ export async function POST(req: Request) {
     const body = await req.json();
     const parsed = confirmSchema.safeParse(body);
     if (!parsed.success) {
-      throw new AppError(400, 'Thiếu thông tin xác nhận thanh toán.', 'VALIDATION_ERROR');
+      throw new AppError(
+        400,
+        'Thiếu thông tin xác nhận thanh toán.',
+        'VALIDATION_ERROR',
+      );
     }
 
     const order = await prisma.order.findUnique({
@@ -39,11 +43,17 @@ export async function POST(req: Request) {
         data: {
           userId: session.userId,
           action: `INVALID_PAYMENT_SIGNATURE:${order.orderCode}`,
-          ipAddress: req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || '127.0.0.1',
+          ipAddress:
+            req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+            '127.0.0.1',
           riskLevel: 'HIGH',
         },
       });
-      throw new AppError(403, 'Chữ ký HMAC-SHA256 không hợp lệ. Đã ghi nhật ký bảo mật.', 'INVALID_SIGNATURE');
+      throw new AppError(
+        403,
+        'Chữ ký HMAC-SHA256 không hợp lệ. Đã ghi nhật ký bảo mật.',
+        'INVALID_SIGNATURE',
+      );
     }
 
     const qrCheckinToken = crypto.randomBytes(12).toString('hex');

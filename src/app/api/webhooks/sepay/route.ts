@@ -5,17 +5,22 @@ import { prisma } from '@/lib/prisma';
 export async function POST(req: Request) {
   try {
     const authHeader = req.headers.get('authorization') || '';
-    const expectedToken = process.env.SEPAY_WEBHOOK_TOKEN || 'campus-sepay-webhook-token-2026';
+    const expectedToken =
+      process.env.SEPAY_WEBHOOK_TOKEN || 'campus-sepay-webhook-token-2026';
     const providedToken = authHeader.replace(/^Apikey\s+/i, '').trim();
 
     if (!providedToken || providedToken !== expectedToken) {
-      const anyAdmin = await prisma.studentUser.findFirst({ select: { id: true } });
+      const anyAdmin = await prisma.studentUser.findFirst({
+        select: { id: true },
+      });
       if (anyAdmin) {
         await prisma.securityAuditLog.create({
           data: {
             userId: anyAdmin.id,
             action: 'INVALID_SEPAY_WEBHOOK_TOKEN',
-            ipAddress: req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || '127.0.0.1',
+            ipAddress:
+              req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+              '127.0.0.1',
             riskLevel: 'HIGH',
           },
         });

@@ -7,7 +7,11 @@ export async function POST(req: Request) {
     const body = await req.json();
     const parsed = registerSchema.safeParse(body);
     if (!parsed.success) {
-      throw new AppError(400, parsed.error.issues[0]?.message ?? 'Dữ liệu không hợp lệ.', 'VALIDATION_ERROR');
+      throw new AppError(
+        400,
+        parsed.error.issues[0]?.message ?? 'Dữ liệu không hợp lệ.',
+        'VALIDATION_ERROR',
+      );
     }
     const result = await authService.register(parsed.data);
     return ok(result, 201);

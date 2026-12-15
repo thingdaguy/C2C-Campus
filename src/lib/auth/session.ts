@@ -14,11 +14,14 @@ export interface SessionPayload {
 }
 
 function getJwtSecret(): Uint8Array {
-  const secret = process.env.JWT_SECRET || 'campus-c2c-jwt-dev-secret-2026-hcmute';
+  const secret =
+    process.env.JWT_SECRET || 'campus-c2c-jwt-dev-secret-2026-hcmute';
   return new TextEncoder().encode(secret);
 }
 
-export async function signSessionToken(payload: SessionPayload): Promise<string> {
+export async function signSessionToken(
+  payload: SessionPayload,
+): Promise<string> {
   return new SignJWT({ ...payload })
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
@@ -26,7 +29,9 @@ export async function signSessionToken(payload: SessionPayload): Promise<string>
     .sign(getJwtSecret());
 }
 
-export async function verifySessionToken(token: string): Promise<SessionPayload | null> {
+export async function verifySessionToken(
+  token: string,
+): Promise<SessionPayload | null> {
   try {
     const { payload } = await jwtVerify(token, getJwtSecret());
     if (
@@ -74,7 +79,11 @@ export async function getSessionUser(): Promise<SessionPayload | null> {
 export async function requireAuth(): Promise<SessionPayload> {
   const user = await getSessionUser();
   if (!user) {
-    throw new AppError(401, 'Vui lòng đăng nhập bằng tài khoản .edu.vn để tiếp tục.', 'UNAUTHORIZED');
+    throw new AppError(
+      401,
+      'Vui lòng đăng nhập bằng tài khoản .edu.vn để tiếp tục.',
+      'UNAUTHORIZED',
+    );
   }
   return user;
 }
@@ -93,7 +102,11 @@ export async function requireRole(
         riskLevel: 'HIGH',
       },
     });
-    throw new AppError(403, 'Bạn không có quyền thực hiện thao tác này.', 'FORBIDDEN');
+    throw new AppError(
+      403,
+      'Bạn không có quyền thực hiện thao tác này.',
+      'FORBIDDEN',
+    );
   }
   return user;
 }
