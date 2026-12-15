@@ -56,7 +56,7 @@ export default function ReferralBanner({
           />
 
           <div className="my-auto space-y-6">
-            <h1 className="font-display text-5xl font-normal leading-[0.98] tracking-[-0.035em] text-foreground [text-wrap:balance] sm:text-6xl lg:text-[4rem]">
+            <h1 className="font-display text-5xl font-normal leading-[0.95] tracking-[-0.04em] text-foreground [text-wrap:balance] sm:text-6xl lg:text-[4.5rem]">
               Giáo trình &amp; thiết bị,
               <br />
               <span className="italic text-brand">truyền tay đúng môn.</span>

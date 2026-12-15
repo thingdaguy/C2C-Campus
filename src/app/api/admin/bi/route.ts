@@ -48,6 +48,30 @@ export async function GET(req: Request) {
         )
       : orders;
 
+    const escrowHeldAmount = filteredOrders
+      .filter((o) => o.status === 'PAID')
+      .reduce((sum, o) => sum + o.totalAmount, 0);
+
+    const releasedAmount = filteredOrders
+      .filter((o) => o.status === 'COMPLETED')
+      .reduce((sum, o) => sum + o.totalAmount, 0);
+
+    const pendingWithdrawalsAmount = withdrawals
+      .filter((w) => w.status === 'PENDING')
+      .reduce((sum, w) => sum + w.amount, 0);
+
+    const totalPointsExchanged = filteredOrders
+      .filter((o) => o.status !== 'CANCELLED')
+      .reduce((sum, o) => sum + o.totalPoints, 0);
+
+    const totalGmv = filteredOrders
+      .filter((o) => o.status !== 'CANCELLED')
+      .reduce((sum, o) => sum + o.totalAmount, 0);
+
+    const conversionRate = Number(
+      ((filteredOrders.length / Math.max(events.length, 1)) * 100).toFixed(1)
+    );
+
     const utmMap = new Map<string, number>();
     for (const evt of events) {
       utmMap.set(evt.utmSource, (utmMap.get(evt.utmSource) ?? 0) + 1);
@@ -59,11 +83,16 @@ export async function GET(req: Request) {
         activeListings: listings.filter((l) => l.status === 'ACTIVE').length,
         totalOrders: filteredOrders.length,
         completedOrders: filteredOrders.filter((o) => o.status === 'COMPLETED').length,
-        totalGmv: filteredOrders
-          .filter((o) => o.status !== 'CANCELLED')
-          .reduce((sum, o) => sum + o.totalAmount, 0),
+        totalGmv,
+        totalPointsExchanged,
         totalEvents: events.length,
         highRiskAlerts: auditLogs.filter((l) => l.riskLevel === 'HIGH').length,
+      },
+      finMetrics: {
+        escrowHeldAmount,
+        releasedAmount,
+        pendingWithdrawalsAmount,
+        conversionRate,
       },
       utmBreakdown: Array.from(utmMap.entries()).map(([utmSource, count]) => ({
         utmSource,

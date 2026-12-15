@@ -30,12 +30,14 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [isOpen, setIsOpen] = useState(false);
 
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem('campus_cart');
-      if (saved) setItems(JSON.parse(saved) as CartItem[]);
-    } catch {
-      // Ignore invalid localStorage
-    }
+    Promise.resolve().then(() => {
+      try {
+        const saved = localStorage.getItem('campus_cart');
+        if (saved) setItems(JSON.parse(saved) as CartItem[]);
+      } catch {
+        // Ignore invalid localStorage
+      }
+    });
   }, []);
 
   useEffect(() => {

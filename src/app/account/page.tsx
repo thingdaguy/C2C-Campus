@@ -2,6 +2,13 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { Wallet, Award, Plus, LogOut } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import Navbar from '@/components/layout/Navbar';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
 
 interface AccountData {
   user: {
@@ -32,6 +39,7 @@ interface AccountData {
 }
 
 export default function AccountPage() {
+  const router = useRouter();
   const [data, setData] = useState<AccountData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [bankId, setBankId] = useState('MB');
@@ -54,7 +62,26 @@ export default function AccountPage() {
   }
 
   useEffect(() => {
-    void loadAccount();
+    let active = true;
+    fetch('/api/account')
+      .then((res) => res.json().then((json) => ({ ok: res.ok, json })))
+      .then(({ ok, json }) => {
+        if (!active) return;
+        if (!ok || !json.ok) {
+          setError(json.error?.message ?? 'Vui lòng đăng nhập để xem tài khoản.');
+          return;
+        }
+        setData(json.data);
+        if (json.data.user.bankId) setBankId(json.data.user.bankId);
+        if (json.data.user.bankAccountNo) setBankAccountNo(json.data.user.bankAccountNo);
+        if (json.data.user.bankAccountName) setBankAccountName(json.data.user.bankAccountName);
+      })
+      .catch(() => {
+        if (active) setError('Không thể tải thông tin tài khoản.');
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   async function saveBank(e: React.FormEvent) {
@@ -90,21 +117,40 @@ export default function AccountPage() {
     void loadAccount();
   }
 
+  async function handleLogout() {
+    await fetch('/api/auth/logout', { method: 'POST' });
+    router.push('/login');
+    router.refresh();
+  }
+
   if (error) {
     return (
-      <main className="mx-auto max-w-3xl flex-1 px-5 py-12">
-        <div className="border border-foreground/20 bg-surface p-6">
-          <p className="text-sm text-danger">{error}</p>
-          <Link href="/login" className="mt-3 inline-block bg-nocturne px-4 py-2 text-xs font-semibold text-surface">
-            Đăng nhập ngay
-          </Link>
-        </div>
-      </main>
+      <div className="flex flex-1 flex-col bg-canvas">
+        <Navbar activeRoute="account" />
+        <main className="mx-auto max-w-3xl flex-1 px-5 py-12">
+          <Card className="p-6 space-y-4">
+            <p className="text-sm text-danger">{error}</p>
+            <Link
+              href="/login"
+              className="inline-block bg-nocturne px-4 py-2 text-xs font-semibold text-surface"
+            >
+              Đăng nhập ngay
+            </Link>
+          </Card>
+        </main>
+      </div>
     );
   }
 
   if (!data) {
-    return <main className="mx-auto max-w-4xl flex-1 px-5 py-12 text-sm text-ink-secondary">Đang tải tài khoản...</main>;
+    return (
+      <div className="flex flex-1 flex-col bg-canvas">
+        <Navbar activeRoute="account" />
+        <main className="mx-auto max-w-4xl flex-1 px-5 py-12 text-sm text-ink-secondary">
+          Đang tải tài khoản…
+        </main>
+      </div>
+    );
   }
 
   const refLink =
@@ -113,93 +159,178 @@ export default function AccountPage() {
       : `/register?ref=${data.user.studentCode}`;
 
   return (
-    <main className="mx-auto w-full max-w-5xl flex-1 space-y-6 px-5 py-10">
-      <div className="border border-foreground/20 bg-surface p-6">
-        <h1 className="font-display text-2xl font-semibold text-foreground">{data.user.fullName}</h1>
-        <p className="mt-1 font-mono text-xs text-ink-secondary">
-          {data.user.eduEmail} · MSSV {data.user.studentCode} · {data.user.faculty}
-        </p>
-        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div className="border border-foreground/15 bg-canvas p-3">
-            <p className="text-xs text-ink-secondary">Số dư ví</p>
-            <p className="font-mono text-lg font-semibold text-foreground">
-              {data.user.walletBalance.toLocaleString('vi-VN')}đ
+    <div className="flex flex-1 flex-col bg-canvas">
+      <Navbar activeRoute="account" />
+      <main id="main-content" className="mx-auto w-full max-w-6xl flex-1 space-y-8 px-5 py-10 sm:px-8">
+        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-brand-border/80 pb-6">
+          <div>
+            <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-brand">
+              Hồ sơ sinh viên · MSSV {data.user.studentCode}
+            </p>
+            <h1 className="mt-1 font-display text-4xl font-normal tracking-[-0.035em] text-foreground sm:text-5xl">
+              {data.user.fullName}
+            </h1>
+            <p className="mt-1.5 font-mono text-xs text-ink-secondary">
+              {data.user.eduEmail} · {data.user.faculty}
             </p>
           </div>
-          <div className="border border-foreground/15 bg-canvas p-3">
-            <p className="text-xs text-ink-secondary">Điểm tín nhiệm</p>
-            <p className="font-mono text-lg font-semibold text-foreground">{data.user.creditPoints}</p>
-          </div>
-          <div className="border border-foreground/15 bg-canvas p-3">
-            <p className="text-xs text-ink-secondary">Lượt đăng miễn phí</p>
-            <p className="font-mono text-lg font-semibold text-foreground">{data.user.freeListingQuota}</p>
-          </div>
-          <div className="border border-foreground/15 bg-canvas p-3">
-            <p className="text-xs text-ink-secondary">TrustScore</p>
-            <p className="font-mono text-lg font-semibold text-foreground">{data.user.trustScore.toFixed(1)} / 5.0</p>
+          <div className="flex items-center gap-2.5">
+            <Link
+              href="/listings/new"
+              className="inline-flex items-center gap-1.5 bg-nocturne px-4 py-2.5 text-xs font-semibold text-surface hover:bg-brand"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Đăng tin mới
+            </Link>
+            <Button variant="outline" size="md" onClick={handleLogout}>
+              <LogOut className="h-3.5 w-3.5" />
+              Đăng xuất
+            </Button>
           </div>
         </div>
-        <div className="mt-4 border-t border-foreground/15 pt-3 text-xs text-ink-secondary">
-          Link mời bạn cùng khoa (+1 lượt đăng miễn phí): <code className="bg-canvas px-2 py-0.5 text-foreground">{refLink}</code>
+
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+          <Card className="p-5">
+            <p className="flex items-center gap-1.5 font-mono text-[11px] uppercase text-brand-muted">
+              <Wallet className="h-3.5 w-3.5 text-brand" />
+              Số dư ví Seller
+            </p>
+            <p className="mt-2 font-display text-3xl font-semibold text-foreground tabular-nums">
+              {data.user.walletBalance.toLocaleString('vi-VN')} ₫
+            </p>
+          </Card>
+          <Card className="p-5">
+            <p className="font-mono text-[11px] uppercase text-brand-muted">Điểm tín nhiệm</p>
+            <p className="mt-2 font-display text-3xl font-semibold text-brand tabular-nums">
+              {data.user.creditPoints}
+            </p>
+          </Card>
+          <Card className="p-5">
+            <p className="font-mono text-[11px] uppercase text-brand-muted">Lượt đăng miễn phí</p>
+            <p className="mt-2 font-display text-3xl font-semibold text-foreground tabular-nums">
+              {data.user.freeListingQuota}
+            </p>
+          </Card>
+          <Card className="p-5">
+            <p className="flex items-center gap-1.5 font-mono text-[11px] uppercase text-brand-muted">
+              <Award className="h-3.5 w-3.5 text-brass-hover" />
+              TrustScore
+            </p>
+            <p className="mt-2 font-display text-3xl font-semibold text-success tabular-nums">
+              {data.user.trustScore.toFixed(1)} <span className="text-base text-ink-secondary">/ 5.0</span>
+            </p>
+          </Card>
         </div>
-      </div>
 
-      {notice && <div className="border border-brand bg-surface px-4 py-2 text-xs font-medium text-brand">{notice}</div>}
+        <Card className="p-4 text-xs text-ink-secondary flex flex-wrap items-center justify-between gap-2">
+          <span>Link mời bạn cùng khoa (+1 lượt đăng miễn phí khi xác thực):</span>
+          <code className="bg-canvas px-2.5 py-1 font-mono text-foreground border border-brand-border">
+            {refLink}
+          </code>
+        </Card>
 
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-        <form onSubmit={saveBank} className="border border-foreground/20 bg-surface p-5 space-y-3">
-          <h2 className="font-display text-lg font-semibold text-foreground">Ngân hàng nhận tiền (Seller)</h2>
-          <input
-            type="text"
-            placeholder="Mã ngân hàng (VD: MB, BIDV, VCB)"
-            value={bankId}
-            onChange={(e) => setBankId(e.target.value)}
-            className="w-full border border-foreground/25 bg-canvas px-3 py-2 text-sm"
-          />
-          <input
-            type="text"
-            placeholder="Số tài khoản"
-            value={bankAccountNo}
-            onChange={(e) => setBankAccountNo(e.target.value)}
-            className="w-full border border-foreground/25 bg-canvas px-3 py-2 text-sm"
-          />
-          <input
-            type="text"
-            placeholder="Tên chủ tài khoản (không dấu)"
-            value={bankAccountName}
-            onChange={(e) => setBankAccountName(e.target.value)}
-            className="w-full border border-foreground/25 bg-canvas px-3 py-2 text-sm"
-          />
-          <button type="submit" className="bg-nocturne px-4 py-2 text-xs font-semibold text-surface">
-            Lưu tài khoản ngân hàng
-          </button>
-        </form>
+        {notice && (
+          <div className="border border-brand bg-brand-soft/60 px-4 py-3 text-xs font-medium text-brand">
+            {notice}
+          </div>
+        )}
 
-        <form onSubmit={requestWithdrawal} className="border border-foreground/20 bg-surface p-5 space-y-3">
-          <h2 className="font-display text-lg font-semibold text-foreground">Yêu cầu rút tiền về STK</h2>
-          <input
-            type="number"
-            min={10000}
-            step={1000}
-            value={withdrawAmount}
-            onChange={(e) => setWithdrawAmount(Number(e.target.value))}
-            className="w-full border border-foreground/25 bg-canvas px-3 py-2 text-sm"
-          />
-          <button type="submit" className="bg-brand px-4 py-2 text-xs font-semibold text-surface">
-            Gửi lệnh rút tiền
-          </button>
-          {data.withdrawals.length > 0 && (
-            <div className="mt-3 space-y-1 border-t border-foreground/15 pt-2 text-xs">
-              {data.withdrawals.map((w) => (
-                <div key={w.id} className="flex justify-between font-mono">
-                  <span>{w.withdrawalCode}</span>
-                  <span>{w.amount.toLocaleString('vi-VN')}đ · {w.status}</span>
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+          <Card>
+            <CardHeader>
+              <CardTitle>Ngân hàng nhận tiền (Seller)</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={saveBank} className="space-y-3">
+                <Input
+                  type="text"
+                  placeholder="Mã ngân hàng (VD: MB, BIDV, VCB)"
+                  value={bankId}
+                  onChange={(e) => setBankId(e.target.value)}
+                />
+                <Input
+                  type="text"
+                  placeholder="Số tài khoản"
+                  value={bankAccountNo}
+                  onChange={(e) => setBankAccountNo(e.target.value)}
+                />
+                <Input
+                  type="text"
+                  placeholder="Tên chủ tài khoản (không dấu)"
+                  value={bankAccountName}
+                  onChange={(e) => setBankAccountName(e.target.value)}
+                />
+                <Button type="submit" variant="nocturne">
+                  Lưu tài khoản ngân hàng
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Yêu cầu rút tiền về STK</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <form onSubmit={requestWithdrawal} className="space-y-3">
+                <Input
+                  type="number"
+                  min={10000}
+                  step={1000}
+                  value={withdrawAmount}
+                  onChange={(e) => setWithdrawAmount(Number(e.target.value))}
+                />
+                <Button type="submit" variant="primary">
+                  Gửi lệnh rút tiền
+                </Button>
+              </form>
+              {data.withdrawals.length > 0 && (
+                <div className="space-y-2 border-t border-brand-border/60 pt-3 text-xs">
+                  {data.withdrawals.map((w) => (
+                    <div key={w.id} className="flex items-center justify-between font-mono">
+                      <span>{w.withdrawalCode}</span>
+                      <div className="flex items-center gap-2">
+                        <span>{w.amount.toLocaleString('vi-VN')} ₫</span>
+                        <Badge variant={w.status === 'PAID' ? 'success' : 'warning'}>
+                          {w.status}
+                        </Badge>
+                      </div>
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
-          )}
-        </form>
-      </div>
-    </main>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Tin đăng của bạn ({data.listings.length})</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {data.listings.length === 0 ? (
+              <p className="text-xs text-ink-secondary">Bạn chưa đăng tin nào.</p>
+            ) : (
+              <div className="divide-y divide-brand-border/50 text-xs">
+                {data.listings.map((item) => (
+                  <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+                    <Link href={`/listings/${item.slug}`} className="font-semibold text-foreground hover:text-brand">
+                      {item.title}
+                    </Link>
+                    <div className="flex items-center gap-3 font-mono">
+                      <span>{item.courseCode}</span>
+                      <span>{item.price.toLocaleString('vi-VN')} ₫</span>
+                      <Badge variant={item.status === 'ACTIVE' ? 'success' : 'default'}>
+                        {item.status}
+                      </Badge>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </main>
+    </div>
   );
 }

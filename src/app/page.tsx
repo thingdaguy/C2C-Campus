@@ -56,16 +56,26 @@ export default async function HomePage({
           aria-labelledby="catalog-heading"
           className="mx-auto w-full max-w-7xl space-y-7 px-5 py-14 sm:px-8 lg:px-10"
         >
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <h2
-              id="catalog-heading"
-              className="font-display text-3xl font-normal tracking-[-0.03em] text-foreground [text-wrap:balance] sm:text-4xl"
-            >
-              Kệ trao đổi học kỳ này.
-            </h2>
-            <p className="font-mono text-xs text-ink-secondary tabular-nums">
-              {listings.length} TIN ĐĂNG ĐANG MỞ
-            </p>
+          <div className="flex flex-wrap items-end justify-between gap-4 border-b border-brand-border/70 pb-5">
+            <div>
+              <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-brand">
+                Danh mục học kỳ hiện tại
+              </p>
+              <h2
+                id="catalog-heading"
+                className="mt-1 font-display text-4xl font-normal tracking-[-0.035em] text-foreground [text-wrap:balance] sm:text-5xl"
+              >
+                Kệ trao đổi học kỳ này.
+              </h2>
+            </div>
+            <div className="flex items-baseline gap-2.5">
+              <span className="font-display text-4xl font-normal italic tracking-tight text-brand tabular-nums sm:text-5xl">
+                {String(listings.length).padStart(2, '0')}
+              </span>
+              <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-ink-secondary">
+                TIN ĐĂNG ĐANG MỞ
+              </span>
+            </div>
           </div>
 
           <FilterPillBar faculties={faculties} activeFilter={activeFilter} />

@@ -30,13 +30,13 @@ export default async function CheckoutPage({ params }: { params: Params }) {
         <div className="flex flex-wrap items-end justify-between gap-4 border-b border-brand-border/70 pb-5">
           <div className="space-y-1.5">
             <Link
-              href={`/tin/${listing.slug}`}
+              href={`/listings/${listing.slug}`}
               className="inline-block text-xs font-semibold text-brand transition-colors hover:text-brand-hover"
             >
-              Quay lại tin đăng
+              ← Quay lại tin đăng
             </Link>
-            <h1 className="font-display text-3xl font-semibold tracking-[-0.03em] text-foreground">
-              Đặt hẹn và thanh toán
+            <h1 className="font-display text-4xl font-normal tracking-[-0.035em] text-foreground sm:text-5xl">
+              Đặt hẹn &amp; <span className="italic text-brand">thanh toán.</span>
             </h1>
           </div>
           <span className="inline-flex items-center gap-2 rounded-full border border-brand-border/75 bg-surface px-3.5 py-1.5 text-xs font-semibold text-brand shadow-2xs">

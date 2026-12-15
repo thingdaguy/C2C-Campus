@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import Navbar from '@/components/layout/Navbar';
 import { ListingArtwork } from '@/components/catalog/ListingArtwork';
+import { AddToCartButton } from '@/components/cart/AddToCartButton';
 import { SellerTrustCard } from '@/components/detail/SellerTrustCard';
 import { MeetupMapBox } from '@/components/detail/MeetupMapBox';
 import { courseService } from '@/modules/courses/course.service';
@@ -183,15 +184,15 @@ export default async function ListingDetailPage({ params }: { params: Params }) 
                 </span>
               </div>
 
-              <h1 className="font-display text-2xl font-semibold leading-snug tracking-[-0.02em] text-foreground [text-wrap:balance]">
+              <h1 className="font-display text-3xl font-normal leading-[1.1] tracking-[-0.03em] text-foreground [text-wrap:balance]">
                 {listing.title}
               </h1>
 
               <div className="flex flex-wrap items-baseline gap-3 border-t border-brand-border/50 pt-4">
                 {isFree ? (
-                  <span className="text-2xl font-bold text-success">Miễn phí</span>
+                  <span className="font-display text-3xl font-semibold italic text-success">Miễn phí</span>
                 ) : (
-                  <span className="text-2xl font-bold text-foreground tabular-nums">
+                  <span className="font-display text-3xl font-semibold text-foreground tabular-nums">
                     {listing.price.toLocaleString('vi-VN')} ₫
                   </span>
                 )}
@@ -203,13 +204,23 @@ export default async function ListingDetailPage({ params }: { params: Params }) 
               <div className="space-y-2.5 pt-1">
                 <Link
                   href={`/checkout/${listing.id}`}
-                  className="block w-full rounded-sm bg-nocturne px-4 py-3 text-center text-sm font-semibold text-surface transition-colors duration-150 hover:bg-brand"
+                  className="block w-full bg-nocturne px-4 py-3 text-center text-sm font-semibold text-surface transition-colors duration-150 hover:bg-brand"
                 >
                   Đặt hẹn và thanh toán
                 </Link>
+                <AddToCartButton
+                  item={{
+                    listingId: listing.id,
+                    slug: listing.slug,
+                    title: listing.title,
+                    courseCode: listing.courseCode,
+                    price: listing.price,
+                    pointValue: listing.pointValue,
+                  }}
+                />
                 <Link
                   href="/?referral=1"
-                  className="block w-full rounded-sm border border-brand-border bg-surface px-4 py-2.5 text-center text-sm font-medium text-ink-secondary transition-colors duration-150 hover:bg-surface-subtle hover:text-foreground"
+                  className="block w-full border border-brand-border bg-surface px-4 py-2.5 text-center text-sm font-medium text-ink-secondary transition-colors duration-150 hover:bg-surface-subtle hover:text-foreground"
                 >
                   Chia sẻ cho bạn cùng khoa
                 </Link>
