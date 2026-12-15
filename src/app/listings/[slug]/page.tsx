@@ -8,6 +8,7 @@ import { SellerTrustCard } from '@/components/detail/SellerTrustCard';
 import { MeetupMapBox } from '@/components/detail/MeetupMapBox';
 import { courseService } from '@/modules/courses/course.service';
 import { listingService } from '@/modules/listings/listing.service';
+import { getSessionUser } from '@/lib/auth/session';
 import type { ItemCondition, ListingType } from '@/types/enums';
 
 type Params = Promise<{ slug: string }>;
@@ -40,11 +41,14 @@ export default async function ListingDetailPage({ params }: { params: Params }) 
   const listing = await listingService.findBySlug(slug);
   if (!listing) notFound();
 
-  const [course, seller, allMeetingPoints] = await Promise.all([
+  const [course, seller, allMeetingPoints, session] = await Promise.all([
     courseService.findByCode(listing.courseCode),
     listingService.getSellerById(listing.sellerId),
     listingService.getMeetingPoints(),
+    getSessionUser(),
   ]);
+  const isOwner = session?.userId === listing.sellerId;
+  const isModeratorOrAdmin = session?.role === 'ADMIN' || session?.role === 'MODERATOR';
 
   const listingPoints = allMeetingPoints.filter((mp) =>
     listing.meetingPointIds.includes(mp.id)
@@ -81,6 +85,7 @@ export default async function ListingDetailPage({ params }: { params: Params }) 
             <div className="group relative aspect-[4/3] overflow-hidden border border-foreground/20 bg-surface-subtle">
               <ListingArtwork
                 listingId={listing.id}
+                imageUrl={listing.images?.[0]?.imageUrl}
                 title={listing.title}
                 category={listing.category}
                 courseCode={listing.courseCode}
@@ -202,28 +207,58 @@ export default async function ListingDetailPage({ params }: { params: Params }) 
               </div>
 
               <div className="space-y-2.5 pt-1">
-                <Link
-                  href={`/checkout/${listing.id}`}
-                  className="block w-full bg-nocturne px-4 py-3 text-center text-sm font-semibold text-surface transition-colors duration-150 hover:bg-brand"
-                >
-                  Đặt hẹn và thanh toán
-                </Link>
-                <AddToCartButton
-                  item={{
-                    listingId: listing.id,
-                    slug: listing.slug,
-                    title: listing.title,
-                    courseCode: listing.courseCode,
-                    price: listing.price,
-                    pointValue: listing.pointValue,
-                  }}
-                />
-                <Link
-                  href="/?referral=1"
-                  className="block w-full border border-brand-border bg-surface px-4 py-2.5 text-center text-sm font-medium text-ink-secondary transition-colors duration-150 hover:bg-surface-subtle hover:text-foreground"
-                >
-                  Chia sẻ cho bạn cùng khoa
-                </Link>
+                {isOwner ? (
+                  <>
+                    <div className="border border-brand/30 bg-brand-soft px-4 py-3 text-xs font-medium text-brand">
+                      Đây là tin đăng của bạn. Bạn không thể tự mua sản phẩm do chính mình đăng.
+                    </div>
+                    <Link
+                      href={`/listings/${listing.slug}/edit`}
+                      className="block w-full bg-nocturne px-4 py-3 text-center text-sm font-semibold text-surface transition-colors duration-150 hover:bg-brand"
+                    >
+                      Chỉnh sửa tin đăng
+                    </Link>
+                    <Link
+                      href="/account"
+                      className="block w-full border border-brand-border bg-surface px-4 py-2.5 text-center text-sm font-medium text-ink-secondary transition-colors duration-150 hover:bg-surface-subtle hover:text-foreground"
+                    >
+                      Quản lý tin tại Trang cá nhân
+                    </Link>
+                  </>
+                ) : (
+                  <>
+                    <Link
+                      href={`/checkout/${listing.id}`}
+                      className="block w-full bg-nocturne px-4 py-3 text-center text-sm font-semibold text-surface transition-colors duration-150 hover:bg-brand"
+                    >
+                      Đặt hẹn và thanh toán
+                    </Link>
+                    <AddToCartButton
+                      item={{
+                        listingId: listing.id,
+                        slug: listing.slug,
+                        title: listing.title,
+                        courseCode: listing.courseCode,
+                        price: listing.price,
+                        pointValue: listing.pointValue,
+                      }}
+                    />
+                    <Link
+                      href="/?referral=1"
+                      className="block w-full border border-brand-border bg-surface px-4 py-2.5 text-center text-sm font-medium text-ink-secondary transition-colors duration-150 hover:bg-surface-subtle hover:text-foreground"
+                    >
+                      Chia sẻ cho bạn cùng khoa
+                    </Link>
+                    {isModeratorOrAdmin && (
+                      <Link
+                        href="/admin/moderation"
+                        className="block w-full border border-warning/40 bg-warning/10 px-4 py-2 text-center text-xs font-semibold text-foreground transition-colors hover:bg-warning/20"
+                      >
+                        Mở bảng Kiểm duyệt (Mod/Admin)
+                      </Link>
+                    )}
+                  </>
+                )}
               </div>
             </div>
 

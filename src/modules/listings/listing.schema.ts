@@ -21,6 +21,7 @@ export interface ListingRepository {
   findAll(filter?: ListingFilter): Promise<Listing[]>;
   findBySlug(slug: string): Promise<Listing | null>;
   findById(id: string): Promise<Listing | null>;
+  findBySellerId(sellerId: string): Promise<Listing[]>;
   getMeetingPoints(): Promise<MeetingPoint[]>;
   getSellerById(id: string): Promise<StudentUser | null>;
   create(sellerId: string, input: CreateListingInput): Promise<Listing>;
@@ -44,13 +45,16 @@ export const createListingSchema = z.object({
   campusZone: z.enum(['MAIN_CAMPUS', 'DORM_A', 'DORM_B', 'LIBRARY', 'LAB_AREA']),
   meetingPointIds: z.array(z.string().min(1)).min(1),
   imageUrl: z.string().trim().optional(),
+  images: z.array(z.string().trim().min(1)).max(5).optional(),
 });
 
 export const updateListingSchema = z.object({
   title: z.string().trim().min(4).max(160).optional(),
+  description: z.string().trim().min(10).max(2000).optional(),
   price: z.number().int().min(0).max(50_000_000).optional(),
   pointValue: z.number().int().min(0).max(10_000).optional(),
   status: z.enum(['ACTIVE', 'RESERVED', 'SOLD', 'HIDDEN']).optional(),
+  images: z.array(z.string().trim().min(1)).max(5).optional(),
 });
 
 export type CreateListingInput = z.infer<typeof createListingSchema>;

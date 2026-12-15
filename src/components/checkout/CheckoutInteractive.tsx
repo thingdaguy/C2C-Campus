@@ -698,6 +698,7 @@ export function CheckoutInteractive({
             <div className="relative aspect-[4/3] w-24 shrink-0 overflow-hidden border border-foreground/15 bg-surface-subtle">
               <ListingArtwork
                 listingId={listing.id}
+                imageUrl={listing.images?.[0]?.imageUrl}
                 title={listing.title}
                 category={listing.category}
                 courseCode={listing.courseCode}

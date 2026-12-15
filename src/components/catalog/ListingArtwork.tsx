@@ -3,6 +3,7 @@ import type { ListingCategory } from '@/types/enums';
 
 export interface ListingArtworkProps {
   listingId?: string;
+  imageUrl?: string;
   title?: string;
   category: ListingCategory;
   courseCode: string;
@@ -27,14 +28,22 @@ const LOCAL_PHOTO_IDS = new Set([
 
 export function ListingArtwork({
   listingId,
+  imageUrl,
   title,
   category,
   courseCode,
   hasNotes = false,
   variant = 'card',
 }: ListingArtworkProps) {
-  if (listingId && LOCAL_PHOTO_IDS.has(listingId)) {
-    const src = `/images/listings/${listingId}.jpg`;
+  const fallbackLocalSrc =
+    listingId && LOCAL_PHOTO_IDS.has(listingId) ? `/images/listings/${listingId}.jpg` : null;
+  const resolvedSrc =
+    imageUrl && (imageUrl.startsWith('/') || imageUrl.startsWith('http://') || imageUrl.startsWith('https://'))
+      ? imageUrl
+      : fallbackLocalSrc;
+
+  if (resolvedSrc) {
+    const isExternal = resolvedSrc.startsWith('http://') || resolvedSrc.startsWith('https://');
     const sizes =
       variant === 'detail'
         ? '(max-width: 1024px) 100vw, 58vw'
@@ -44,14 +53,24 @@ export function ListingArtwork({
 
     return (
       <div className="relative h-full w-full overflow-hidden bg-surface-subtle">
-        <Image
-          src={src}
-          alt={title ? `Ảnh sản phẩm ${title}` : `Ảnh sản phẩm học phần ${courseCode}`}
-          fill
-          sizes={sizes}
-          loading="eager"
-          className="object-cover transition-transform transition-editorial group-hover:scale-[1.03]"
-        />
+        {isExternal ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={resolvedSrc}
+            alt={title ? `Ảnh sản phẩm ${title}` : `Ảnh sản phẩm học phần ${courseCode}`}
+            loading="eager"
+            className="h-full w-full object-cover transition-transform transition-editorial group-hover:scale-[1.03]"
+          />
+        ) : (
+          <Image
+            src={resolvedSrc}
+            alt={title ? `Ảnh sản phẩm ${title}` : `Ảnh sản phẩm học phần ${courseCode}`}
+            fill
+            sizes={sizes}
+            loading="eager"
+            className="object-cover transition-transform transition-editorial group-hover:scale-[1.03]"
+          />
+        )}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 bg-gradient-to-t from-nocturne/25 via-transparent to-transparent"

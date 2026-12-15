@@ -5,6 +5,10 @@ import type { CampusZone, MeetingPoint } from '@/types';
 
 interface MeetupMapBoxProps {
   meetingPoints: MeetingPoint[];
+  heightClass?: string;
+  hidePointGrid?: boolean;
+  selectedId?: string;
+  onSelectPoint?: (id: string) => void;
 }
 
 const ZONE_LABELS: Record<CampusZone, string> = {
@@ -15,9 +19,20 @@ const ZONE_LABELS: Record<CampusZone, string> = {
   LAB_AREA: 'Khu thực hành',
 };
 
-export function MeetupMapBox({ meetingPoints }: MeetupMapBoxProps) {
+export function MeetupMapBox({
+  meetingPoints,
+  heightClass = 'h-56',
+  hidePointGrid = false,
+  selectedId: controlledSelectedId,
+  onSelectPoint,
+}: MeetupMapBoxProps) {
   const mapRef = useRef<HTMLDivElement | null>(null);
-  const [selectedId, setSelectedId] = useState<string>(meetingPoints[0]?.id ?? '');
+  const [internalSelectedId, setInternalSelectedId] = useState<string>(meetingPoints[0]?.id ?? '');
+  const selectedId = controlledSelectedId ?? internalSelectedId;
+  const handleSelect = (id: string) => {
+    setInternalSelectedId(id);
+    onSelectPoint?.(id);
+  };
 
   useEffect(() => {
     let mapInstance: import('leaflet').Map | null = null;
@@ -49,7 +64,7 @@ export function MeetupMapBox({ meetingPoints }: MeetupMapBoxProps) {
         marker.bindPopup(
           `<strong>${point.buildingName}</strong><br/>${ZONE_LABELS[point.campusZone]}`,
         );
-        marker.on('click', () => setSelectedId(point.id));
+        marker.on('click', () => handleSelect(point.id));
       }
     }
 
@@ -79,25 +94,27 @@ export function MeetupMapBox({ meetingPoints }: MeetupMapBoxProps) {
         href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
         crossOrigin=""
       />
-      <div ref={mapRef} className="mt-4 h-56 w-full border border-foreground/15 bg-canvas" />
+      <div ref={mapRef} className={`mt-4 ${heightClass} w-full border border-foreground/15 bg-canvas`} />
 
-      <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-        {meetingPoints.map((point) => (
-          <button
-            key={point.id}
-            type="button"
-            onClick={() => setSelectedId(point.id)}
-            className={`border px-3 py-2 text-left text-xs transition-colors ${
-              selectedId === point.id
-                ? 'border-brand bg-brand-soft font-semibold text-foreground'
-                : 'border-foreground/15 bg-canvas text-ink-secondary hover:border-foreground/30'
-            }`}
-          >
-            <div className="font-semibold text-foreground">{point.buildingName}</div>
-            <div>{ZONE_LABELS[point.campusZone]}</div>
-          </button>
-        ))}
-      </div>
+      {!hidePointGrid && (
+        <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+          {meetingPoints.map((point) => (
+            <button
+              key={point.id}
+              type="button"
+              onClick={() => handleSelect(point.id)}
+              className={`border px-3 py-2 text-left text-xs transition-colors ${
+                selectedId === point.id
+                  ? 'border-brand bg-brand-soft font-semibold text-foreground'
+                  : 'border-foreground/15 bg-canvas text-ink-secondary hover:border-foreground/30'
+              }`}
+            >
+              <div className="font-semibold text-foreground">{point.buildingName}</div>
+              <div>{ZONE_LABELS[point.campusZone]}</div>
+            </button>
+          ))}
+        </div>
+      )}
     </section>
   );
 }

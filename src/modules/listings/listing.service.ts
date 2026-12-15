@@ -21,6 +21,10 @@ export class ListingService {
     return this.repo.findById(id);
   }
 
+  findBySellerId(sellerId: string) {
+    return this.repo.findBySellerId(sellerId);
+  }
+
   getMeetingPoints() {
     return this.repo.getMeetingPoints();
   }

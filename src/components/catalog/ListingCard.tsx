@@ -46,6 +46,7 @@ export default function ListingCard({ listing, courseName }: ListingCardProps) {
       >
         <ListingArtwork
           listingId={listing.id}
+          imageUrl={listing.images?.[0]?.imageUrl}
           title={listing.title}
           category={listing.category}
           courseCode={listing.courseCode}

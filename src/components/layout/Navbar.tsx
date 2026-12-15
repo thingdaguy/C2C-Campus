@@ -2,14 +2,14 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ShoppingBag, Plus, UserCheck, ShieldAlert } from 'lucide-react';
+import { ShoppingBag, Plus, UserCheck, ShieldAlert, MapPin, ShieldCheck } from 'lucide-react';
 import { useCart } from '@/components/cart/CartProvider';
 import type { CampusZone } from '@/types/enums';
 
 export interface NavbarProps {
   initialQuery?: string;
   initialZone?: string;
-  activeRoute?: 'home' | 'course' | 'bi' | 'detail' | 'checkout' | 'account' | 'new' | 'auth';
+  activeRoute?: 'home' | 'course' | 'map' | 'bi' | 'moderation' | 'detail' | 'checkout' | 'account' | 'new' | 'auth' | 'seller';
 }
 
 interface SessionUser {
@@ -105,6 +105,18 @@ export default function Navbar({
               Môn học
             </Link>
             <Link
+              href="/map"
+              aria-current={activeRoute === 'map' ? 'page' : undefined}
+              className={`inline-flex items-center gap-1 border-b py-1 text-[13px] font-medium transition-colors duration-150 ${
+                activeRoute === 'map'
+                  ? 'border-brass text-brass'
+                  : 'border-transparent text-surface/80 hover:text-surface'
+              }`}
+            >
+              <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+              Bản đồ
+            </Link>
+            <Link
               href="/listings/new"
               aria-current={activeRoute === 'new' ? 'page' : undefined}
               className={`inline-flex items-center gap-1 border-b py-1 text-[13px] font-medium transition-colors duration-150 ${
@@ -116,6 +128,20 @@ export default function Navbar({
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
               Đăng tin
             </Link>
+            {(user?.role === 'MODERATOR' || user?.role === 'ADMIN' || activeRoute === 'moderation') && (
+              <Link
+                href="/admin/moderation"
+                aria-current={activeRoute === 'moderation' ? 'page' : undefined}
+                className={`inline-flex items-center gap-1 border-b py-1 text-[13px] font-medium transition-colors duration-150 ${
+                  activeRoute === 'moderation'
+                    ? 'border-brass text-brass'
+                    : 'border-transparent text-surface/80 hover:text-surface'
+                }`}
+              >
+                <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                Kiểm duyệt
+              </Link>
+            )}
             {(!loaded || user?.role === 'ADMIN' || activeRoute === 'bi') && (
               <Link
                 href="/admin/bi"
@@ -233,6 +259,12 @@ export default function Navbar({
           className={activeRoute === 'course' ? 'font-semibold text-brass whitespace-nowrap' : 'text-surface/80 whitespace-nowrap'}
         >
           Môn học
+        </Link>
+        <Link
+          href="/map"
+          className={activeRoute === 'map' ? 'font-semibold text-brass whitespace-nowrap' : 'text-surface/80 whitespace-nowrap'}
+        >
+          Bản đồ
         </Link>
         <Link
           href="/listings/new"

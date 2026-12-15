@@ -1,6 +1,7 @@
 import type { Prisma } from '@prisma/client';
 import { AppError } from '@/lib/http/api-response';
 import { prisma } from '@/lib/prisma';
+import { mediaStorage } from '@/lib/storage/media-storage';
 import type { Listing, ListingImage } from '@/types/listing';
 import type { MeetingPoint } from '@/types/order';
 import type { StudentUser } from '@/types/user';
@@ -122,6 +123,15 @@ export class PrismaListingRepository implements ListingRepository {
     return row ? toListingDomain(row) : null;
   }
 
+  async findBySellerId(sellerId: string): Promise<Listing[]> {
+    const rows = await prisma.listing.findMany({
+      where: { sellerId, status: 'ACTIVE' },
+      include: { images: true },
+      orderBy: { createdAt: 'desc' },
+    });
+    return rows.map(toListingDomain);
+  }
+
   async getMeetingPoints(): Promise<MeetingPoint[]> {
     return prisma.meetingPoint.findMany({
       orderBy: { id: 'asc' },
@@ -146,14 +156,19 @@ export class PrismaListingRepository implements ListingRepository {
   }
 
   async create(sellerId: string, input: CreateListingInput): Promise<Listing> {
-    const defaultImage =
-      input.imageUrl && input.imageUrl.length > 0
-        ? input.imageUrl
-        : input.category === 'TEXTBOOK'
-          ? '/images/listings/lst-01.jpg'
-          : input.category === 'STUDY_DEVICE'
-            ? '/images/listings/lst-05.jpg'
-            : '/images/listings/lst-09.jpg';
+    const fallbackImage =
+      input.category === 'TEXTBOOK'
+        ? '/images/listings/lst-01.jpg'
+        : input.category === 'STUDY_DEVICE'
+          ? '/images/listings/lst-05.jpg'
+          : '/images/listings/lst-09.jpg';
+
+    const candidateUrls = [
+      ...(input.images ?? []),
+      ...(input.imageUrl ? [input.imageUrl] : []),
+    ];
+    const normalizedUrls = mediaStorage.normalizeAssetUrls(candidateUrls, 5);
+    const finalUrls = normalizedUrls.length > 0 ? normalizedUrls : [fallbackImage];
 
     const slugBase = input.title
       .toLowerCase()
@@ -196,7 +211,11 @@ export class PrismaListingRepository implements ListingRepository {
           meetingPointIds: input.meetingPointIds,
           status: 'ACTIVE',
           images: {
-            create: [{ imageUrl: defaultImage, isPrimary: true, sortOrder: 0 }],
+            create: finalUrls.map((url, idx) => ({
+              imageUrl: url,
+              isPrimary: idx === 0,
+              sortOrder: idx,
+            })),
           },
         },
         include: { images: true },
@@ -218,13 +237,29 @@ export class PrismaListingRepository implements ListingRepository {
       throw new AppError(403, 'Bạn không có quyền chỉnh sửa tin của người khác.', 'FORBIDDEN');
     }
 
+    const normalizedImages =
+      input.images !== undefined ? mediaStorage.normalizeAssetUrls(input.images, 5) : undefined;
+
     const updated = await prisma.listing.update({
       where: { id },
       data: {
         ...(input.title !== undefined ? { title: input.title } : {}),
+        ...(input.description !== undefined ? { description: input.description } : {}),
         ...(input.price !== undefined ? { price: input.price } : {}),
         ...(input.pointValue !== undefined ? { pointValue: input.pointValue } : {}),
         ...(input.status !== undefined ? { status: input.status } : {}),
+        ...(normalizedImages !== undefined
+          ? {
+              images: {
+                deleteMany: {},
+                create: normalizedImages.map((url, idx) => ({
+                  imageUrl: url,
+                  isPrimary: idx === 0,
+                  sortOrder: idx,
+                })),
+              },
+            }
+          : {}),
       },
       include: { images: true },
     });

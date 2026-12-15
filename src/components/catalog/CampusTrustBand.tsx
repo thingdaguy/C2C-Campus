@@ -32,10 +32,10 @@ export function CampusTrustBand({ meetingPoints }: CampusTrustBandProps) {
             </p>
             <div className="pt-2">
               <Link
-                href="/admin/bi"
+                href="/map"
                 className="inline-flex items-center border-b border-foreground py-1 text-[13px] font-semibold text-foreground transition-colors hover:border-brand hover:text-brand"
               >
-                Xem báo cáo vận hành &amp; an toàn
+                Mở bản đồ điểm hẹn tương tác →
               </Link>
             </div>
           </div>

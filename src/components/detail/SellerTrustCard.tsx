@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import type { StudentUser } from '@/types';
 
 interface SellerTrustCardProps {
@@ -64,6 +65,15 @@ export function SellerTrustCard({ seller }: SellerTrustCardProps) {
             {seller.creditPoints.toLocaleString('vi-VN')} điểm
           </span>
         </div>
+      </div>
+
+      <div className="mt-4 border-t border-brand-border/50 pt-3">
+        <Link
+          href={`/sellers/${seller.studentCode}`}
+          className="inline-flex items-center text-xs font-semibold text-brand transition-colors hover:text-foreground"
+        >
+          Xem hồ sơ &amp; đánh giá →
+        </Link>
       </div>
     </section>
   );

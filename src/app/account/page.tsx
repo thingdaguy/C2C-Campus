@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Wallet, Award, Plus, LogOut } from 'lucide-react';
+import { Wallet, Award, Plus, LogOut, Pencil, EyeOff, Eye } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import Navbar from '@/components/layout/Navbar';
 import { Badge } from '@/components/ui/badge';
@@ -93,6 +93,23 @@ export default function AccountPage() {
       body: JSON.stringify({ bankId, bankAccountNo, bankAccountName }),
     });
     if (res.ok) setNotice('Đã lưu thông tin ngân hàng nhận tiền.');
+  }
+
+  async function toggleListingStatus(listingId: string, currentStatus: string) {
+    setNotice(null);
+    const nextStatus = currentStatus === 'ACTIVE' ? 'HIDDEN' : 'ACTIVE';
+    const res = await fetch(`/api/listings/${listingId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: nextStatus }),
+    });
+    const json = await res.json();
+    if (!res.ok || !json.ok) {
+      setNotice(json.error?.message ?? 'Không thể cập nhật trạng thái tin.');
+      return;
+    }
+    setNotice(nextStatus === 'HIDDEN' ? 'Đã ẩn tin đăng khỏi sàn.' : 'Đã mở lại tin đăng.');
+    await loadAccount();
   }
 
   async function requestWithdrawal(e: React.FormEvent) {
@@ -323,6 +340,32 @@ export default function AccountPage() {
                       <Badge variant={item.status === 'ACTIVE' ? 'success' : 'default'}>
                         {item.status}
                       </Badge>
+                      <Link
+                        href={`/listings/${item.slug}/edit`}
+                        className="inline-flex items-center gap-1 border border-foreground/20 px-2.5 py-1 font-sans text-[11px] font-semibold text-foreground transition-colors hover:border-brand hover:text-brand"
+                      >
+                        <Pencil className="h-3 w-3" aria-hidden="true" />
+                        Sửa
+                      </Link>
+                      {item.status !== 'SOLD' && (
+                        <button
+                          type="button"
+                          onClick={() => toggleListingStatus(item.id, item.status)}
+                          className="inline-flex cursor-pointer items-center gap-1 border border-foreground/20 px-2.5 py-1 font-sans text-[11px] font-semibold text-ink-secondary transition-colors hover:border-foreground hover:text-foreground"
+                        >
+                          {item.status === 'ACTIVE' ? (
+                            <>
+                              <EyeOff className="h-3 w-3" aria-hidden="true" />
+                              Ẩn tin
+                            </>
+                          ) : (
+                            <>
+                              <Eye className="h-3 w-3" aria-hidden="true" />
+                              Mở lại
+                            </>
+                          )}
+                        </button>
+                      )}
                     </div>
                   </div>
                 ))}

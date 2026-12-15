@@ -1,19 +1,24 @@
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import Navbar from '@/components/layout/Navbar';
 import { CheckoutInteractive } from '@/components/checkout/CheckoutInteractive';
+import { getSessionUser } from '@/lib/auth/session';
 import { listingService } from '@/modules/listings/listing.service';
 
 type Params = Promise<{ listingId: string }>;
 
 export default async function CheckoutPage({ params }: { params: Params }) {
   const { listingId } = await params;
-  const [listing, allMeetingPoints] = await Promise.all([
+  const [listing, allMeetingPoints, session] = await Promise.all([
     listingService.findById(listingId),
     listingService.getMeetingPoints(),
+    getSessionUser(),
   ]);
 
   if (!listing) notFound();
+  if (session?.userId === listing.sellerId) {
+    redirect(`/listings/${listing.slug}`);
+  }
 
   const points = allMeetingPoints.filter((mp) =>
     listing.meetingPointIds.includes(mp.id)

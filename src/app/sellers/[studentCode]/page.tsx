@@ -1,0 +1,213 @@
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { ShieldCheck, Star, Award, BookOpen, MessageSquareQuote } from 'lucide-react';
+import Navbar from '@/components/layout/Navbar';
+import ListingGrid from '@/components/catalog/ListingGrid';
+import { prisma } from '@/lib/prisma';
+import { courseService } from '@/modules/courses/course.service';
+import { listingService } from '@/modules/listings/listing.service';
+
+export const dynamic = 'force-dynamic';
+
+function getInitials(fullName: string): string {
+  const parts = fullName.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'SV';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
+export default async function SellerProfilePage({
+  params,
+}: {
+  params: Promise<{ studentCode: string }>;
+}) {
+  const { studentCode } = await params;
+
+  const seller = await prisma.studentUser.findUnique({
+    where: { studentCode },
+    select: {
+      id: true,
+      studentCode: true,
+      eduEmail: true,
+      fullName: true,
+      faculty: true,
+      creditPoints: true,
+      trustScore: true,
+      isVerified: true,
+      createdAt: true,
+    },
+  });
+
+  if (!seller) {
+    notFound();
+  }
+
+  const [listings, reviews, courses, completedSellCount] = await Promise.all([
+    listingService.findBySellerId(seller.id),
+    prisma.transactionReview.findMany({
+      where: { targetUserId: seller.id },
+      orderBy: { createdAt: 'desc' },
+      take: 20,
+      include: {
+        reviewer: {
+          select: {
+            fullName: true,
+            studentCode: true,
+            faculty: true,
+          },
+        },
+      },
+    }),
+    courseService.findAll(),
+    prisma.order.count({
+      where: { sellerId: seller.id, status: 'COMPLETED' },
+    }),
+  ]);
+
+  const courseMap: Record<string, string> = {};
+  for (const c of courses) {
+    courseMap[c.courseCode] = c.courseName;
+  }
+
+  const isVerifiedEdu = seller.isVerified && seller.eduEmail.toLowerCase().endsWith('.edu.vn');
+
+  return (
+    <div className="min-h-screen bg-canvas text-foreground">
+      <Navbar activeRoute="seller" />
+
+      <main className="mx-auto max-w-7xl px-5 py-10 sm:px-8 lg:px-10">
+        <div className="mb-6 flex items-center gap-2 text-xs text-ink-secondary">
+          <Link href="/" className="hover:text-foreground">
+            Sàn giao dịch
+          </Link>
+          <span aria-hidden="true">/</span>
+          <span className="font-mono text-foreground" translate="no">
+            {seller.studentCode}
+          </span>
+        </div>
+
+        {/* Public Seller Header Card */}
+        <section className="mb-10 border border-foreground/20 bg-surface p-6 sm:p-8">
+          <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+            <div className="flex items-start gap-4">
+              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-nocturne font-display text-xl font-semibold text-brass">
+                {getInitials(seller.fullName)}
+              </div>
+              <div className="space-y-1.5">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <h1 className="font-display text-2xl font-normal tracking-tight text-foreground sm:text-3xl">
+                    {seller.fullName}
+                  </h1>
+                  {isVerifiedEdu && (
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-success-border bg-success-soft px-3 py-0.5 text-xs font-semibold text-success">
+                      <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                      Đã xác thực .edu.vn
+                    </span>
+                  )}
+                </div>
+                <p className="text-sm text-ink-secondary">
+                  Khoa <strong className="text-foreground">{seller.faculty}</strong> · MSSV{' '}
+                  <span className="font-mono font-semibold text-foreground" translate="no">
+                    {seller.studentCode}
+                  </span>
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-3 gap-4 border-t border-brand-border pt-4 md:border-l md:border-t-0 md:pl-8 md:pt-0">
+              <div>
+                <div className="flex items-center gap-1 text-xs text-brand-muted">
+                  <Star className="h-3.5 w-3.5 text-warning" aria-hidden="true" />
+                  Độ tin cậy
+                </div>
+                <div className="mt-1 font-display text-2xl font-semibold text-foreground tabular-nums">
+                  {seller.trustScore.toFixed(1)}
+                  <span className="text-xs font-normal text-ink-secondary"> / 5.0</span>
+                </div>
+              </div>
+
+              <div>
+                <div className="flex items-center gap-1 text-xs text-brand-muted">
+                  <Award className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
+                  Tín nhiệm
+                </div>
+                <div className="mt-1 font-display text-2xl font-semibold text-brand tabular-nums">
+                  {seller.creditPoints.toLocaleString('vi-VN')}
+                </div>
+              </div>
+
+              <div>
+                <div className="flex items-center gap-1 text-xs text-brand-muted">
+                  <BookOpen className="h-3.5 w-3.5 text-foreground" aria-hidden="true" />
+                  Đơn hoàn tất
+                </div>
+                <div className="mt-1 font-display text-2xl font-semibold text-foreground tabular-nums">
+                  {completedSellCount}
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Active Listings */}
+        <section className="mb-14">
+          <div className="mb-6 flex items-baseline justify-between border-b border-brand-border pb-3">
+            <h2 className="font-display text-2xl font-normal text-foreground">
+              Tin đăng đang mở ({listings.length})
+            </h2>
+            <span className="font-mono text-xs text-brand-muted">
+              Giao nhận trực tiếp tại HCMUTE
+            </span>
+          </div>
+          <ListingGrid listings={listings} courseMap={courseMap} />
+        </section>
+
+        {/* Buyer Reviews */}
+        <section>
+          <div className="mb-6 flex items-baseline justify-between border-b border-brand-border pb-3">
+            <h2 className="inline-flex items-center gap-2 font-display text-2xl font-normal text-foreground">
+              <MessageSquareQuote className="h-5 w-5 text-brand" aria-hidden="true" />
+              Đánh giá từ người mua ({reviews.length})
+            </h2>
+          </div>
+
+          {reviews.length === 0 ? (
+            <div className="border border-dashed border-brand-border bg-surface p-8 text-center text-sm text-ink-secondary">
+              Sinh viên này chưa có đánh giá giao dịch nào.
+            </div>
+          ) : (
+            <ul className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              {reviews.map((review) => (
+                <li
+                  key={review.id}
+                  className="border border-foreground/15 bg-surface p-5"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <div className="text-sm font-semibold text-foreground">
+                        {review.reviewer.fullName}
+                      </div>
+                      <div className="font-mono text-[11px] text-brand-muted">
+                        {review.reviewer.studentCode} · {review.reviewer.faculty}
+                      </div>
+                    </div>
+                    <div className="inline-flex items-center gap-1 border border-warning/30 bg-warning/10 px-2.5 py-0.5 font-mono text-xs font-semibold text-foreground tabular-nums">
+                      <span className="text-warning" aria-hidden="true">★</span>
+                      {review.rating}.0
+                    </div>
+                  </div>
+                  <p className="mt-3 text-sm leading-relaxed text-ink-secondary">
+                    {review.comment}
+                  </p>
+                  <div className="mt-3 font-mono text-[11px] text-brand-muted">
+                    {new Date(review.createdAt).toLocaleDateString('vi-VN')}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </main>
+    </div>
+  );
+}
