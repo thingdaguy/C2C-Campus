@@ -12,54 +12,55 @@ const bankSchema = z.object({
 export async function GET() {
   try {
     const session = await requireAuth();
-    const [user, listings, buyOrders, sellOrders, withdrawals] = await Promise.all([
-      prisma.studentUser.findUniqueOrThrow({
-        where: { id: session.userId },
-        select: {
-          id: true,
-          studentCode: true,
-          eduEmail: true,
-          fullName: true,
-          faculty: true,
-          creditPoints: true,
-          trustScore: true,
-          role: true,
-          freeListingQuota: true,
-          walletBalance: true,
-          bankId: true,
-          bankAccountNo: true,
-          bankAccountName: true,
-        },
-      }),
-      prisma.listing.findMany({
-        where: { sellerId: session.userId },
-        orderBy: { createdAt: 'desc' },
-        select: {
-          id: true,
-          slug: true,
-          title: true,
-          courseCode: true,
-          price: true,
-          pointValue: true,
-          status: true,
-          createdAt: true,
-        },
-      }),
-      prisma.order.findMany({
-        where: { buyerId: session.userId },
-        orderBy: { createdAt: 'desc' },
-        include: { meetingPoint: true, items: true },
-      }),
-      prisma.order.findMany({
-        where: { sellerId: session.userId },
-        orderBy: { createdAt: 'desc' },
-        include: { meetingPoint: true, items: true },
-      }),
-      prisma.withdrawalRequest.findMany({
-        where: { sellerId: session.userId },
-        orderBy: { createdAt: 'desc' },
-      }),
-    ]);
+    const [user, listings, buyOrders, sellOrders, withdrawals] =
+      await Promise.all([
+        prisma.studentUser.findUniqueOrThrow({
+          where: { id: session.userId },
+          select: {
+            id: true,
+            studentCode: true,
+            eduEmail: true,
+            fullName: true,
+            faculty: true,
+            creditPoints: true,
+            trustScore: true,
+            role: true,
+            freeListingQuota: true,
+            walletBalance: true,
+            bankId: true,
+            bankAccountNo: true,
+            bankAccountName: true,
+          },
+        }),
+        prisma.listing.findMany({
+          where: { sellerId: session.userId },
+          orderBy: { createdAt: 'desc' },
+          select: {
+            id: true,
+            slug: true,
+            title: true,
+            courseCode: true,
+            price: true,
+            pointValue: true,
+            status: true,
+            createdAt: true,
+          },
+        }),
+        prisma.order.findMany({
+          where: { buyerId: session.userId },
+          orderBy: { createdAt: 'desc' },
+          include: { meetingPoint: true, items: true },
+        }),
+        prisma.order.findMany({
+          where: { sellerId: session.userId },
+          orderBy: { createdAt: 'desc' },
+          include: { meetingPoint: true, items: true },
+        }),
+        prisma.withdrawalRequest.findMany({
+          where: { sellerId: session.userId },
+          orderBy: { createdAt: 'desc' },
+        }),
+      ]);
 
     return ok({ user, listings, buyOrders, sellOrders, withdrawals });
   } catch (err) {
@@ -73,7 +74,11 @@ export async function PATCH(req: Request) {
     const body = await req.json();
     const parsed = bankSchema.safeParse(body);
     if (!parsed.success) {
-      throw new AppError(400, parsed.error.issues[0]?.message ?? 'Thông tin ngân hàng không hợp lệ.', 'VALIDATION_ERROR');
+      throw new AppError(
+        400,
+        parsed.error.issues[0]?.message ?? 'Thông tin ngân hàng không hợp lệ.',
+        'VALIDATION_ERROR',
+      );
     }
 
     const updated = await prisma.studentUser.update({

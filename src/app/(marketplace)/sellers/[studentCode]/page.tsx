@@ -1,6 +1,12 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ShieldCheck, Star, Award, BookOpen, MessageSquareQuote } from 'lucide-react';
+import {
+  ShieldCheck,
+  Star,
+  Award,
+  BookOpen,
+  MessageSquareQuote,
+} from 'lucide-react';
 import Navbar from '@/components/layout/Navbar';
 import ListingGrid from '@/components/catalog/ListingGrid';
 import { prisma } from '@/lib/prisma';
@@ -69,7 +75,8 @@ export default async function SellerProfilePage({
     courseMap[c.courseCode] = c.courseName;
   }
 
-  const isVerifiedEdu = seller.isVerified && seller.eduEmail.toLowerCase().endsWith('.edu.vn');
+  const isVerifiedEdu =
+    seller.isVerified && seller.eduEmail.toLowerCase().endsWith('.edu.vn');
 
   return (
     <div className="min-h-screen bg-canvas text-foreground">
@@ -81,13 +88,13 @@ export default async function SellerProfilePage({
             Sàn giao dịch
           </Link>
           <span aria-hidden="true">/</span>
-          <span className="font-mono text-foreground" translate="no">
+          <span className="font-sans text-foreground" translate="no">
             {seller.studentCode}
           </span>
         </div>
 
         {/* Public Seller Header Card */}
-        <section className="mb-10 border border-foreground/20 bg-surface p-6 sm:p-8">
+        <section className="mb-10 rounded-xl border border-brand-border bg-surface p-6 sm:p-8">
           <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
             <div className="flex items-start gap-4">
               <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-nocturne font-display text-xl font-semibold text-brass">
@@ -95,7 +102,7 @@ export default async function SellerProfilePage({
               </div>
               <div className="space-y-1.5">
                 <div className="flex flex-wrap items-center gap-2.5">
-                  <h1 className="font-display text-2xl font-normal tracking-tight text-foreground sm:text-3xl">
+                  <h1 className="font-sans text-2xl font-normal tracking-tight text-foreground sm:text-3xl">
                     {seller.fullName}
                   </h1>
                   {isVerifiedEdu && (
@@ -106,8 +113,13 @@ export default async function SellerProfilePage({
                   )}
                 </div>
                 <p className="text-sm text-ink-secondary">
-                  Khoa <strong className="text-foreground">{seller.faculty}</strong> · MSSV{' '}
-                  <span className="font-mono font-semibold text-foreground" translate="no">
+                  Khoa{' '}
+                  <strong className="text-foreground">{seller.faculty}</strong>{' '}
+                  · MSSV{' '}
+                  <span
+                    className="font-sans font-semibold text-foreground"
+                    translate="no"
+                  >
                     {seller.studentCode}
                   </span>
                 </p>
@@ -117,31 +129,43 @@ export default async function SellerProfilePage({
             <div className="grid grid-cols-3 gap-4 border-t border-brand-border pt-4 md:border-l md:border-t-0 md:pl-8 md:pt-0">
               <div>
                 <div className="flex items-center gap-1 text-xs text-brand-muted">
-                  <Star className="h-3.5 w-3.5 text-warning" aria-hidden="true" />
+                  <Star
+                    className="h-3.5 w-3.5 text-warning"
+                    aria-hidden="true"
+                  />
                   Độ tin cậy
                 </div>
-                <div className="mt-1 font-display text-2xl font-semibold text-foreground tabular-nums">
+                <div className="mt-1 font-sans text-2xl font-semibold text-foreground tabular-nums">
                   {seller.trustScore.toFixed(1)}
-                  <span className="text-xs font-normal text-ink-secondary"> / 5.0</span>
+                  <span className="text-xs font-normal text-ink-secondary">
+                    {' '}
+                    / 5.0
+                  </span>
                 </div>
               </div>
 
               <div>
                 <div className="flex items-center gap-1 text-xs text-brand-muted">
-                  <Award className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
+                  <Award
+                    className="h-3.5 w-3.5 text-brand"
+                    aria-hidden="true"
+                  />
                   Tín nhiệm
                 </div>
-                <div className="mt-1 font-display text-2xl font-semibold text-brand tabular-nums">
+                <div className="mt-1 font-sans text-2xl font-semibold text-brand tabular-nums">
                   {seller.creditPoints.toLocaleString('vi-VN')}
                 </div>
               </div>
 
               <div>
                 <div className="flex items-center gap-1 text-xs text-brand-muted">
-                  <BookOpen className="h-3.5 w-3.5 text-foreground" aria-hidden="true" />
+                  <BookOpen
+                    className="h-3.5 w-3.5 text-foreground"
+                    aria-hidden="true"
+                  />
                   Đơn hoàn tất
                 </div>
-                <div className="mt-1 font-display text-2xl font-semibold text-foreground tabular-nums">
+                <div className="mt-1 font-sans text-2xl font-semibold text-foreground tabular-nums">
                   {completedSellCount}
                 </div>
               </div>
@@ -152,10 +176,10 @@ export default async function SellerProfilePage({
         {/* Active Listings */}
         <section className="mb-14">
           <div className="mb-6 flex items-baseline justify-between border-b border-brand-border pb-3">
-            <h2 className="font-display text-2xl font-normal text-foreground">
+            <h2 className="font-sans text-2xl font-normal text-foreground">
               Tin đăng đang mở ({listings.length})
             </h2>
-            <span className="font-mono text-xs text-brand-muted">
+            <span className="font-sans text-xs text-brand-muted">
               Giao nhận trực tiếp tại HCMUTE
             </span>
           </div>
@@ -165,8 +189,11 @@ export default async function SellerProfilePage({
         {/* Buyer Reviews */}
         <section>
           <div className="mb-6 flex items-baseline justify-between border-b border-brand-border pb-3">
-            <h2 className="inline-flex items-center gap-2 font-display text-2xl font-normal text-foreground">
-              <MessageSquareQuote className="h-5 w-5 text-brand" aria-hidden="true" />
+            <h2 className="inline-flex items-center gap-2 font-sans text-2xl font-normal text-foreground">
+              <MessageSquareQuote
+                className="h-5 w-5 text-brand"
+                aria-hidden="true"
+              />
               Đánh giá từ người mua ({reviews.length})
             </h2>
           </div>
@@ -180,26 +207,29 @@ export default async function SellerProfilePage({
               {reviews.map((review) => (
                 <li
                   key={review.id}
-                  className="border border-foreground/15 bg-surface p-5"
+                  className="rounded-xl border border-brand-border bg-surface p-5"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div>
                       <div className="text-sm font-semibold text-foreground">
                         {review.reviewer.fullName}
                       </div>
-                      <div className="font-mono text-[11px] text-brand-muted">
-                        {review.reviewer.studentCode} · {review.reviewer.faculty}
+                      <div className="font-sans text-[11px] text-brand-muted">
+                        {review.reviewer.studentCode} ·{' '}
+                        {review.reviewer.faculty}
                       </div>
                     </div>
-                    <div className="inline-flex items-center gap-1 border border-warning/30 bg-warning/10 px-2.5 py-0.5 font-mono text-xs font-semibold text-foreground tabular-nums">
-                      <span className="text-warning" aria-hidden="true">★</span>
+                    <div className="inline-flex items-center gap-1 border border-warning/30 bg-warning/10 px-2.5 py-0.5 font-sans text-xs font-semibold text-foreground tabular-nums">
+                      <span className="text-warning" aria-hidden="true">
+                        ★
+                      </span>
                       {review.rating}.0
                     </div>
                   </div>
                   <p className="mt-3 text-sm leading-relaxed text-ink-secondary">
                     {review.comment}
                   </p>
-                  <div className="mt-3 font-mono text-[11px] text-brand-muted">
+                  <div className="mt-3 font-sans text-[11px] text-brand-muted">
                     {new Date(review.createdAt).toLocaleDateString('vi-VN')}
                   </div>
                 </li>

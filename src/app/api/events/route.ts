@@ -4,7 +4,13 @@ import { AppError, handleApiError, ok } from '@/lib/http/api-response';
 import { prisma } from '@/lib/prisma';
 
 const eventSchema = z.object({
-  eventType: z.enum(['page_view', 'product_view', 'add_to_cart', 'begin_checkout', 'purchase']),
+  eventType: z.enum([
+    'page_view',
+    'product_view',
+    'add_to_cart',
+    'begin_checkout',
+    'purchase',
+  ]),
   courseCode: z.string().trim().min(1).max(30).default('GENERAL'),
   utmSource: z.string().trim().max(60).default('direct'),
   utmCampaign: z.string().trim().max(80).default('organic'),
@@ -17,13 +23,19 @@ export async function POST(req: Request) {
     const body = await req.json();
     const parsed = eventSchema.safeParse(body);
     if (!parsed.success) {
-      throw new AppError(400, parsed.error.issues[0]?.message ?? 'Sự kiện không hợp lệ.', 'VALIDATION_ERROR');
+      throw new AppError(
+        400,
+        parsed.error.issues[0]?.message ?? 'Sự kiện không hợp lệ.',
+        'VALIDATION_ERROR',
+      );
     }
 
     const session = await getSessionUser();
     let userId = session?.userId;
     if (!userId) {
-      const fallbackUser = await prisma.studentUser.findFirst({ select: { id: true } });
+      const fallbackUser = await prisma.studentUser.findFirst({
+        select: { id: true },
+      });
       if (!fallbackUser) {
         return ok({ recorded: false, reason: 'NO_SEED_USER' });
       }

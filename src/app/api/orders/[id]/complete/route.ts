@@ -13,10 +13,15 @@ export async function POST(_req: Request, { params }: { params: Params }) {
       where: { id },
       include: { items: true },
     });
-    if (!order) throw new AppError(404, 'Không tìm thấy đơn hàng.', 'ORDER_NOT_FOUND');
+    if (!order)
+      throw new AppError(404, 'Không tìm thấy đơn hàng.', 'ORDER_NOT_FOUND');
 
     if (order.buyerId !== session.userId && session.role !== 'ADMIN') {
-      throw new AppError(403, 'Chỉ người mua hoặc Admin mới có thể xác nhận nhận hàng.', 'FORBIDDEN');
+      throw new AppError(
+        403,
+        'Chỉ người mua hoặc Admin mới có thể xác nhận nhận hàng.',
+        'FORBIDDEN',
+      );
     }
 
     if (order.status === 'COMPLETED') {

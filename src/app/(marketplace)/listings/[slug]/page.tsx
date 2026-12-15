@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import Navbar from '@/components/layout/Navbar';
-import { ListingArtwork } from '@/components/catalog/ListingArtwork';
+import { ListingGallery } from '@/components/detail/ListingGallery';
 import { AddToCartButton } from '@/components/cart/AddToCartButton';
 import { SellerTrustCard } from '@/components/detail/SellerTrustCard';
 import { MeetupMapBox } from '@/components/detail/MeetupMapBox';
@@ -26,7 +26,11 @@ const CONDITION_LABELS: Record<ItemCondition, string> = {
   FAIR: 'Khá',
 };
 
-export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+}: {
+  params: Params;
+}): Promise<Metadata> {
   const { slug } = await params;
   const listing = await listingService.findBySlug(slug);
   if (!listing) return { title: 'Không tìm thấy tin đăng' };
@@ -36,7 +40,11 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   };
 }
 
-export default async function ListingDetailPage({ params }: { params: Params }) {
+export default async function ListingDetailPage({
+  params,
+}: {
+  params: Params;
+}) {
   const { slug } = await params;
   const listing = await listingService.findBySlug(slug);
   if (!listing) notFound();
@@ -48,13 +56,13 @@ export default async function ListingDetailPage({ params }: { params: Params }) 
     getSessionUser(),
   ]);
   const isOwner = session?.userId === listing.sellerId;
-  const isModeratorOrAdmin = session?.role === 'ADMIN' || session?.role === 'MODERATOR';
+  const isModeratorOrAdmin =
+    session?.role === 'ADMIN' || session?.role === 'MODERATOR';
 
   const listingPoints = allMeetingPoints.filter((mp) =>
-    listing.meetingPointIds.includes(mp.id)
+    listing.meetingPointIds.includes(mp.id),
   );
   const isFree = listing.listingType === 'FREE_SHARE' || listing.price === 0;
-  const hasNotes = listing.category === 'TEXTBOOK' ? listing.hasNotes : false;
 
   return (
     <div className="flex flex-1 flex-col bg-canvas">
@@ -64,7 +72,10 @@ export default async function ListingDetailPage({ params }: { params: Params }) 
         tabIndex={-1}
         className="mx-auto w-full max-w-7xl flex-1 space-y-8 px-5 py-8 sm:px-8 lg:px-10"
       >
-        <nav aria-label="Đường dẫn điều hướng" className="flex items-center gap-2 text-[13px] text-brand-muted">
+        <nav
+          aria-label="Đường dẫn điều hướng"
+          className="flex items-center gap-2 text-[13px] text-brand-muted"
+        >
           <Link href="/" className="transition-colors hover:text-brand">
             Trang chủ
           </Link>
@@ -72,35 +83,21 @@ export default async function ListingDetailPage({ params }: { params: Params }) 
           <Link
             href={`/courses/${listing.courseCode}`}
             translate="no"
-            className="font-mono text-xs font-semibold transition-colors hover:text-brand"
+            className="font-sans text-xs font-semibold transition-colors hover:text-brand"
           >
             {listing.courseCode}
           </Link>
           <span aria-hidden="true">/</span>
-          <span className="truncate font-medium text-foreground">{listing.title}</span>
+          <span className="truncate font-medium text-foreground">
+            {listing.title}
+          </span>
         </nav>
 
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
           <div className="space-y-6 lg:col-span-7">
-            <div className="group relative aspect-[4/3] overflow-hidden border border-foreground/20 bg-surface-subtle">
-              <ListingArtwork
-                listingId={listing.id}
-                imageUrl={listing.images?.[0]?.imageUrl}
-                title={listing.title}
-                category={listing.category}
-                courseCode={listing.courseCode}
-                hasNotes={hasNotes}
-                variant="detail"
-              />
-              <span className="absolute top-3.5 left-3.5 bg-surface/95 px-2.5 py-1 text-xs font-semibold text-foreground backdrop-blur-xs">
-                {CONDITION_LABELS[listing.condition]}
-              </span>
-              <span className="absolute right-3.5 bottom-3.5 bg-nocturne/90 px-2.5 py-1 font-mono text-xs font-medium text-surface/90 backdrop-blur-xs tabular-nums">
-                {listing.images.length} ảnh xác thực
-              </span>
-            </div>
+            <ListingGallery listing={listing} />
 
-            <section className="space-y-5 border border-foreground/20 bg-surface p-6">
+            <section className="space-y-5 rounded-xl border border-brand-border bg-surface p-6">
               <h2 className="font-display text-lg font-semibold text-foreground">
                 Mô tả &amp; Thông số học phần
               </h2>
@@ -112,7 +109,7 @@ export default async function ListingDetailPage({ params }: { params: Params }) 
                 <div>
                   <dt className="text-brand-muted">Học phần</dt>
                   <dd className="mt-1 font-semibold text-foreground">
-                    <span className="font-mono text-brand" translate="no">
+                    <span className="font-sans text-brand" translate="no">
                       {listing.courseCode}
                     </span>
                     {course ? ` — ${course.courseName}` : ''}
@@ -127,8 +124,10 @@ export default async function ListingDetailPage({ params }: { params: Params }) 
                 {listing.category === 'TEXTBOOK' && (
                   <>
                     <div>
-                      <dt className="text-brand-muted">ISBN &amp; Năm xuất bản</dt>
-                      <dd className="mt-1 font-mono text-xs font-semibold text-foreground">
+                      <dt className="text-brand-muted">
+                        ISBN &amp; Năm xuất bản
+                      </dt>
+                      <dd className="mt-1 font-sans text-xs font-semibold text-foreground">
                         {listing.isbn} ({listing.publishYear})
                       </dd>
                     </div>
@@ -143,7 +142,9 @@ export default async function ListingDetailPage({ params }: { params: Params }) 
                 {listing.category === 'STUDY_DEVICE' && (
                   <>
                     <div>
-                      <dt className="text-brand-muted">Thương hiệu &amp; Model</dt>
+                      <dt className="text-brand-muted">
+                        Thương hiệu &amp; Model
+                      </dt>
                       <dd className="mt-1 font-semibold text-foreground">
                         {listing.brand} {listing.model}
                       </dd>
@@ -160,7 +161,9 @@ export default async function ListingDetailPage({ params }: { params: Params }) 
                   <>
                     <div>
                       <dt className="text-brand-muted">Lĩnh vực thực hành</dt>
-                      <dd className="mt-1 font-semibold text-foreground">{listing.subjectArea}</dd>
+                      <dd className="mt-1 font-semibold text-foreground">
+                        {listing.subjectArea}
+                      </dd>
                     </div>
                     <div>
                       <dt className="text-brand-muted">Thành phần bộ kit</dt>
@@ -174,30 +177,32 @@ export default async function ListingDetailPage({ params }: { params: Params }) 
             </section>
           </div>
 
-          <div className="space-y-5 lg:col-span-5">
-            <div className="space-y-5 border border-foreground/20 bg-surface p-6">
+          <div className="space-y-5 self-start lg:sticky lg:top-24 lg:col-span-5">
+            <div className="space-y-5 rounded-xl border border-brand-border bg-surface p-6">
               <div className="flex items-center justify-between gap-2 text-xs">
                 <Link
                   href={`/courses/${listing.courseCode}`}
                   translate="no"
-                  className="bg-brand-soft px-2.5 py-1 font-mono font-semibold text-brand transition-colors hover:bg-brand hover:text-surface"
+                  className="bg-brand-soft px-2.5 py-1 font-sans font-semibold text-brand transition-colors hover:bg-brand hover:text-surface"
                 >
                   {listing.courseCode}
                 </Link>
-                <span className="font-mono text-brand-muted tabular-nums">
+                <span className="font-sans text-brand-muted tabular-nums">
                   {listing.viewCount.toLocaleString('vi-VN')} lượt xem
                 </span>
               </div>
 
-              <h1 className="font-display text-3xl font-normal leading-[1.1] tracking-[-0.03em] text-foreground [text-wrap:balance]">
+              <h1 className="font-sans text-3xl font-semibold leading-[1.1] tracking-[-0.03em] text-foreground [text-wrap:balance]">
                 {listing.title}
               </h1>
 
               <div className="flex flex-wrap items-baseline gap-3 border-t border-brand-border/50 pt-4">
                 {isFree ? (
-                  <span className="font-display text-3xl font-semibold italic text-success">Miễn phí</span>
+                  <span className="font-sans text-3xl font-semibold text-success">
+                    Miễn phí
+                  </span>
                 ) : (
-                  <span className="font-display text-3xl font-semibold text-foreground tabular-nums">
+                  <span className="font-sans text-3xl font-semibold text-foreground tabular-nums">
                     {listing.price.toLocaleString('vi-VN')} ₫
                   </span>
                 )}
@@ -210,7 +215,8 @@ export default async function ListingDetailPage({ params }: { params: Params }) 
                 {isOwner ? (
                   <>
                     <div className="border border-brand/30 bg-brand-soft px-4 py-3 text-xs font-medium text-brand">
-                      Đây là tin đăng của bạn. Bạn không thể tự mua sản phẩm do chính mình đăng.
+                      Đây là tin đăng của bạn. Bạn không thể tự mua sản phẩm do
+                      chính mình đăng.
                     </div>
                     <Link
                       href={`/listings/${listing.slug}/edit`}
@@ -264,7 +270,9 @@ export default async function ListingDetailPage({ params }: { params: Params }) 
 
             <SellerTrustCard seller={seller} />
             <MeetupMapBox
-              meetingPoints={listingPoints.length > 0 ? listingPoints : allMeetingPoints}
+              meetingPoints={
+                listingPoints.length > 0 ? listingPoints : allMeetingPoints
+              }
             />
           </div>
         </div>

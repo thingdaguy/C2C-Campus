@@ -8,7 +8,8 @@ export function getStoredUtm() {
     return { utmSource: 'direct', utmCampaign: 'organic', sessionId: 'ssr' };
   }
   const utmSource = sessionStorage.getItem('campus_utm_source') || 'direct';
-  const utmCampaign = sessionStorage.getItem('campus_utm_campaign') || 'organic';
+  const utmCampaign =
+    sessionStorage.getItem('campus_utm_campaign') || 'organic';
   let sessionId = sessionStorage.getItem('campus_session_id');
   if (!sessionId) {
     sessionId = `sess_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
@@ -18,16 +19,31 @@ export function getStoredUtm() {
 }
 
 export async function trackBehaviorEvent(
-  eventType: 'page_view' | 'product_view' | 'add_to_cart' | 'begin_checkout' | 'purchase',
+  eventType:
+    | 'page_view'
+    | 'product_view'
+    | 'add_to_cart'
+    | 'begin_checkout'
+    | 'purchase',
   courseCode = 'GENERAL',
 ) {
   try {
     const { utmSource, utmCampaign, sessionId } = getStoredUtm();
-    const deviceType = typeof window !== 'undefined' && window.innerWidth < 768 ? 'mobile' : 'desktop';
+    const deviceType =
+      typeof window !== 'undefined' && window.innerWidth < 768
+        ? 'mobile'
+        : 'desktop';
     await fetch('/api/events', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ eventType, courseCode, utmSource, utmCampaign, deviceType, sessionId }),
+      body: JSON.stringify({
+        eventType,
+        courseCode,
+        utmSource,
+        utmCampaign,
+        deviceType,
+        sessionId,
+      }),
     });
   } catch {
     // Non-blocking analytics
@@ -45,7 +61,9 @@ export function UtmTracker() {
     if (camp) sessionStorage.setItem('campus_utm_campaign', camp);
 
     const courseMatch = /^\/courses\/([^/]+)/.exec(pathname);
-    const courseCode = courseMatch ? decodeURIComponent(courseMatch[1]) : 'GENERAL';
+    const courseCode = courseMatch
+      ? decodeURIComponent(courseMatch[1])
+      : 'GENERAL';
     void trackBehaviorEvent('page_view', courseCode);
   }, [pathname, searchParams]);
 

@@ -12,10 +12,20 @@ export async function PATCH(req: Request, { params }: { params: Params }) {
     const body = await req.json();
     const parsed = updateListingSchema.safeParse(body);
     if (!parsed.success) {
-      throw new AppError(400, parsed.error.issues[0]?.message ?? 'Dữ liệu cập nhật không hợp lệ.', 'VALIDATION_ERROR');
+      throw new AppError(
+        400,
+        parsed.error.issues[0]?.message ?? 'Dữ liệu cập nhật không hợp lệ.',
+        'VALIDATION_ERROR',
+      );
     }
-    const isAdminOrMod = session.role === 'ADMIN' || session.role === 'MODERATOR';
-    const listing = await listingService.updateByOwnerOrAdmin(id, session.userId, isAdminOrMod, parsed.data);
+    const isAdminOrMod =
+      session.role === 'ADMIN' || session.role === 'MODERATOR';
+    const listing = await listingService.updateByOwnerOrAdmin(
+      id,
+      session.userId,
+      isAdminOrMod,
+      parsed.data,
+    );
     return ok({ listing });
   } catch (err) {
     return handleApiError(err);

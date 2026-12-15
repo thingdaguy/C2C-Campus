@@ -15,13 +15,24 @@ export async function POST(req: Request) {
     const body = await req.json();
     const parsed = reviewSchema.safeParse(body);
     if (!parsed.success) {
-      throw new AppError(400, parsed.error.issues[0]?.message ?? 'Đánh giá không hợp lệ.', 'VALIDATION_ERROR');
+      throw new AppError(
+        400,
+        parsed.error.issues[0]?.message ?? 'Đánh giá không hợp lệ.',
+        'VALIDATION_ERROR',
+      );
     }
 
-    const order = await prisma.order.findUnique({ where: { id: parsed.data.orderId } });
-    if (!order) throw new AppError(404, 'Không tìm thấy đơn hàng.', 'ORDER_NOT_FOUND');
+    const order = await prisma.order.findUnique({
+      where: { id: parsed.data.orderId },
+    });
+    if (!order)
+      throw new AppError(404, 'Không tìm thấy đơn hàng.', 'ORDER_NOT_FOUND');
     if (order.buyerId !== session.userId) {
-      throw new AppError(403, 'Chỉ người mua mới có thể đánh giá đơn này.', 'FORBIDDEN');
+      throw new AppError(
+        403,
+        'Chỉ người mua mới có thể đánh giá đơn này.',
+        'FORBIDDEN',
+      );
     }
 
     const result = await prisma.$transaction(async (tx) => {

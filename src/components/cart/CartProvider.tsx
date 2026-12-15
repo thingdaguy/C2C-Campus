@@ -49,7 +49,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, [items]);
 
   function addItem(item: CartItem) {
-    setItems((prev) => (prev.some((i) => i.listingId === item.listingId) ? prev : [...prev, item]));
+    setItems((prev) =>
+      prev.some((i) => i.listingId === item.listingId) ? prev : [...prev, item],
+    );
     setIsOpen(true);
     void trackBehaviorEvent('add_to_cart', item.courseCode);
   }
@@ -63,7 +65,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <CartContext.Provider value={{ items, isOpen, setIsOpen, addItem, removeItem, clearCart }}>
+    <CartContext.Provider
+      value={{ items, isOpen, setIsOpen, addItem, removeItem, clearCart }}
+    >
       {children}
       {isOpen && (
         <div className="fixed inset-0 z-50 flex justify-end bg-foreground/40">
@@ -75,18 +79,25 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
               <button
                 type="button"
                 onClick={() => setIsOpen(false)}
-                className="border border-foreground/20 px-2.5 py-1 text-xs font-semibold text-foreground"
+                className="rounded-xl border border-brand-border px-2.5 py-1 text-xs font-semibold text-foreground"
               >
                 Đóng
               </button>
             </div>
             <div className="mt-4 flex-1 space-y-3 overflow-y-auto">
               {items.length === 0 ? (
-                <p className="text-sm text-ink-secondary">Giỏ hàng đang trống.</p>
+                <p className="text-sm text-ink-secondary">
+                  Giỏ hàng đang trống.
+                </p>
               ) : (
                 items.map((item) => (
-                  <div key={item.listingId} className="border border-foreground/15 bg-canvas p-3">
-                    <p className="text-sm font-semibold text-foreground">{item.title}</p>
+                  <div
+                    key={item.listingId}
+                    className="rounded-xl border border-brand-border bg-canvas p-3"
+                  >
+                    <p className="text-sm font-semibold text-foreground">
+                      {item.title}
+                    </p>
                     <p className="mt-1 font-mono text-xs text-ink-secondary">
                       {item.courseCode} · {item.price.toLocaleString('vi-VN')}đ
                     </p>

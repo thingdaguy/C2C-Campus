@@ -9,7 +9,12 @@ const createOrderSchema = z.object({
   meetingPointId: z.string().min(1),
   meetupTime: z.string().min(1),
   meetupNote: z.string().trim().max(300).optional(),
-  paymentMethod: z.enum(['VIETQR', 'MOMO_SANDBOX', 'CREDIT_POINTS', 'DIRECT_SWAP']),
+  paymentMethod: z.enum([
+    'VIETQR',
+    'MOMO_SANDBOX',
+    'CREDIT_POINTS',
+    'DIRECT_SWAP',
+  ]),
   utmSource: z.string().trim().max(60).optional(),
   utmCampaign: z.string().trim().max(80).optional(),
 });
@@ -20,29 +25,61 @@ export async function POST(req: Request) {
     const body = await req.json();
     const parsed = createOrderSchema.safeParse(body);
     if (!parsed.success) {
-      throw new AppError(400, parsed.error.issues[0]?.message ?? 'Dữ liệu đặt hàng không hợp lệ.', 'VALIDATION_ERROR');
+      throw new AppError(
+        400,
+        parsed.error.issues[0]?.message ?? 'Dữ liệu đặt hàng không hợp lệ.',
+        'VALIDATION_ERROR',
+      );
     }
 
-    const { listingId, meetingPointId, meetupTime, meetupNote, paymentMethod, utmSource, utmCampaign } = parsed.data;
-    const listing = await prisma.listing.findUnique({ where: { id: listingId } });
+    const {
+      listingId,
+      meetingPointId,
+      meetupTime,
+      meetupNote,
+      paymentMethod,
+      utmSource,
+      utmCampaign,
+    } = parsed.data;
+    const listing = await prisma.listing.findUnique({
+      where: { id: listingId },
+    });
     if (!listing || listing.status !== 'ACTIVE') {
-      throw new AppError(404, 'Sản phẩm không tồn tại hoặc đã được bán.', 'LISTING_UNAVAILABLE');
+      throw new AppError(
+        404,
+        'Sản phẩm không tồn tại hoặc đã được bán.',
+        'LISTING_UNAVAILABLE',
+      );
     }
 
     const orderCode = `ORD${Date.now().toString().slice(-8)}`;
-    const totalAmount = paymentMethod === 'CREDIT_POINTS' || paymentMethod === 'DIRECT_SWAP' ? 0 : listing.price;
-    const totalPoints = paymentMethod === 'CREDIT_POINTS' ? listing.pointValue : 0;
+    const totalAmount =
+      paymentMethod === 'CREDIT_POINTS' || paymentMethod === 'DIRECT_SWAP'
+        ? 0
+        : listing.price;
+    const totalPoints =
+      paymentMethod === 'CREDIT_POINTS' ? listing.pointValue : 0;
     const qrPayload =
       paymentMethod === 'VIETQR'
         ? getPlatformVietQrUrl(orderCode, totalAmount)
         : `CAMPUS:${orderCode}:${paymentMethod}`;
-    const signatureHash = signOrderPayload(orderCode, totalAmount, paymentMethod);
+    const signatureHash = signOrderPayload(
+      orderCode,
+      totalAmount,
+      paymentMethod,
+    );
 
     const order = await prisma.$transaction(async (tx) => {
       if (paymentMethod === 'CREDIT_POINTS') {
-        const buyer = await tx.studentUser.findUniqueOrThrow({ where: { id: session.userId } });
+        const buyer = await tx.studentUser.findUniqueOrThrow({
+          where: { id: session.userId },
+        });
         if (buyer.creditPoints < totalPoints) {
-          throw new AppError(400, 'Không đủ điểm tín nhiệm để đổi sản phẩm này.', 'INSUFFICIENT_POINTS');
+          throw new AppError(
+            400,
+            'Không đủ điểm tín nhiệm để đổi sản phẩm này.',
+            'INSUFFICIENT_POINTS',
+          );
         }
       }
 

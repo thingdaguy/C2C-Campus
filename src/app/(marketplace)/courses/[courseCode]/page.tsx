@@ -7,7 +7,11 @@ import { listingService } from '@/modules/listings/listing.service';
 
 type Params = Promise<{ courseCode: string }>;
 
-export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+}: {
+  params: Params;
+}): Promise<Metadata> {
   const { courseCode } = await params;
   const course = await courseService.findByCode(courseCode);
   if (!course) return { title: `Học phần ${courseCode}` };
@@ -17,7 +21,11 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   };
 }
 
-export default async function CourseCatalogPage({ params }: { params: Params }) {
+export default async function CourseCatalogPage({
+  params,
+}: {
+  params: Params;
+}) {
   const { courseCode } = await params;
   const [course, courses, listings] = await Promise.all([
     courseService.findByCode(courseCode),
@@ -25,7 +33,9 @@ export default async function CourseCatalogPage({ params }: { params: Params }) 
     listingService.findAll({ courseCode }),
   ]);
 
-  const courseMap = Object.fromEntries(courses.map((c) => [c.courseCode, c.courseName]));
+  const courseMap = Object.fromEntries(
+    courses.map((c) => [c.courseCode, c.courseName]),
+  );
 
   const jsonLd = course
     ? {
@@ -52,37 +62,51 @@ export default async function CourseCatalogPage({ params }: { params: Params }) 
       >
         <div className="flex flex-wrap items-end justify-between gap-6 border-b border-brand-border/70 pb-6">
           <div className="space-y-2">
-            <nav aria-label="Đường dẫn môn học" className="flex items-center gap-2 text-[13px] text-brand-muted">
+            <nav
+              aria-label="Đường dẫn môn học"
+              className="flex items-center gap-2 text-[13px] text-brand-muted"
+            >
               <Link href="/" className="transition-colors hover:text-brand">
                 Trang chủ
               </Link>
               <span aria-hidden="true">/</span>
               <span>Môn học</span>
               <span aria-hidden="true">/</span>
-              <span className="font-mono text-xs font-semibold text-foreground" translate="no">
+              <span
+                className="font-sans text-xs font-semibold text-foreground"
+                translate="no"
+              >
                 {courseCode.toUpperCase()}
               </span>
             </nav>
             <h1 className="font-display text-3xl font-semibold tracking-[-0.03em] text-foreground [text-wrap:balance]">
-              {course ? `${course.courseCode} — ${course.courseName}` : `Học phần ${courseCode}`}
+              {course
+                ? `${course.courseCode} — ${course.courseName}`
+                : `Học phần ${courseCode}`}
             </h1>
             {course && (
               <p className="text-sm text-ink-secondary tabular-nums">
-                Khoa {course.faculty}, cao điểm tuần {course.semesterWeek} ({listings.length} tin đăng)
+                Khoa {course.faculty}, cao điểm tuần {course.semesterWeek} (
+                {listings.length} tin đăng)
               </p>
             )}
           </div>
 
-          <div className="flex flex-wrap gap-2" role="navigation" aria-label="Danh sách mã học phần">
+          <div
+            className="flex flex-wrap gap-2"
+            role="navigation"
+            aria-label="Danh sách mã học phần"
+          >
             {courses.map((c) => {
-              const active = c.courseCode.toUpperCase() === courseCode.toUpperCase();
+              const active =
+                c.courseCode.toUpperCase() === courseCode.toUpperCase();
               return (
                 <Link
                   key={c.id}
                   href={`/courses/${c.courseCode}`}
                   translate="no"
                   aria-current={active ? 'page' : undefined}
-                  className={`inline-flex min-h-[34px] items-center rounded-full px-3.5 py-1.5 font-mono text-xs font-semibold transition-colors duration-150 ${
+                  className={`inline-flex min-h-[34px] items-center rounded-full px-3.5 py-1.5 font-sans text-xs font-semibold transition-colors duration-150 ${
                     active
                       ? 'bg-brand text-surface'
                       : 'border border-brand-border/80 bg-surface text-ink-secondary hover:border-brand hover:text-foreground'

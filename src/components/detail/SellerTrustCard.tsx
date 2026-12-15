@@ -16,7 +16,9 @@ export function SellerTrustCard({ seller }: SellerTrustCardProps) {
   if (!seller) {
     return (
       <section className="rounded-2xl border border-brand-border/75 bg-surface p-5 shadow-card">
-        <h2 className="text-sm font-semibold text-foreground">Thông tin người bán</h2>
+        <h2 className="text-sm font-semibold text-foreground">
+          Thông tin người bán
+        </h2>
         <p className="mt-2 text-sm text-ink-secondary">
           Không tìm thấy hồ sơ sinh viên của người đăng tin.
         </p>
@@ -28,7 +30,7 @@ export function SellerTrustCard({ seller }: SellerTrustCardProps) {
   const isVerifiedEdu = seller.eduEmail.toLowerCase().endsWith('.edu.vn');
 
   return (
-    <section className="border border-foreground/20 bg-surface p-5">
+    <section className="rounded-xl border border-brand-border bg-surface p-5">
       <div className="flex items-start justify-between gap-4">
         <div className="flex items-center gap-3.5">
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-nocturne text-sm font-bold text-brass">
@@ -36,16 +38,22 @@ export function SellerTrustCard({ seller }: SellerTrustCardProps) {
           </div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-[15px] font-semibold text-foreground">{seller.fullName}</h2>
+              <h2 className="text-[15px] font-semibold text-foreground">
+                {seller.fullName}
+              </h2>
               {isVerifiedEdu && (
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-success-border bg-success-soft px-2.5 py-0.5 text-[11px] font-semibold text-success">
-                  <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden="true" />
+                  <span
+                    className="h-1.5 w-1.5 rounded-full bg-success"
+                    aria-hidden="true"
+                  />
                   Đã xác thực .edu.vn
                 </span>
               )}
             </div>
             <p className="mt-0.5 text-[13px] text-ink-secondary">
-              Khoa {seller.faculty} (<span className="font-mono text-xs">{seller.studentCode}</span>)
+              Khoa {seller.faculty} (
+              <span className="font-sans text-xs">{seller.studentCode}</span>)
             </p>
           </div>
         </div>
@@ -55,7 +63,9 @@ export function SellerTrustCard({ seller }: SellerTrustCardProps) {
         <div>
           <span className="block text-xs text-brand-muted">Độ tin cậy</span>
           <span className="mt-0.5 inline-flex items-center gap-1 font-semibold text-foreground tabular-nums">
-            <span className="text-warning" aria-hidden="true">★</span>
+            <span className="text-warning" aria-hidden="true">
+              ★
+            </span>
             {seller.trustScore.toFixed(1)} / 5.0
           </span>
         </div>

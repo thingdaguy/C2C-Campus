@@ -36,14 +36,20 @@ export function ListingArtwork({
   variant = 'card',
 }: ListingArtworkProps) {
   const fallbackLocalSrc =
-    listingId && LOCAL_PHOTO_IDS.has(listingId) ? `/images/listings/${listingId}.jpg` : null;
+    listingId && LOCAL_PHOTO_IDS.has(listingId)
+      ? `/images/listings/${listingId}.jpg`
+      : null;
   const resolvedSrc =
-    imageUrl && (imageUrl.startsWith('/') || imageUrl.startsWith('http://') || imageUrl.startsWith('https://'))
+    imageUrl &&
+    (imageUrl.startsWith('/') ||
+      imageUrl.startsWith('http://') ||
+      imageUrl.startsWith('https://'))
       ? imageUrl
       : fallbackLocalSrc;
 
   if (resolvedSrc) {
-    const isExternal = resolvedSrc.startsWith('http://') || resolvedSrc.startsWith('https://');
+    const isExternal =
+      resolvedSrc.startsWith('http://') || resolvedSrc.startsWith('https://');
     const sizes =
       variant === 'detail'
         ? '(max-width: 1024px) 100vw, 58vw'
@@ -57,14 +63,22 @@ export function ListingArtwork({
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={resolvedSrc}
-            alt={title ? `Ảnh sản phẩm ${title}` : `Ảnh sản phẩm học phần ${courseCode}`}
+            alt={
+              title
+                ? `Ảnh sản phẩm ${title}`
+                : `Ảnh sản phẩm học phần ${courseCode}`
+            }
             loading="eager"
             className="h-full w-full object-cover transition-transform transition-editorial group-hover:scale-[1.03]"
           />
         ) : (
           <Image
             src={resolvedSrc}
-            alt={title ? `Ảnh sản phẩm ${title}` : `Ảnh sản phẩm học phần ${courseCode}`}
+            alt={
+              title
+                ? `Ảnh sản phẩm ${title}`
+                : `Ảnh sản phẩm học phần ${courseCode}`
+            }
             fill
             sizes={sizes}
             loading="eager"
@@ -82,7 +96,10 @@ export function ListingArtwork({
   return (
     <div className="relative flex h-full w-full items-center justify-center bg-surface-subtle p-4">
       <div className="flex h-full w-full flex-col justify-between border border-brand-border bg-surface p-3">
-        <span className="font-mono text-[10px] font-semibold text-brand" translate="no">
+        <span
+          className="font-mono text-[10px] font-semibold text-brand"
+          translate="no"
+        >
           {courseCode}
         </span>
         <span className="font-display text-xs italic text-ink-secondary">

@@ -42,7 +42,7 @@ export default function ListingCard({ listing, courseName }: ListingCardProps) {
     <article className="group flex flex-col">
       <Link
         href={`/listings/${listing.slug}`}
-        className="relative aspect-[4/3] w-full overflow-hidden border border-brand-border bg-surface-subtle transition-colors duration-200 group-hover:border-foreground"
+        className="relative aspect-[5/4] w-full overflow-hidden rounded-2xl bg-surface-subtle transition-colors duration-200 "
       >
         <ListingArtwork
           listingId={listing.id}
@@ -55,7 +55,7 @@ export default function ListingCard({ listing, courseName }: ListingCardProps) {
         />
 
         <span
-          className={`absolute top-2.5 left-2.5 px-2 py-0.5 text-[11px] font-semibold ${badge.cls}`}
+          className={`absolute top-2.5 left-2.5 rounded-lg px-2.5 py-1 text-[11px] font-semibold ${badge.cls}`}
         >
           {badge.label}
         </span>
@@ -63,13 +63,13 @@ export default function ListingCard({ listing, courseName }: ListingCardProps) {
 
       <div className="mt-3.5 space-y-1.5">
         <div className="flex items-baseline justify-between gap-2">
-          <h3 className="line-clamp-1 min-w-0 font-display text-[17px] font-semibold leading-snug text-foreground transition-colors duration-150 group-hover:text-brand">
+          <h3 className="line-clamp-1 min-w-0 font-sans text-[15px] font-semibold leading-snug text-foreground transition-colors duration-150 group-hover:text-brand">
             <Link href={`/listings/${listing.slug}`}>{listing.title}</Link>
           </h3>
           <Link
             href={`/courses/${listing.courseCode}`}
             translate="no"
-            className="shrink-0 font-mono text-[11px] font-medium text-brand hover:underline"
+            className="shrink-0 font-sans text-[11px] font-medium text-brand hover:underline"
           >
             {listing.courseCode}
           </Link>
@@ -80,7 +80,7 @@ export default function ListingCard({ listing, courseName }: ListingCardProps) {
           {CAMPUS_ZONE_LABELS[listing.campusZone]}
         </p>
 
-        <div className="flex items-baseline justify-between gap-2 border-t border-brand-border/80 pt-2 text-[14px]">
+        <div className="flex items-baseline justify-between gap-2 pt-1 text-[14px]">
           {isFree ? (
             <span className="font-semibold text-success">Miễn phí</span>
           ) : (
@@ -88,7 +88,7 @@ export default function ListingCard({ listing, courseName }: ListingCardProps) {
               {formatVnd(listing.price)}
             </span>
           )}
-          <span className="font-mono text-xs text-brand-muted tabular-nums">
+          <span className="font-sans text-xs text-brand-muted tabular-nums">
             {listing.pointValue} điểm
           </span>
         </div>

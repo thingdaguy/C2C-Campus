@@ -17,7 +17,11 @@ export async function POST(req: Request) {
     const body = await req.json();
     const parsed = withdrawalSchema.safeParse(body);
     if (!parsed.success) {
-      throw new AppError(400, parsed.error.issues[0]?.message ?? 'Yêu cầu rút tiền không hợp lệ.', 'VALIDATION_ERROR');
+      throw new AppError(
+        400,
+        parsed.error.issues[0]?.message ?? 'Yêu cầu rút tiền không hợp lệ.',
+        'VALIDATION_ERROR',
+      );
     }
 
     const { amount, bankId, bankAccountNo, bankAccountName } = parsed.data;
@@ -31,9 +35,15 @@ export async function POST(req: Request) {
     });
 
     const withdrawal = await prisma.$transaction(async (tx) => {
-      const seller = await tx.studentUser.findUniqueOrThrow({ where: { id: session.userId } });
+      const seller = await tx.studentUser.findUniqueOrThrow({
+        where: { id: session.userId },
+      });
       if (seller.walletBalance < amount) {
-        throw new AppError(400, 'Số dư ví không đủ để thực hiện lệnh rút.', 'INSUFFICIENT_BALANCE');
+        throw new AppError(
+          400,
+          'Số dư ví không đủ để thực hiện lệnh rút.',
+          'INSUFFICIENT_BALANCE',
+        );
       }
 
       await tx.studentUser.update({

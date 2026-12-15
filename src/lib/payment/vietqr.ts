@@ -26,7 +26,10 @@ export function buildVietQrUrl({
   return `https://img.vietqr.io/image/${encodeURIComponent(bankId)}-${encodeURIComponent(accountNo)}-${encodeURIComponent(template)}.png?${params.toString()}`;
 }
 
-export function getPlatformVietQrUrl(orderCode: string, amount: number): string {
+export function getPlatformVietQrUrl(
+  orderCode: string,
+  amount: number,
+): string {
   return buildVietQrUrl({
     bankId: process.env.VIETQR_BANK_ID || 'BIDV',
     accountNo: process.env.VIETQR_ACCOUNT_NO || '962471010202678',
@@ -37,12 +40,21 @@ export function getPlatformVietQrUrl(orderCode: string, amount: number): string 
 }
 
 function getHmacSecret(): string {
-  return process.env.PAYMENT_HMAC_SECRET || 'campus-c2c-hmac-dev-secret-2026-hcmute';
+  return (
+    process.env.PAYMENT_HMAC_SECRET || 'campus-c2c-hmac-dev-secret-2026-hcmute'
+  );
 }
 
-export function signOrderPayload(orderCode: string, amount: number, method: string): string {
+export function signOrderPayload(
+  orderCode: string,
+  amount: number,
+  method: string,
+): string {
   const payload = `${orderCode}|${amount}|${method}`;
-  return crypto.createHmac('sha256', getHmacSecret()).update(payload).digest('hex');
+  return crypto
+    .createHmac('sha256', getHmacSecret())
+    .update(payload)
+    .digest('hex');
 }
 
 export function verifyHmacSignature(

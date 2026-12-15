@@ -22,24 +22,27 @@ const VARIANT_CLASSES: Record<NonNullable<ButtonProps['variant']>, string> = {
 };
 
 const SIZE_CLASSES: Record<NonNullable<ButtonProps['size']>, string> = {
-  sm: 'h-8 px-3 text-xs',
-  md: 'h-10 px-4 text-xs sm:text-[13px]',
+  sm: 'h-10 px-3 text-xs',
+  md: 'h-11 px-4 text-xs sm:text-[13px]',
   lg: 'h-11 px-6 text-sm',
 };
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant = 'primary', size = 'md', type = 'button', ...props }, ref) => (
+  (
+    { className, variant = 'primary', size = 'md', type = 'button', ...props },
+    ref,
+  ) => (
     <button
       ref={ref}
       type={type}
       className={cn(
-        'inline-flex cursor-pointer items-center justify-center gap-2 font-semibold tracking-tight transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-50',
+        'rounded-xl inline-flex cursor-pointer items-center justify-center gap-2 font-semibold tracking-tight transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50',
         VARIANT_CLASSES[variant],
         SIZE_CLASSES[size],
-        className
+        className,
       )}
       {...props}
     />
-  )
+  ),
 );
 Button.displayName = 'Button';

@@ -42,7 +42,7 @@ export default function ReferralBanner({
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 bg-gradient-to-t from-nocturne/65 via-transparent to-nocturne/15"
           />
-          <span className="absolute bottom-5 left-5 font-mono text-[11px] font-medium tracking-wider text-surface/90">
+          <span className="absolute bottom-5 left-5 font-mono text-[11px] font-medium tracking-normal text-surface/90">
             THƯ VIỆN TRUNG TÂM HCMUTE
           </span>
         </div>
@@ -63,8 +63,12 @@ export default function ReferralBanner({
             </h1>
 
             <p className="max-w-md text-[15px] leading-relaxed text-ink-secondary">
-              Sàn trao đổi nội bộ sinh viên HCMUTE theo từng mã học phần. Xác thực tài khoản{' '}
-              <span className="font-mono text-[13px] font-semibold text-foreground" translate="no">
+              Sàn trao đổi nội bộ sinh viên HCMUTE theo từng mã học phần. Xác
+              thực tài khoản{' '}
+              <span
+                className="font-mono text-[13px] font-semibold text-foreground"
+                translate="no"
+              >
                 .edu.vn
               </span>{' '}
               và hẹn nhận trực tiếp tại năm điểm công khai trong trường.
@@ -80,7 +84,8 @@ export default function ReferralBanner({
 
               {showBonusToast ? (
                 <span className="font-mono text-xs font-semibold text-success">
-                  Đã kích hoạt mã {REFERRAL_CAMPAIGN.code} (+{REFERRAL_CAMPAIGN.bonusListings} lượt đăng)
+                  Đã kích hoạt mã {REFERRAL_CAMPAIGN.code} (+
+                  {REFERRAL_CAMPAIGN.bonusListings} lượt đăng)
                 </span>
               ) : (
                 <Link
@@ -110,7 +115,10 @@ export default function ReferralBanner({
           className="mx-auto flex max-w-7xl flex-col sm:flex-row sm:items-stretch"
         >
           <div className="flex flex-1 items-center border-b border-brand-border px-5 py-3 sm:border-r sm:border-b-0 sm:px-8 lg:px-10">
-            <label htmlFor="hero-search-q" className="mr-3 font-mono text-[11px] font-semibold text-brand-muted">
+            <label
+              htmlFor="hero-search-q"
+              className="mr-3 font-mono text-[11px] font-semibold text-brand-muted"
+            >
               TỪ KHÓA
             </label>
             <input
@@ -126,7 +134,10 @@ export default function ReferralBanner({
           </div>
 
           <div className="flex items-center border-b border-brand-border px-5 py-3 sm:w-64 sm:border-r sm:border-b-0">
-            <label htmlFor="hero-search-zone" className="mr-3 font-mono text-[11px] font-semibold text-brand-muted">
+            <label
+              htmlFor="hero-search-zone"
+              className="mr-3 font-mono text-[11px] font-semibold text-brand-muted"
+            >
               KHU VỰC
             </label>
             <select
@@ -146,7 +157,7 @@ export default function ReferralBanner({
 
           <button
             type="submit"
-            className="cursor-pointer bg-nocturne px-8 py-3.5 text-xs font-semibold tracking-wider text-surface transition-colors duration-150 hover:bg-brand sm:py-0"
+            className="cursor-pointer bg-nocturne px-8 py-3.5 text-xs font-semibold tracking-normal text-surface transition-colors duration-150 hover:bg-brand sm:py-0"
           >
             TÌM KIẾM
           </button>
@@ -161,8 +172,10 @@ export default function ReferralBanner({
             className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-5 py-3 text-[13px] text-success sm:px-8 lg:px-10"
           >
             <span>
-              Đã áp dụng mã <strong className="font-mono">{REFERRAL_CAMPAIGN.code}</strong>: tài khoản của bạn được cộng thêm{' '}
-              {REFERRAL_CAMPAIGN.bonusListings} lượt đăng miễn phí cho học kỳ này.
+              Đã áp dụng mã{' '}
+              <strong className="font-mono">{REFERRAL_CAMPAIGN.code}</strong>:
+              tài khoản của bạn được cộng thêm {REFERRAL_CAMPAIGN.bonusListings}{' '}
+              lượt đăng miễn phí cho học kỳ này.
             </span>
             <Link
               href="/"

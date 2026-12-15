@@ -1,6 +1,9 @@
 import { requireAuth } from '@/lib/auth/session';
 import { AppError, handleApiError, ok } from '@/lib/http/api-response';
-import { createListingSchema, parseListingFilter } from '@/modules/listings/listing.schema';
+import {
+  createListingSchema,
+  parseListingFilter,
+} from '@/modules/listings/listing.schema';
 import { listingService } from '@/modules/listings/listing.service';
 
 export async function GET(req: Request) {
@@ -20,7 +23,11 @@ export async function POST(req: Request) {
     const body = await req.json();
     const parsed = createListingSchema.safeParse(body);
     if (!parsed.success) {
-      throw new AppError(400, parsed.error.issues[0]?.message ?? 'Dữ liệu tin đăng không hợp lệ.', 'VALIDATION_ERROR');
+      throw new AppError(
+        400,
+        parsed.error.issues[0]?.message ?? 'Dữ liệu tin đăng không hợp lệ.',
+        'VALIDATION_ERROR',
+      );
     }
     const listing = await listingService.create(session.userId, parsed.data);
     return ok({ listing }, 201);

@@ -8,14 +8,29 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input, Select, Textarea } from '@/components/ui/input';
 
-export default function NewListingPage() {
+export default function NewListingPage({
+  points,
+}: {
+  points: Array<{ id: string; buildingName: string; campusZone: string }>;
+}) {
+  const [selectedPoints, setSelectedPoints] = useState<string[]>(
+    points[0] ? [points[0].id] : [],
+  );
   const router = useRouter();
   const [title, setTitle] = useState('');
   const [courseCode, setCourseCode] = useState('ECOM430984');
-  const [category, setCategory] = useState<'TEXTBOOK' | 'STUDY_DEVICE' | 'LAB_KIT'>('TEXTBOOK');
-  const [listingType, setListingType] = useState<'SELL' | 'SWAP' | 'FREE_SHARE'>('SELL');
-  const [condition, setCondition] = useState<'NEW' | 'LIKE_NEW' | 'GOOD' | 'FAIR'>('GOOD');
-  const [campusZone, setCampusZone] = useState<'MAIN_CAMPUS' | 'DORM_A' | 'DORM_B' | 'LIBRARY' | 'LAB_AREA'>('LIBRARY');
+  const [category, setCategory] = useState<
+    'TEXTBOOK' | 'STUDY_DEVICE' | 'LAB_KIT'
+  >('TEXTBOOK');
+  const [listingType, setListingType] = useState<
+    'SELL' | 'SWAP' | 'FREE_SHARE'
+  >('SELL');
+  const [condition, setCondition] = useState<
+    'NEW' | 'LIKE_NEW' | 'GOOD' | 'FAIR'
+  >('GOOD');
+  const [campusZone, setCampusZone] = useState<
+    'MAIN_CAMPUS' | 'DORM_A' | 'DORM_B' | 'LIBRARY' | 'LAB_AREA'
+  >('LIBRARY');
   const [price, setPrice] = useState(65000);
   const [pointValue, setPointValue] = useState(65);
   const [description, setDescription] = useState('');
@@ -69,7 +84,7 @@ export default function NewListingPage() {
           pointValue: Number(pointValue),
           description,
           images: imageUrls.length > 0 ? imageUrls : undefined,
-          meetingPointIds: ['mp-01'],
+          meetingPointIds: selectedPoints,
         }),
       });
       const json = await res.json();
@@ -88,21 +103,24 @@ export default function NewListingPage() {
   return (
     <div className="flex flex-1 flex-col bg-canvas">
       <Navbar activeRoute="new" />
-      <main id="main-content" className="mx-auto w-full max-w-3xl flex-1 space-y-6 px-5 py-10 sm:px-8">
+      <main
+        id="main-content"
+        className="mx-auto w-full max-w-3xl flex-1 space-y-6 px-5 py-10 sm:px-8"
+      >
         <div className="border-b border-brand-border/80 pb-5">
-          <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-brand">
-            Giao dịch C2C HCMUTE
-          </p>
-          <h1 className="mt-1 font-display text-4xl font-normal tracking-[-0.035em] text-foreground sm:text-5xl">
-            Đăng tin <span className="italic text-brand">giáo trình &amp; thiết bị.</span>
+          <h1 className="mt-1 font-sans text-3xl font-semibold tracking-[-0.035em] text-foreground sm:text-4xl">
+            Đăng tin mới
           </h1>
         </div>
 
         <Card>
           <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} className="space-y-6">
+              <h2 className="text-lg font-semibold">Thông tin món đồ</h2>
               <div>
-                <label className="block text-xs font-semibold text-foreground">Tiêu đề</label>
+                <label className="block text-xs font-semibold text-foreground">
+                  Tiêu đề
+                </label>
                 <Input
                   type="text"
                   required
@@ -115,20 +133,29 @@ export default function NewListingPage() {
               </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div>
-                  <label className="block text-xs font-semibold text-foreground">Mã học phần</label>
+                  <label className="block text-xs font-semibold text-foreground">
+                    Mã học phần
+                  </label>
                   <Input
                     type="text"
                     required
                     value={courseCode}
                     onChange={(e) => setCourseCode(e.target.value)}
-                    className="mt-1.5 font-mono"
+                    className="mt-1.5 font-sans"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-foreground">Danh mục</label>
+                  <label className="block text-xs font-semibold text-foreground">
+                    Danh mục
+                  </label>
                   <Select
                     value={category}
-                    onChange={(e) => setCategory(e.target.value as 'TEXTBOOK' | 'STUDY_DEVICE' | 'LAB_KIT')}
+                    onChange={(e) =>
+                      setCategory(
+                        e.target.value as
+                          'TEXTBOOK' | 'STUDY_DEVICE' | 'LAB_KIT',
+                      )
+                    }
                     className="mt-1.5"
                   >
                     <option value="TEXTBOOK">Giáo trình</option>
@@ -137,10 +164,16 @@ export default function NewListingPage() {
                   </Select>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-foreground">Hình thức</label>
+                  <label className="block text-xs font-semibold text-foreground">
+                    Hình thức
+                  </label>
                   <Select
                     value={listingType}
-                    onChange={(e) => setListingType(e.target.value as 'SELL' | 'SWAP' | 'FREE_SHARE')}
+                    onChange={(e) =>
+                      setListingType(
+                        e.target.value as 'SELL' | 'SWAP' | 'FREE_SHARE',
+                      )
+                    }
                     className="mt-1.5"
                   >
                     <option value="SELL">Bán</option>
@@ -151,30 +184,40 @@ export default function NewListingPage() {
               </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div>
-                  <label className="block text-xs font-semibold text-foreground">Giá (VND)</label>
+                  <label className="block text-xs font-semibold text-foreground">
+                    Giá (VND)
+                  </label>
                   <Input
                     type="number"
                     min={0}
                     value={price}
                     onChange={(e) => setPrice(Number(e.target.value))}
-                    className="mt-1.5 font-mono"
+                    className="mt-1.5 font-sans"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-foreground">Điểm tín nhiệm</label>
+                  <label className="block text-xs font-semibold text-foreground">
+                    Điểm tín nhiệm
+                  </label>
                   <Input
                     type="number"
                     min={0}
                     value={pointValue}
                     onChange={(e) => setPointValue(Number(e.target.value))}
-                    className="mt-1.5 font-mono"
+                    className="mt-1.5 font-sans"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-foreground">Tình trạng</label>
+                  <label className="block text-xs font-semibold text-foreground">
+                    Tình trạng
+                  </label>
                   <Select
                     value={condition}
-                    onChange={(e) => setCondition(e.target.value as 'NEW' | 'LIKE_NEW' | 'GOOD' | 'FAIR')}
+                    onChange={(e) =>
+                      setCondition(
+                        e.target.value as 'NEW' | 'LIKE_NEW' | 'GOOD' | 'FAIR',
+                      )
+                    }
                     className="mt-1.5"
                   >
                     <option value="NEW">Mới 100%</option>
@@ -185,10 +228,21 @@ export default function NewListingPage() {
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-foreground">Khu vực ưu tiên</label>
+                <label className="block text-xs font-semibold text-foreground">
+                  Khu vực ưu tiên
+                </label>
                 <Select
                   value={campusZone}
-                  onChange={(e) => setCampusZone(e.target.value as 'MAIN_CAMPUS' | 'DORM_A' | 'DORM_B' | 'LIBRARY' | 'LAB_AREA')}
+                  onChange={(e) =>
+                    setCampusZone(
+                      e.target.value as
+                        | 'MAIN_CAMPUS'
+                        | 'DORM_A'
+                        | 'DORM_B'
+                        | 'LIBRARY'
+                        | 'LAB_AREA',
+                    )
+                  }
                   className="mt-1.5"
                 >
                   <option value="LIBRARY">Thư viện</option>
@@ -199,7 +253,9 @@ export default function NewListingPage() {
                 </Select>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-foreground">Mô tả chi tiết</label>
+                <label className="block text-xs font-semibold text-foreground">
+                  Mô tả chi tiết
+                </label>
                 <Textarea
                   required
                   minLength={10}
@@ -209,18 +265,54 @@ export default function NewListingPage() {
                   className="mt-1.5"
                 />
               </div>
-              <div className="space-y-3 border border-brand-border/80 bg-canvas p-4">
+              <fieldset className="space-y-3 border-t border-brand-border pt-5">
+                <legend className="text-sm font-semibold">
+                  Điểm hẹn giao nhận
+                </legend>
+                {points.map((p) => (
+                  <label
+                    key={p.id}
+                    className="flex min-h-11 items-center gap-3 text-sm"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={selectedPoints.includes(p.id)}
+                      onChange={(e) =>
+                        setSelectedPoints((prev) =>
+                          e.target.checked
+                            ? [...prev, p.id]
+                            : prev.filter((id) => id !== p.id),
+                        )
+                      }
+                    />
+                    {p.buildingName}
+                  </label>
+                ))}
+                {!selectedPoints.length && (
+                  <p className="text-xs text-danger">
+                    Chọn ít nhất một điểm hẹn.
+                  </p>
+                )}
+              </fieldset>
+              <div className="space-y-3 rounded-2xl bg-canvas p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <label htmlFor="image-url-input" className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground">
-                    <ImagePlus className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
+                  <label
+                    htmlFor="image-url-input"
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground"
+                  >
+                    <ImagePlus
+                      className="h-3.5 w-3.5 text-brand"
+                      aria-hidden="true"
+                    />
                     Ảnh sản phẩm (URL Link — tối đa 5 ảnh)
                   </label>
-                  <span className="font-mono text-[11px] text-brand-muted">
+                  <span className="font-sans text-[11px] text-brand-muted">
                     {imageUrls.length}/5 ảnh
                   </span>
                 </div>
                 <p className="text-[11px] text-ink-secondary">
-                  Hỗ trợ dán URL ảnh trực tiếp (https://...); sẽ nâng cấp lên AWS S3 Upload ở giai đoạn mở rộng.
+                  Dán liên kết ảnh rõ nét, chụp đầy đủ tình trạng sản phẩm. Ảnh
+                  đầu tiên sẽ làm ảnh bìa.
                 </p>
                 <div className="flex gap-2">
                   <Input
@@ -229,7 +321,7 @@ export default function NewListingPage() {
                     value={imageUrlInput}
                     onChange={(e) => setImageUrlInput(e.target.value)}
                     placeholder="https://images.unsplash.com/... hoặc /images/listings/lst-01.jpg"
-                    className="flex-1 font-mono text-xs"
+                    className="flex-1 font-sans text-xs"
                   />
                   <Button
                     type="button"
@@ -243,10 +335,17 @@ export default function NewListingPage() {
                 {imageUrls.length > 0 && (
                   <div className="grid grid-cols-2 gap-3 pt-1 sm:grid-cols-5">
                     {imageUrls.map((url, idx) => (
-                      <div key={url} className="group relative border border-foreground/15 bg-surface p-1.5">
+                      <div
+                        key={url}
+                        className="group relative rounded-xl border border-brand-border bg-surface p-1.5"
+                      >
                         <div className="aspect-[4/3] overflow-hidden bg-surface-subtle">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src={url} alt={`Xem trước ${idx + 1}`} className="h-full w-full object-cover" />
+                          <img
+                            src={url}
+                            alt={`Xem trước ${idx + 1}`}
+                            className="h-full w-full object-cover"
+                          />
                         </div>
                         <button
                           type="button"
@@ -262,9 +361,16 @@ export default function NewListingPage() {
                   </div>
                 )}
               </div>
-              {error && <p className="text-xs font-medium text-danger">{error}</p>}
-              <Button type="submit" variant="nocturne" size="lg" disabled={loading}>
-                {loading ? 'Đang đăng...' : 'Đăng tin ngay'}
+              {error && (
+                <p className="text-xs font-medium text-danger">{error}</p>
+              )}
+              <Button
+                type="submit"
+                variant="nocturne"
+                size="lg"
+                disabled={loading || !selectedPoints.length}
+              >
+                {loading ? 'Đang đăng…' : 'Đăng tin ngay'}
               </Button>
             </form>
           </CardContent>

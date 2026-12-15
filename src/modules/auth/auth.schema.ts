@@ -7,7 +7,10 @@ export const registerSchema = z.object({
     .string()
     .trim()
     .email('Email không hợp lệ.')
-    .regex(EDU_EMAIL_REGEX, 'Bắt buộc sử dụng email sinh viên có đuôi .edu.vn.'),
+    .regex(
+      EDU_EMAIL_REGEX,
+      'Bắt buộc sử dụng email sinh viên có đuôi .edu.vn.',
+    ),
   studentCode: z
     .string()
     .trim()
@@ -21,7 +24,10 @@ export const registerSchema = z.object({
 
 export const verifyOtpSchema = z.object({
   eduEmail: z.string().trim().email('Email không hợp lệ.'),
-  otp: z.string().trim().regex(/^\d{6}$/, 'Mã OTP phải gồm 6 chữ số.'),
+  otp: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, 'Mã OTP phải gồm 6 chữ số.'),
   referralCode: z.string().trim().optional(),
 });
 

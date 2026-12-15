@@ -9,4 +9,6 @@ export class TelemetryService {
   }
 }
 
-export const telemetryService = new TelemetryService(new PrismaTelemetryRepository());
+export const telemetryService = new TelemetryService(
+  new PrismaTelemetryRepository(),
+);

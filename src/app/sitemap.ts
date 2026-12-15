@@ -8,7 +8,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const [courses, listings] = await Promise.all([
     prisma.course.findMany({ select: { courseCode: true } }),
-    prisma.listing.findMany({ where: { status: 'ACTIVE' }, select: { slug: true, createdAt: true } }),
+    prisma.listing.findMany({
+      where: { status: 'ACTIVE' },
+      select: { slug: true, createdAt: true },
+    }),
   ]);
 
   const staticRoutes: MetadataRoute.Sitemap = [

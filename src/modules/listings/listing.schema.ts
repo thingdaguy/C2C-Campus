@@ -1,15 +1,12 @@
 import { z } from 'zod';
-import type {
-  CampusZone,
-  ListingCategory,
-  ListingType,
-} from '@/types/enums';
+import type { CampusZone, ListingCategory, ListingType } from '@/types/enums';
 import type { Listing } from '@/types/listing';
 import type { MeetingPoint } from '@/types/order';
 import type { StudentUser } from '@/types/user';
 
 export interface ListingFilter {
   q?: string;
+  meetingPointId?: string;
   courseCode?: string;
   faculty?: string;
   category?: ListingCategory;
@@ -42,7 +39,13 @@ export const createListingSchema = z.object({
   pointValue: z.number().int().min(0).max(10_000),
   condition: z.enum(['NEW', 'LIKE_NEW', 'GOOD', 'FAIR']),
   listingType: z.enum(['SELL', 'SWAP', 'FREE_SHARE']),
-  campusZone: z.enum(['MAIN_CAMPUS', 'DORM_A', 'DORM_B', 'LIBRARY', 'LAB_AREA']),
+  campusZone: z.enum([
+    'MAIN_CAMPUS',
+    'DORM_A',
+    'DORM_B',
+    'LIBRARY',
+    'LAB_AREA',
+  ]),
   meetingPointIds: z.array(z.string().min(1)).min(1),
   imageUrl: z.string().trim().optional(),
   images: z.array(z.string().trim().min(1)).max(5).optional(),
@@ -60,14 +63,31 @@ export const updateListingSchema = z.object({
 export type CreateListingInput = z.infer<typeof createListingSchema>;
 export type UpdateListingInput = z.infer<typeof updateListingSchema>;
 
-const VALID_CATEGORIES = new Set<ListingCategory>(['TEXTBOOK', 'STUDY_DEVICE', 'LAB_KIT']);
+const VALID_CATEGORIES = new Set<ListingCategory>([
+  'TEXTBOOK',
+  'STUDY_DEVICE',
+  'LAB_KIT',
+]);
 const VALID_TYPES = new Set<ListingType>(['SELL', 'SWAP', 'FREE_SHARE']);
-const VALID_ZONES = new Set<CampusZone>(['MAIN_CAMPUS', 'DORM_A', 'DORM_B', 'LIBRARY', 'LAB_AREA']);
+const VALID_ZONES = new Set<CampusZone>([
+  'MAIN_CAMPUS',
+  'DORM_A',
+  'DORM_B',
+  'LIBRARY',
+  'LAB_AREA',
+]);
 
-export function parseListingFilter(params: URLSearchParams | Record<string, string | string[] | undefined>): ListingFilter {
+export function parseListingFilter(
+  params: URLSearchParams | Record<string, string | string[] | undefined>,
+): ListingFilter {
   const get = (key: string): string | undefined => {
-    const val = params instanceof URLSearchParams ? params.get(key) ?? undefined : params[key];
-    return typeof val === 'string' && val.trim() !== '' ? val.trim() : undefined;
+    const val =
+      params instanceof URLSearchParams
+        ? (params.get(key) ?? undefined)
+        : params[key];
+    return typeof val === 'string' && val.trim() !== ''
+      ? val.trim()
+      : undefined;
   };
 
   const category = get('category') as ListingCategory | undefined;
@@ -76,10 +96,13 @@ export function parseListingFilter(params: URLSearchParams | Record<string, stri
 
   return {
     q: get('q'),
+    meetingPointId: get('meetingPointId'),
     courseCode: get('courseCode'),
     faculty: get('faculty'),
     category: category && VALID_CATEGORIES.has(category) ? category : undefined,
-    listingType: listingType && VALID_TYPES.has(listingType) ? listingType : undefined,
-    campusZone: campusZone && VALID_ZONES.has(campusZone) ? campusZone : undefined,
+    listingType:
+      listingType && VALID_TYPES.has(listingType) ? listingType : undefined,
+    campusZone:
+      campusZone && VALID_ZONES.has(campusZone) ? campusZone : undefined,
   };
 }
