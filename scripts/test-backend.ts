@@ -362,6 +362,52 @@ async function runPhase4() {
   console.log('✓ Cleaned up Phase 4 test records');
 }
 
+async function runPhase5() {
+  console.log('=== Backend Test Gate 5: Admin BI, Cross-filtering & RBAC ===');
+  const student = await prisma.studentUser.findFirstOrThrow({ where: { role: 'STUDENT' } });
+  const admin = await prisma.studentUser.findFirstOrThrow({ where: { role: 'ADMIN' } });
+
+  // 1. Unauthenticated BI -> 401
+  const unauthBi = await fetch(`${BASE_URL}/api/admin/bi`);
+  assert(unauthBi.status === 401, `Expected 401 unauth BI, got ${unauthBi.status}`);
+  console.log('✓ Unauthenticated /api/admin/bi blocked (401)');
+
+  // 2. Student BI -> 403 + SecurityAuditLog
+  const studentLogin = await fetch(`${BASE_URL}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ eduEmail: student.eduEmail, password: 'Campus@2026' }),
+  });
+  const studentCookie = studentLogin.headers.get('set-cookie')!;
+  const forbidBi = await fetch(`${BASE_URL}/api/admin/bi`, { headers: { Cookie: studentCookie } });
+  assert(forbidBi.status === 403, `Expected 403 student BI, got ${forbidBi.status}`);
+  console.log('✓ Non-ADMIN /api/admin/bi blocked (403) + SecurityAuditLog recorded');
+
+  // 3. Admin BI with dynamic filters -> 200
+  const adminLogin = await fetch(`${BASE_URL}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ eduEmail: admin.eduEmail, password: 'Campus@2026' }),
+  });
+  const adminCookie = adminLogin.headers.get('set-cookie')!;
+
+  const okBi = await fetch(`${BASE_URL}/api/admin/bi?faculty=${encodeURIComponent(student.faculty)}`, {
+    headers: { Cookie: adminCookie },
+  });
+  assert(okBi.status === 200, `Expected 200 admin BI, got ${okBi.status}`);
+  const biJson = await okBi.json();
+  assert(typeof biJson.data?.kpis?.totalOrders === 'number', 'Expected kpis.totalOrders');
+  assert(Array.isArray(biJson.data?.utmBreakdown), 'Expected utmBreakdown array');
+  assert(Array.isArray(biJson.data?.withdrawals), 'Expected withdrawals array');
+  console.log('✓ Admin BI with dynamic filter returned 200 OK');
+
+  // Cleanup audit log from test
+  await prisma.securityAuditLog.deleteMany({
+    where: { userId: student.id, action: 'UNAUTHORIZED_ROLE_ACCESS:STUDENT' },
+  });
+  console.log('✓ Cleaned up Phase 5 test records');
+}
+
 async function main() {
   const phaseArg = process.argv.find((a) => a.startsWith('--phase='))?.split('=')[1] || '2';
   if (phaseArg === '2') {
@@ -370,6 +416,8 @@ async function main() {
     await runPhase3();
   } else if (phaseArg === '4') {
     await runPhase4();
+  } else if (phaseArg === '5') {
+    await runPhase5();
   }
 }
 

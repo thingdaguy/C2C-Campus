@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import Navbar from '@/components/layout/Navbar';
 import { AdminBIPanels } from '@/components/bi/AdminBIPanels';
+import { getSessionUser } from '@/lib/auth/session';
 import { listingService } from '@/modules/listings/listing.service';
 import { telemetryService } from '@/modules/telemetry/telemetry.service';
 
@@ -13,6 +15,11 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminBIDashboardPage() {
+  const session = await getSessionUser();
+  if (!session || session.role !== 'ADMIN') {
+    redirect('/login');
+  }
+
   const [summary, meetingPoints] = await Promise.all([
     telemetryService.getDashboardSummary(),
     listingService.getMeetingPoints(),
