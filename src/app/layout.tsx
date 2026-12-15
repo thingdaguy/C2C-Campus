@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { Fraunces, Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 import Footer from "@/components/layout/Footer";
+import { CartProvider } from "@/components/cart/CartProvider";
+import { UtmTracker } from "@/components/telemetry/UtmTracker";
 import "./globals.css";
 
 const plusJakarta = Plus_Jakarta_Sans({
@@ -45,7 +48,12 @@ export default function RootLayout({
         <a href="#main-content" className="skip-link">
           Chuyển đến nội dung chính
         </a>
-        <div className="flex flex-1 flex-col">{children}</div>
+        <CartProvider>
+          <Suspense fallback={null}>
+            <UtmTracker />
+          </Suspense>
+          <div className="flex flex-1 flex-col">{children}</div>
+        </CartProvider>
         <Footer />
       </body>
     </html>

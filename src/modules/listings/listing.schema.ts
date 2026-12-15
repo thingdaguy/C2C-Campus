@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import type {
   CampusZone,
   ListingCategory,
@@ -22,7 +23,38 @@ export interface ListingRepository {
   findById(id: string): Promise<Listing | null>;
   getMeetingPoints(): Promise<MeetingPoint[]>;
   getSellerById(id: string): Promise<StudentUser | null>;
+  create(sellerId: string, input: CreateListingInput): Promise<Listing>;
+  updateByOwnerOrAdmin(
+    id: string,
+    actorId: string,
+    isAdminOrMod: boolean,
+    input: UpdateListingInput,
+  ): Promise<Listing>;
 }
+
+export const createListingSchema = z.object({
+  courseCode: z.string().trim().min(2).max(20),
+  category: z.enum(['TEXTBOOK', 'STUDY_DEVICE', 'LAB_KIT']),
+  title: z.string().trim().min(4).max(160),
+  description: z.string().trim().min(10).max(2000),
+  price: z.number().int().min(0).max(50_000_000),
+  pointValue: z.number().int().min(0).max(10_000),
+  condition: z.enum(['NEW', 'LIKE_NEW', 'GOOD', 'FAIR']),
+  listingType: z.enum(['SELL', 'SWAP', 'FREE_SHARE']),
+  campusZone: z.enum(['MAIN_CAMPUS', 'DORM_A', 'DORM_B', 'LIBRARY', 'LAB_AREA']),
+  meetingPointIds: z.array(z.string().min(1)).min(1),
+  imageUrl: z.string().trim().optional(),
+});
+
+export const updateListingSchema = z.object({
+  title: z.string().trim().min(4).max(160).optional(),
+  price: z.number().int().min(0).max(50_000_000).optional(),
+  pointValue: z.number().int().min(0).max(10_000).optional(),
+  status: z.enum(['ACTIVE', 'RESERVED', 'SOLD', 'HIDDEN']).optional(),
+});
+
+export type CreateListingInput = z.infer<typeof createListingSchema>;
+export type UpdateListingInput = z.infer<typeof updateListingSchema>;
 
 const VALID_CATEGORIES = new Set<ListingCategory>(['TEXTBOOK', 'STUDY_DEVICE', 'LAB_KIT']);
 const VALID_TYPES = new Set<ListingType>(['SELL', 'SWAP', 'FREE_SHARE']);

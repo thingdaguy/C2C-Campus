@@ -122,10 +122,111 @@ async function runPhase2() {
   console.log('✓ Cleaned up Phase 2 test records');
 }
 
+async function runPhase3() {
+  console.log('=== Backend Test Gate 3: Listings CRUD, Events & SEO ===');
+  const student = await prisma.studentUser.findFirstOrThrow({ where: { role: 'STUDENT' } });
+  const otherStudent = await prisma.studentUser.findFirstOrThrow({
+    where: { role: 'STUDENT', NOT: { id: student.id } },
+  });
+
+  // Login as student 1
+  const login1 = await fetch(`${BASE_URL}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ eduEmail: student.eduEmail, password: 'Campus@2026' }),
+  });
+  assert(login1.status === 200, 'Student 1 login failed');
+  const cookie1 = login1.headers.get('set-cookie')!;
+
+  // Login as student 2
+  const login2 = await fetch(`${BASE_URL}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ eduEmail: otherStudent.eduEmail, password: 'Campus@2026' }),
+  });
+  assert(login2.status === 200, 'Student 2 login failed');
+  const cookie2 = login2.headers.get('set-cookie')!;
+
+  // 1. Create listing
+  const createRes = await fetch(`${BASE_URL}/api/listings`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: cookie1 },
+    body: JSON.stringify({
+      courseCode: 'ECOM430984',
+      category: 'TEXTBOOK',
+      title: 'Test Textbook Phase 3',
+      description: 'Test listing description for Phase 3 verification.',
+      price: 50000,
+      pointValue: 50,
+      condition: 'GOOD',
+      listingType: 'SELL',
+      campusZone: 'LIBRARY',
+      meetingPointIds: ['mp-01'],
+    }),
+  });
+  assert(createRes.status === 201, `Expected 201 create listing, got ${createRes.status}`);
+  const created = (await createRes.json()).data.listing;
+  console.log('✓ Created listing (201)');
+
+  // 2. Other student cannot PATCH -> 403
+  const forbidRes = await fetch(`${BASE_URL}/api/listings/${created.id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Cookie: cookie2 },
+    body: JSON.stringify({ status: 'HIDDEN' }),
+  });
+  assert(forbidRes.status === 403, `Expected 403 for non-owner PATCH, got ${forbidRes.status}`);
+  console.log('✓ Non-owner PATCH blocked (403)');
+
+  // 3. Owner can PATCH -> 200
+  const ownerPatch = await fetch(`${BASE_URL}/api/listings/${created.id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Cookie: cookie1 },
+    body: JSON.stringify({ status: 'HIDDEN' }),
+  });
+  assert(ownerPatch.status === 200, `Expected 200 owner PATCH, got ${ownerPatch.status}`);
+  console.log('✓ Owner PATCH succeeded (200)');
+
+  // 4. Event tracking POST /api/events
+  const evtRes = await fetch(`${BASE_URL}/api/events`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: cookie1 },
+    body: JSON.stringify({
+      eventType: 'add_to_cart',
+      courseCode: 'ECOM430984',
+      utmSource: 'test_gate_3',
+      utmCampaign: 'phase_3',
+      deviceType: 'desktop',
+    }),
+  });
+  assert(evtRes.status === 201, `Expected 201 event, got ${evtRes.status}`);
+  const evtId = (await evtRes.json()).data.eventId;
+  console.log('✓ BehaviorEvent recorded (201)');
+
+  // 5. robots.txt & sitemap.xml
+  const [robotsRes, sitemapRes] = await Promise.all([
+    fetch(`${BASE_URL}/robots.txt`),
+    fetch(`${BASE_URL}/sitemap.xml`),
+  ]);
+  assert(robotsRes.status === 200, `Expected 200 robots.txt, got ${robotsRes.status}`);
+  assert(sitemapRes.status === 200, `Expected 200 sitemap.xml, got ${sitemapRes.status}`);
+  console.log('✓ robots.txt & sitemap.xml return 200 OK');
+
+  // Cleanup
+  await prisma.behaviorEvent.delete({ where: { id: evtId } });
+  await prisma.listing.delete({ where: { id: created.id } });
+  await prisma.studentUser.update({
+    where: { id: student.id },
+    data: { freeListingQuota: { increment: 1 } },
+  });
+  console.log('✓ Cleaned up Phase 3 test records');
+}
+
 async function main() {
   const phaseArg = process.argv.find((a) => a.startsWith('--phase='))?.split('=')[1] || '2';
   if (phaseArg === '2') {
     await runPhase2();
+  } else if (phaseArg === '3') {
+    await runPhase3();
   }
 }
 

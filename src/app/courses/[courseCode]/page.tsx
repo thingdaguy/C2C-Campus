@@ -79,7 +79,7 @@ export default async function CourseCatalogPage({ params }: { params: Params }) 
               return (
                 <Link
                   key={c.id}
-                  href={`/mon/${c.courseCode}`}
+                  href={`/courses/${c.courseCode}`}
                   translate="no"
                   aria-current={active ? 'page' : undefined}
                   className={`inline-flex min-h-[34px] items-center rounded-full px-3.5 py-1.5 font-mono text-xs font-semibold transition-colors duration-150 ${

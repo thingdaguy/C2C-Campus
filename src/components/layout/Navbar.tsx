@@ -58,7 +58,7 @@ export default function Navbar({
               Sàn giao dịch
             </Link>
             <Link
-              href="/mon/ECOM430984"
+              href="/courses/ECOM430984"
               aria-current={activeRoute === 'course' ? 'page' : undefined}
               className={`border-b py-1 text-[13px] font-medium transition-colors duration-150 ${
                 activeRoute === 'course'
@@ -159,7 +159,7 @@ export default function Navbar({
             Sàn giao dịch
           </Link>
           <Link
-            href="/mon/ECOM430984"
+            href="/courses/ECOM430984"
             aria-current={activeRoute === 'course' ? 'page' : undefined}
             className={`text-xs font-medium ${
               activeRoute === 'course' ? 'text-brass underline underline-offset-4' : 'text-surface/80'

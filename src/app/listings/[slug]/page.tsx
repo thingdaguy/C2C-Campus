@@ -65,7 +65,7 @@ export default async function ListingDetailPage({ params }: { params: Params }) 
           </Link>
           <span aria-hidden="true">/</span>
           <Link
-            href={`/mon/${listing.courseCode}`}
+            href={`/courses/${listing.courseCode}`}
             translate="no"
             className="font-mono text-xs font-semibold transition-colors hover:text-brand"
           >
@@ -172,7 +172,7 @@ export default async function ListingDetailPage({ params }: { params: Params }) 
             <div className="space-y-5 border border-foreground/20 bg-surface p-6">
               <div className="flex items-center justify-between gap-2 text-xs">
                 <Link
-                  href={`/mon/${listing.courseCode}`}
+                  href={`/courses/${listing.courseCode}`}
                   translate="no"
                   className="bg-brand-soft px-2.5 py-1 font-mono font-semibold text-brand transition-colors hover:bg-brand hover:text-surface"
                 >

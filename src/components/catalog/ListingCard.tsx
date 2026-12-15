@@ -41,7 +41,7 @@ export default function ListingCard({ listing, courseName }: ListingCardProps) {
   return (
     <article className="group flex flex-col">
       <Link
-        href={`/tin/${listing.slug}`}
+        href={`/listings/${listing.slug}`}
         className="relative aspect-[4/3] w-full overflow-hidden border border-brand-border bg-surface-subtle transition-colors duration-200 group-hover:border-foreground"
       >
         <ListingArtwork
@@ -63,10 +63,10 @@ export default function ListingCard({ listing, courseName }: ListingCardProps) {
       <div className="mt-3.5 space-y-1.5">
         <div className="flex items-baseline justify-between gap-2">
           <h3 className="line-clamp-1 min-w-0 font-display text-[17px] font-semibold leading-snug text-foreground transition-colors duration-150 group-hover:text-brand">
-            <Link href={`/tin/${listing.slug}`}>{listing.title}</Link>
+            <Link href={`/listings/${listing.slug}`}>{listing.title}</Link>
           </h3>
           <Link
-            href={`/mon/${listing.courseCode}`}
+            href={`/courses/${listing.courseCode}`}
             translate="no"
             className="shrink-0 font-mono text-[11px] font-medium text-brand hover:underline"
           >

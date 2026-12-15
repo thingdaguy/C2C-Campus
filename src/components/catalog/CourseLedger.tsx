@@ -30,7 +30,7 @@ export function CourseLedger({ courses }: CourseLedgerProps) {
           {courses.map((course) => (
             <Link
               key={course.id}
-              href={`/mon/${course.courseCode}`}
+              href={`/courses/${course.courseCode}`}
               className="group flex items-baseline justify-between gap-4 border-b border-brand-border/75 py-4 transition-colors duration-150 hover:border-nocturne"
             >
               <div className="min-w-0 space-y-1">

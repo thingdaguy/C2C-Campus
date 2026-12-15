@@ -42,7 +42,7 @@ export default function Footer() {
               {QUICK_COURSES.map((course) => (
                 <li key={course.code}>
                   <Link
-                    href={`/mon/${course.code}`}
+                    href={`/courses/${course.code}`}
                     className="group inline-flex items-baseline gap-3 text-surface/80 transition-colors duration-150 hover:text-brass"
                   >
                     <span className="font-mono text-xs text-brass/80 group-hover:text-brass">
@@ -76,7 +76,7 @@ export default function Footer() {
             <Link href="/" className="transition-colors hover:text-surface">
               Sàn giao dịch
             </Link>
-            <Link href="/mon/ECOM430984" className="transition-colors hover:text-surface">
+            <Link href="/courses/ECOM430984" className="transition-colors hover:text-surface">
               Danh mục môn học
             </Link>
             <Link href="/admin/bi" className="transition-colors hover:text-surface">
