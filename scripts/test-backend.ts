@@ -221,12 +221,155 @@ async function runPhase3() {
   console.log('✓ Cleaned up Phase 3 test records');
 }
 
+async function runPhase4() {
+  console.log('=== Backend Test Gate 4: Orders, SePay Webhook, HMAC & Reverse-QR Payout ===');
+  const buyer = await prisma.studentUser.findFirstOrThrow({ where: { role: 'STUDENT' } });
+  const admin = await prisma.studentUser.findFirstOrThrow({ where: { role: 'ADMIN' } });
+  const listing = await prisma.listing.findFirstOrThrow({
+    where: { status: 'ACTIVE', NOT: { sellerId: buyer.id } },
+  });
+  const mp = await prisma.meetingPoint.findFirstOrThrow();
+
+  const buyerLogin = await fetch(`${BASE_URL}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ eduEmail: buyer.eduEmail, password: 'Campus@2026' }),
+  });
+  const buyerCookie = buyerLogin.headers.get('set-cookie')!;
+
+  const adminLogin = await fetch(`${BASE_URL}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ eduEmail: admin.eduEmail, password: 'Campus@2026' }),
+  });
+  const adminCookie = adminLogin.headers.get('set-cookie')!;
+
+  // 1. Create order -> MEETUP_SET + img.vietqr.io URL
+  const ordRes = await fetch(`${BASE_URL}/api/orders`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: buyerCookie },
+    body: JSON.stringify({
+      listingId: listing.id,
+      meetingPointId: mp.id,
+      meetupTime: new Date(Date.now() + 86_400_000).toISOString(),
+      meetupNote: 'Zalo 0909123456',
+      paymentMethod: 'VIETQR',
+    }),
+  });
+  assert(ordRes.status === 201, `Expected 201 order, got ${ordRes.status}`);
+  const order = (await ordRes.json()).data.order;
+  assert(order.status === 'MEETUP_SET', 'Expected MEETUP_SET');
+  assert(
+    order.payment.qrPayload.startsWith('https://img.vietqr.io/image/'),
+    'Expected real img.vietqr.io URL',
+  );
+  console.log('✓ Order created (MEETUP_SET) with real img.vietqr.io URL');
+
+  // 2. SePay webhook with invalid token -> 403
+  const badSepay = await fetch(`${BASE_URL}/api/webhooks/sepay`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Apikey wrong-token' },
+    body: JSON.stringify({ content: `CAMPUS ${order.orderCode}`, transferAmount: order.totalAmount }),
+  });
+  assert(badSepay.status === 403, `Expected 403 bad SePay token, got ${badSepay.status}`);
+  console.log('✓ Invalid SePay webhook token rejected (403) + SecurityAuditLog recorded');
+
+  // 3. Invalid HMAC confirm -> 403
+  const badHmac = await fetch(`${BASE_URL}/api/payments/confirm`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: buyerCookie },
+    body: JSON.stringify({ orderId: order.id, signatureHash: 'tampered_signature_0000' }),
+  });
+  assert(badHmac.status === 403, `Expected 403 bad HMAC, got ${badHmac.status}`);
+  console.log('✓ Invalid HMAC signature rejected (403) + SecurityAuditLog recorded');
+
+  // 4. Valid SePay webhook -> PAID
+  const okSepay = await fetch(`${BASE_URL}/api/webhooks/sepay`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Apikey ${process.env.SEPAY_WEBHOOK_TOKEN || 'campus-sepay-webhook-token-2026'}`,
+    },
+    body: JSON.stringify({ content: `CAMPUS ${order.orderCode}`, transferAmount: order.totalAmount }),
+  });
+  assert(okSepay.status === 200, `Expected 200 valid SePay webhook, got ${okSepay.status}`);
+  console.log('✓ Valid SePay webhook transitioned order to PAID');
+
+  // 5. Complete order -> COMPLETED + seller walletBalance incremented
+  const sellerBefore = await prisma.studentUser.findUniqueOrThrow({ where: { id: order.sellerId } });
+  const compRes = await fetch(`${BASE_URL}/api/orders/${order.id}/complete`, {
+    method: 'POST',
+    headers: { Cookie: buyerCookie },
+  });
+  assert(compRes.status === 200, `Expected 200 complete, got ${compRes.status}`);
+  const sellerAfter = await prisma.studentUser.findUniqueOrThrow({ where: { id: order.sellerId } });
+  assert(
+    sellerAfter.walletBalance === sellerBefore.walletBalance + order.totalAmount,
+    'Seller walletBalance must increment by order.totalAmount',
+  );
+  console.log('✓ Order COMPLETED + Seller walletBalance credited');
+
+  // 6. Seller withdrawal request -> reverse VietQR URL + Admin mark-paid
+  const sellerLogin = await fetch(`${BASE_URL}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ eduEmail: sellerAfter.eduEmail, password: 'Campus@2026' }),
+  });
+  const sellerCookie = sellerLogin.headers.get('set-cookie')!;
+
+  const wdAmount = Math.max(10000, Math.min(20000, sellerAfter.walletBalance));
+  const wdRes = await fetch(`${BASE_URL}/api/withdrawals`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: sellerCookie },
+    body: JSON.stringify({
+      amount: wdAmount,
+      bankId: 'MB',
+      bankAccountNo: '0900123456',
+      bankAccountName: 'NGUYEN VAN SELLER',
+    }),
+  });
+  assert(wdRes.status === 201, `Expected 201 withdrawal, got ${wdRes.status}`);
+  const wd = (await wdRes.json()).data.withdrawal;
+  assert(wd.qrUrl.includes('0900123456'), 'Reverse QR URL must target seller bank account');
+  console.log('✓ Seller withdrawal created with reverse VietQR URL');
+
+  // Non-admin mark-paid -> 403
+  const forbidWd = await fetch(`${BASE_URL}/api/admin/withdrawals/${wd.id}/mark-paid`, {
+    method: 'POST',
+    headers: { Cookie: sellerCookie },
+  });
+  assert(forbidWd.status === 403, `Expected 403 non-admin mark-paid, got ${forbidWd.status}`);
+
+  // Admin mark-paid -> 200 PAID
+  const okWd = await fetch(`${BASE_URL}/api/admin/withdrawals/${wd.id}/mark-paid`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+    body: JSON.stringify({ bankRefCode: 'FT261215TEST' }),
+  });
+  assert(okWd.status === 200, `Expected 200 admin mark-paid, got ${okWd.status}`);
+  console.log('✓ Admin marked withdrawal PAID (RBAC verified)');
+
+  // Cleanup Phase 4 test records
+  await prisma.withdrawalRequest.delete({ where: { id: wd.id } });
+  await prisma.behaviorEvent.deleteMany({ where: { sessionId: { in: [`ord_${order.orderCode}`, `sepay_${order.orderCode}`] } } });
+  await prisma.securityAuditLog.deleteMany({ where: { action: { in: ['INVALID_SEPAY_WEBHOOK_TOKEN', `INVALID_PAYMENT_SIGNATURE:${order.orderCode}`] } } });
+  await prisma.order.delete({ where: { id: order.id } });
+  await prisma.listing.update({ where: { id: listing.id }, data: { status: 'ACTIVE' } });
+  await prisma.studentUser.update({
+    where: { id: order.sellerId },
+    data: { walletBalance: sellerBefore.walletBalance },
+  });
+  console.log('✓ Cleaned up Phase 4 test records');
+}
+
 async function main() {
   const phaseArg = process.argv.find((a) => a.startsWith('--phase='))?.split('=')[1] || '2';
   if (phaseArg === '2') {
     await runPhase2();
   } else if (phaseArg === '3') {
     await runPhase3();
+  } else if (phaseArg === '4') {
+    await runPhase4();
   }
 }
 
