@@ -8,8 +8,8 @@ export const Input = React.forwardRef<
   <input
     ref={ref}
     className={cn(
-      'flex h-10 w-full border border-foreground/20 bg-canvas px-3 py-2 text-sm text-foreground placeholder:text-brand-muted/75 transition-colors focus-visible:border-brand focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50',
-      className
+      'rounded-xl flex h-11 w-full rounded-xl border border-brand-border bg-surface px-3 py-2 text-sm text-foreground placeholder:text-brand-muted/75 transition-colors focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/20 disabled:cursor-not-allowed disabled:opacity-50',
+      className,
     )}
     {...props}
   />
@@ -23,8 +23,8 @@ export const Select = React.forwardRef<
   <select
     ref={ref}
     className={cn(
-      'flex h-10 w-full border border-foreground/20 bg-canvas px-3 py-2 text-sm text-foreground transition-colors focus-visible:border-brand focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50',
-      className
+      'rounded-xl flex h-11 w-full rounded-xl border border-brand-border bg-surface px-3 py-2 text-sm text-foreground transition-colors focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/20 disabled:cursor-not-allowed disabled:opacity-50',
+      className,
     )}
     {...props}
   >
@@ -40,8 +40,8 @@ export const Textarea = React.forwardRef<
   <textarea
     ref={ref}
     className={cn(
-      'flex min-h-[88px] w-full border border-foreground/20 bg-canvas px-3 py-2 text-sm text-foreground placeholder:text-brand-muted/75 transition-colors focus-visible:border-brand focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50',
-      className
+      'rounded-xl flex min-h-[88px] w-full rounded-xl border border-brand-border bg-surface px-3 py-2 text-sm text-foreground placeholder:text-brand-muted/75 transition-colors focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/20 disabled:cursor-not-allowed disabled:opacity-50',
+      className,
     )}
     {...props}
   />

@@ -1,25 +1,25 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
 :root {
-  --background: #f2ede0;
-  --surface: #faf7ef;
-  --surface-subtle: #e7e1d1;
-  --surface-muted: #dad3c0;
-  --mineral: #d7dfd8;
+  --background: #f6f9fb;
+  --surface: #ffffff;
+  --surface-subtle: #eef3f6;
+  --surface-muted: #dce4ea;
+  --mineral: #eaf2f5;
 
   --nocturne: #152530;
   --nocturne-soft: #1e3240;
-  --brass: #e6c973;
-  --brass-hover: #d8b95c;
+  --brass: #d9eef7;
+  --brass-hover: #bedfeb;
 
   --foreground: #182329;
   --ink-secondary: #48545c;
-  --brand-muted: #616d75;
+  --brand-muted: #526570;
 
   --brand: #166088;
   --brand-hover: #0e4666;
   --brand-secondary: #3b6d8c;
-  --brand-border: #c9c2b0;
+  --brand-border: #dce4ea;
   --brand-soft: #e1ebf0;
 
   --success: #166649;
@@ -82,8 +82,12 @@
   body {
     background: var(--background);
     color: var(--foreground);
-    font-family: var(--font-sans-ui), system-ui, -apple-system, sans-serif;
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    font-family:
+      var(--font-sans-ui),
+      system-ui,
+      -apple-system,
+      sans-serif;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
     -webkit-tap-highlight-color: rgba(22, 96, 136, 0.14);
   }
 
@@ -128,4 +132,69 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+::selection {
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+input,
+textarea {
+  caret-color: var(--brand);
+}
+button,
+a,
+input,
+select,
+textarea {
+  touch-action: manipulation;
+}
+main {
+  min-width: 0;
+}
+.admin-workspace {
+  font-size: 14px;
+}
+.admin-workspace h1,
+.admin-workspace h2,
+.admin-workspace h3 {
+  font-family: var(--font-sans-ui), sans-serif;
+}
+.page-heading {
+  font-size: clamp(1.75rem, 3vw, 2.5rem);
+  font-weight: 650;
+  letter-spacing: -0.035em;
+  line-height: 1.2;
+}
+.panel {
+  border: 1px solid var(--brand-border);
+  border-radius: 16px;
+  background: var(--surface);
+}
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 13px;
+}
+.data-table th {
+  color: var(--brand-muted);
+  font-size: 12px;
+  font-weight: 500;
+  background: var(--background);
+}
+.data-table th,
+.data-table td {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--brand-border);
+}
+.data-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.data-table tbody tr:hover {
+  background: var(--background);
+}
+.admin-workspace select,
+.admin-workspace input {
+  min-height: 44px;
 }

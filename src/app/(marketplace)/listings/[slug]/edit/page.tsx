@@ -37,12 +37,15 @@ export default async function EditListingPage({
   return (
     <div className="flex min-h-screen flex-col bg-canvas text-foreground">
       <Navbar activeRoute="new" />
-      <main id="main-content" className="mx-auto w-full max-w-3xl flex-1 space-y-6 px-5 py-10 sm:px-8">
+      <main
+        id="main-content"
+        className="mx-auto w-full max-w-3xl flex-1 space-y-6 px-5 py-10 sm:px-8"
+      >
         <div className="border-b border-brand-border/80 pb-5">
-          <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-brand">
+          <p className="font-sans text-[11px] font-semibold tracking-normal text-brand">
             Quản lý tin đăng · {listing.courseCode}
           </p>
-          <h1 className="mt-1 font-display text-3xl font-normal tracking-tight text-foreground sm:text-4xl">
+          <h1 className="mt-1 font-sans text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
             Chỉnh sửa tin đăng
           </h1>
         </div>
