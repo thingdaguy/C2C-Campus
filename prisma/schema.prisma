@@ -295,6 +295,11 @@ model BehaviorEvent {
 }
 
 model SecurityAuditLog {
+  targetType String?
+  targetId String?
+  reason String?
+  beforeStatus String?
+  afterStatus String?
   id        String    @id @default(cuid())
   userId    String
   action    String
@@ -306,9 +311,12 @@ model SecurityAuditLog {
 
   @@index([userId])
   @@index([riskLevel])
+  @@index([targetType, targetId])
 }
 
 model WithdrawalRequest {
+  rejectionReason String?
+  processedAt DateTime?
   id              String           @id @default(cuid())
   withdrawalCode  String           @unique
   sellerId        String

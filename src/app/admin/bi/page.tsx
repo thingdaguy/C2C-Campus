@@ -1,108 +1,88 @@
-import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
-import Navbar from '@/components/layout/Navbar';
-import { AdminBIPanels } from '@/components/bi/AdminBIPanels';
+import Link from 'next/link';
 import { getSessionUser } from '@/lib/auth/session';
-import { prisma } from '@/lib/prisma';
-import { listingService } from '@/modules/listings/listing.service';
-import { telemetryService } from '@/modules/telemetry/telemetry.service';
-
+import { getAnalytics } from '@/modules/admin/analytics.service';
+import { AnalyticsPanels } from '@/components/admin/AnalyticsPanels';
+import { PageHeading } from '@/components/admin/shared';
 export const dynamic = 'force-dynamic';
-
-export const metadata: Metadata = {
-  title: 'Admin BI Dashboard & Giám sát An toàn',
-  description:
-    'Bảng điều khiển phân tích nhu cầu môn học, mạng lưới trao đổi liên khoa, giải ngân VietQR và giám sát an toàn hệ thống Campus C2C.',
-};
-
-export default async function AdminBIDashboardPage() {
-  const session = await getSessionUser();
-  if (!session || session.role !== 'ADMIN') {
-    redirect('/login');
-  }
-
-  const [summary, meetingPoints, withdrawals, orders] = await Promise.all([
-    telemetryService.getDashboardSummary(),
-    listingService.getMeetingPoints(),
-    prisma.withdrawalRequest.findMany({
-      orderBy: { createdAt: 'desc' },
-      include: { seller: { select: { fullName: true, studentCode: true } } },
-    }),
-    prisma.order.findMany({
-      orderBy: { createdAt: 'desc' },
-      take: 15,
-      select: {
-        id: true,
-        orderCode: true,
-        totalAmount: true,
-        totalPoints: true,
-        status: true,
-        createdAt: true,
-        buyer: { select: { fullName: true, studentCode: true } },
-      },
-    }),
-  ]);
-
-  const escrowHeldAmount = orders
-    .filter((o) => o.status === 'PAID')
-    .reduce((sum, o) => sum + o.totalAmount, 0);
-
-  const releasedAmount = orders
-    .filter((o) => o.status === 'COMPLETED')
-    .reduce((sum, o) => sum + o.totalAmount, 0);
-
-  const pendingWithdrawalsAmount = withdrawals
-    .filter((w) => w.status === 'PENDING')
-    .reduce((sum, w) => sum + w.amount, 0);
-
-  const conversionRate = Number(
-    ((summary.kpis.totalOrders / Math.max(summary.kpis.totalEvents, 1)) * 100).toFixed(1)
-  );
-
-  const serializedWithdrawals = withdrawals.map((w) => ({
-    id: w.id,
-    withdrawalCode: w.withdrawalCode,
-    amount: w.amount,
-    bankId: w.bankId,
-    bankAccountNo: w.bankAccountNo,
-    bankAccountName: w.bankAccountName,
-    status: w.status,
-    createdAt: w.createdAt.toISOString(),
-    seller: w.seller,
-  }));
-
-  const serializedOrders = orders.map((o) => ({
-    id: o.id,
-    orderCode: o.orderCode,
-    totalAmount: o.totalAmount,
-    totalPoints: o.totalPoints,
-    status: o.status,
-    createdAt: o.createdAt.toISOString(),
-    buyerName: o.buyer.fullName,
-  }));
-
+export default async function BI({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string>>;
+}) {
+  const user = await getSessionUser();
+  if (user?.role !== 'ADMIN') redirect('/admin/moderation');
+  const sp = await searchParams;
+  const filters = {
+    faculty: sp.faculty,
+    courseCode: sp.courseCode,
+    meetingPointId: sp.meetingPointId,
+    utmSource: sp.utmSource,
+  };
+  const data = await getAnalytics(filters);
+  const groups = [
+    {
+      name: 'faculty',
+      label: 'Khoa',
+      items: data.options.faculties.map((f) => [f, f]),
+    },
+    {
+      name: 'courseCode',
+      label: 'Học phần',
+      items: data.options.courses.map((c) => [c.code, c.name]),
+    },
+    {
+      name: 'meetingPointId',
+      label: 'Điểm hẹn',
+      items: data.options.points.map((p) => [p.id, p.name]),
+    },
+    {
+      name: 'utmSource',
+      label: 'Nguồn UTM',
+      items: data.options.sources.map((s) => [s, s]),
+    },
+  ];
   return (
-    <div className="flex flex-1 flex-col bg-canvas">
-      <Navbar activeRoute="bi" />
-      <main
-        id="main-content"
-        tabIndex={-1}
-        className="mx-auto w-full max-w-7xl flex-1 space-y-6 px-5 py-8 sm:px-8 lg:px-10"
-      >
-        <AdminBIPanels
-          adminName={session.fullName}
-          summary={summary}
-          meetingPoints={meetingPoints}
-          initialFinMetrics={{
-            escrowHeldAmount,
-            releasedAmount,
-            pendingWithdrawalsAmount,
-            conversionRate,
-          }}
-          initialWithdrawals={serializedWithdrawals}
-          recentOrders={serializedOrders}
-        />
-      </main>
-    </div>
+    <>
+      <PageHeading
+        title="Phân tích hoạt động"
+        description="Hiểu nhu cầu học tập và cách sinh viên trao đổi trên sàn."
+      />
+      <form className="panel mb-4 grid gap-4 p-5 sm:grid-cols-2 xl:grid-cols-[1fr_1fr_1fr_1fr_auto]">
+        {groups.map((g) => (
+          <label
+            key={g.name}
+            className="min-w-0 text-xs font-medium text-ink-secondary"
+          >
+            {g.label}
+            <select
+              name={g.name}
+              defaultValue={sp[g.name] ?? ''}
+              className="mt-2 w-full rounded-lg border border-brand-border bg-surface px-3 text-sm"
+            >
+              <option value="">Tất cả</option>
+              {g.items.map(([value, label]) => (
+                <option value={value} key={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+        ))}
+        <button className="self-end rounded-xl bg-brand px-5 py-3 text-sm font-semibold text-surface">
+          Áp dụng
+        </button>
+      </form>
+      <div className="mb-7 flex flex-wrap items-center justify-between gap-2 text-xs text-brand-muted">
+        <p>
+          UTM lọc sự kiện; điểm hẹn lọc giao dịch. Mỗi biểu đồ dùng đúng phạm vi
+          dữ liệu tương ứng.
+        </p>
+        <Link href="/admin/bi" className="font-semibold text-brand">
+          Xóa bộ lọc
+        </Link>
+      </div>
+      <AnalyticsPanels data={data} />
+    </>
   );
 }

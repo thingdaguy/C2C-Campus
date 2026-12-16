@@ -1,23 +1,15 @@
 import { requireRole } from '@/lib/auth/session';
-import { handleApiError, ok } from '@/lib/http/api-response';
-import { prisma } from '@/lib/prisma';
-
+import { ok, handleApiError } from '@/lib/http/api-response';
+import { adminQuerySchema } from '@/modules/admin/admin.schema';
+import { adminService } from '@/modules/admin/admin.service';
 export async function GET(req: Request) {
   try {
-    const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || '127.0.0.1';
-    await requireRole(['ADMIN'], ip);
-
-    const withdrawals = await prisma.withdrawalRequest.findMany({
-      orderBy: { createdAt: 'desc' },
-      include: {
-        seller: {
-          select: { id: true, fullName: true, studentCode: true, eduEmail: true },
-        },
-      },
-    });
-
-    return ok({ withdrawals });
-  } catch (err) {
-    return handleApiError(err);
+    await requireRole(['ADMIN']);
+    const query = adminQuerySchema.parse(
+      Object.fromEntries(new URL(req.url).searchParams),
+    );
+    return ok(await adminService.withdrawals(query));
+  } catch (e) {
+    return handleApiError(e);
   }
 }
