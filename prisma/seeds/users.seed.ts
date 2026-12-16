@@ -1,4 +1,5 @@
 import type { Prisma } from '@prisma/client';
+import bcrypt from 'bcryptjs';
 import usersData from '../../src/data/users.json';
 import type { UserRole, UserStatus } from '../../src/types/enums';
 
@@ -30,7 +31,15 @@ export async function seedUsers(tx: Prisma.TransactionClient) {
     referrals: RawReferral[];
   };
 
+  const defaultPasswordHash = await bcrypt.hash('Campus@2026', 10);
+
   for (const user of users) {
+    const bankAccountName = user.fullName
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/đ/gi, 'd')
+      .toUpperCase();
+
     await tx.studentUser.upsert({
       where: { id: user.id },
       update: {
@@ -42,6 +51,13 @@ export async function seedUsers(tx: Prisma.TransactionClient) {
         trustScore: user.trustScore,
         role: user.role,
         status: user.status,
+        passwordHash: defaultPasswordHash,
+        isVerified: true,
+        freeListingQuota: 5,
+        walletBalance: user.role === 'STUDENT' ? 150000 : 0,
+        bankId: 'MB',
+        bankAccountNo: `0900${user.studentCode.slice(-6)}`,
+        bankAccountName,
       },
       create: {
         id: user.id,
@@ -53,6 +69,13 @@ export async function seedUsers(tx: Prisma.TransactionClient) {
         trustScore: user.trustScore,
         role: user.role,
         status: user.status,
+        passwordHash: defaultPasswordHash,
+        isVerified: true,
+        freeListingQuota: 5,
+        walletBalance: user.role === 'STUDENT' ? 150000 : 0,
+        bankId: 'MB',
+        bankAccountNo: `0900${user.studentCode.slice(-6)}`,
+        bankAccountName,
       },
     });
   }

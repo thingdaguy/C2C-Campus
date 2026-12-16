@@ -17,7 +17,7 @@ export function CampusTrustBand({ meetingPoints }: CampusTrustBandProps) {
           <div className="space-y-4 lg:col-span-5">
             <h2
               id="campus-trust-heading"
-              className="font-display text-4xl font-normal leading-[1.04] tracking-[-0.03em] text-foreground [text-wrap:balance]"
+              className="font-sans text-3xl font-semibold leading-[1.04] tracking-[-0.03em] text-foreground [text-wrap:balance]"
             >
               Gặp nhận tại trường.
               <br />
@@ -25,22 +25,25 @@ export function CampusTrustBand({ meetingPoints }: CampusTrustBandProps) {
             </h2>
             <p className="text-[15px] leading-relaxed text-ink-secondary">
               Mỗi đơn hàng đều gắn với điểm hẹn cụ thể và chữ ký xác thực{' '}
-              <span className="font-mono text-xs font-semibold text-foreground" translate="no">
+              <span
+                className="font-mono text-xs font-semibold text-foreground"
+                translate="no"
+              >
                 HMAC-SHA256
               </span>{' '}
               nhằm bảo vệ cả người bán lẫn người mua trong khuôn viên HCMUTE.
             </p>
             <div className="pt-2">
               <Link
-                href="/admin/bi"
+                href="/map"
                 className="inline-flex items-center border-b border-foreground py-1 text-[13px] font-semibold text-foreground transition-colors hover:border-brand hover:text-brand"
               >
-                Xem báo cáo vận hành &amp; an toàn
+                Mở bản đồ điểm hẹn tương tác →
               </Link>
             </div>
           </div>
 
-          <div className="border border-foreground/20 bg-surface p-6 lg:col-span-7">
+          <div className="rounded-xl border border-brand-border bg-surface p-6 lg:col-span-7">
             <div className="flex items-baseline justify-between border-b border-brand-border pb-3">
               <h3 className="font-display text-lg font-semibold text-foreground">
                 5 điểm giao nhận chính thức

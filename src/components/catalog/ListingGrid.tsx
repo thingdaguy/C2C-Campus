@@ -15,7 +15,8 @@ export default function ListingGrid({ listings, courseMap }: ListingGridProps) {
           Không tìm thấy tin đăng phù hợp
         </h3>
         <p className="mt-2 max-w-md text-sm leading-relaxed text-ink-secondary">
-          Thử thay đổi từ khóa tìm kiếm hoặc xóa bớt bộ lọc để xem toàn bộ giáo trình và thiết bị đang mở trong trường.
+          Thử thay đổi từ khóa tìm kiếm hoặc xóa bớt bộ lọc để xem toàn bộ giáo
+          trình và thiết bị đang mở trong trường.
         </p>
         <Link
           href="/"
@@ -28,7 +29,7 @@ export default function ListingGrid({ listings, courseMap }: ListingGridProps) {
   }
 
   return (
-    <div className="grid grid-cols-1 gap-x-7 gap-y-11 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 lg:grid-cols-4">
       {listings.map((listing) => (
         <ListingCard
           key={listing.id}

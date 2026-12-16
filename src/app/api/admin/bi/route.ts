@@ -1,0 +1,19 @@
+import { requireRole } from '@/lib/auth/session';
+import { ok, handleApiError } from '@/lib/http/api-response';
+import { getAnalytics } from '@/modules/admin/analytics.service';
+export async function GET(req: Request) {
+  try {
+    await requireRole(['ADMIN']);
+    const p = new URL(req.url).searchParams;
+    return ok(
+      await getAnalytics({
+        faculty: p.get('faculty') || undefined,
+        courseCode: p.get('courseCode') || undefined,
+        meetingPointId: p.get('meetingPointId') || undefined,
+        utmSource: p.get('utmSource') || undefined,
+      }),
+    );
+  } catch (e) {
+    return handleApiError(e);
+  }
+}

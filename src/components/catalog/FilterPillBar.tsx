@@ -22,7 +22,7 @@ const LISTING_TYPE_OPTIONS: { value: ListingType; label: string }[] = [
 
 function buildFilterHref(
   activeFilter: ListingFilter,
-  overrides: Partial<Record<keyof ListingFilter, string | undefined>>
+  overrides: Partial<Record<keyof ListingFilter, string | undefined>>,
 ): string {
   const merged: Record<string, string | undefined> = {
     q: activeFilter.q,
@@ -43,14 +43,17 @@ function buildFilterHref(
   return qs ? `/?${qs}` : '/';
 }
 
-export default function FilterPillBar({ faculties, activeFilter }: FilterPillBarProps) {
+export default function FilterPillBar({
+  faculties,
+  activeFilter,
+}: FilterPillBarProps) {
   const hasAnyFilter = Boolean(
     activeFilter.q ||
-      activeFilter.courseCode ||
-      activeFilter.faculty ||
-      activeFilter.category ||
-      activeFilter.listingType ||
-      activeFilter.campusZone
+    activeFilter.courseCode ||
+    activeFilter.faculty ||
+    activeFilter.category ||
+    activeFilter.listingType ||
+    activeFilter.campusZone,
   );
 
   return (
@@ -128,7 +131,9 @@ export default function FilterPillBar({ faculties, activeFilter }: FilterPillBar
           return (
             <Link
               key={faculty}
-              href={buildFilterHref(activeFilter, { faculty: isActive ? undefined : faculty })}
+              href={buildFilterHref(activeFilter, {
+                faculty: isActive ? undefined : faculty,
+              })}
               className={`transition-colors duration-150 ${
                 isActive
                   ? 'font-semibold text-foreground underline decoration-nocturne underline-offset-4'

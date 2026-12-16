@@ -1,183 +1,180 @@
+'use client';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import type { CampusZone } from '@/types/enums';
-
+import {
+  Menu,
+  X,
+  ShoppingBag,
+  Plus,
+  Search,
+  MapPin,
+  UserRound,
+  ArrowUpRight,
+} from 'lucide-react';
+import { useCart } from '@/components/cart/CartProvider';
 export interface NavbarProps {
   initialQuery?: string;
   initialZone?: string;
-  activeRoute?: 'home' | 'course' | 'bi' | 'detail' | 'checkout';
+  activeRoute?: string;
 }
-
-const CAMPUS_ZONE_OPTIONS: { value: CampusZone; label: string }[] = [
-  { value: 'MAIN_CAMPUS', label: 'Cơ sở chính' },
-  { value: 'DORM_A', label: 'KTX Khu A' },
-  { value: 'DORM_B', label: 'KTX Khu B' },
-  { value: 'LIBRARY', label: 'Thư viện' },
-  { value: 'LAB_AREA', label: 'Khu Lab' },
-];
-
 export default function Navbar({
-  initialQuery,
+  initialQuery = '',
   initialZone,
-  activeRoute = 'home',
+  activeRoute,
 }: NavbarProps) {
+  const { items, setIsOpen } = useCart();
+  const [open, setOpen] = useState(false);
+  const [user, setUser] = useState<{ fullName: string; role: string } | null>(
+    null,
+  );
+  useEffect(() => {
+    let live = true;
+    fetch('/api/auth/me')
+      .then((r) => r.json())
+      .then((j) => {
+        if (live) setUser(j.data?.user ?? null);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, []);
+  const links = [
+    ['/', 'Khám phá', 'home'],
+    ['/map', 'Điểm hẹn', 'map'],
+    ['/account', 'Tài khoản', 'account'],
+  ];
+  if (user?.role === 'ADMIN') links.push(['/admin', 'Quản trị', 'admin']);
+  if (user?.role === 'MODERATOR')
+    links.push(['/admin/moderation', 'Kiểm duyệt', 'moderation']);
   return (
-    <header className="sticky top-0 z-40 border-b border-surface/15 bg-nocturne text-surface">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-3.5 sm:px-8 lg:px-10">
-        <div className="flex items-center gap-3.5">
+    <header className="sticky top-0 z-40 border-b border-brand-border bg-surface">
+      <div className="mx-auto flex max-w-[1440px] items-center gap-5 px-5 py-4 sm:px-8 lg:px-12">
+        <Link
+          href="/"
+          translate="no"
+          className="font-display text-3xl font-semibold tracking-tight text-brand"
+        >
+          campus<span className="text-foreground">.</span>
+        </Link>
+        <nav
+          aria-label="Điều hướng chính"
+          className="ml-6 hidden items-center gap-6 lg:flex"
+        >
+          {links.map(([href, label, key]) => (
+            <Link
+              key={href}
+              href={href}
+              aria-current={activeRoute === key ? 'page' : undefined}
+              className={`text-sm ${activeRoute === key ? 'font-semibold text-brand' : 'text-ink-secondary hover:text-brand'}`}
+            >
+              {label}
+            </Link>
+          ))}
+        </nav>
+        <div className="ml-auto flex items-center gap-2 sm:gap-4">
+          <button
+            onClick={() => setIsOpen(true)}
+            aria-label={`Giỏ hàng, ${items.length} sản phẩm`}
+            className="relative rounded-full p-3 hover:bg-canvas"
+          >
+            <ShoppingBag size={20} />
+            {items.length > 0 && (
+              <span className="absolute right-0 top-0 rounded-full bg-brand px-1.5 text-xs text-surface">
+                {items.length}
+              </span>
+            )}
+          </button>
           <Link
-            href="/"
-            className="inline-flex items-center gap-2.5 transition-opacity duration-150 hover:opacity-85"
+            href={user ? '/account' : '/login'}
+            className="hidden items-center gap-2 text-sm sm:flex"
           >
-            <span
-              aria-hidden="true"
-              className="flex h-7 w-7 items-center justify-center border border-surface/40 font-display text-sm font-semibold italic text-brass"
-            >
-              C
-            </span>
-            <span translate="no" className="font-display text-xl font-semibold tracking-tight text-surface">
-              campus.
-            </span>
+            <UserRound size={19} />
+            {user ? user.fullName.split(' ').at(-1) : 'Đăng nhập'}
           </Link>
-          <span className="hidden h-4 w-px bg-surface/20 sm:block" aria-hidden="true" />
-          <span className="hidden text-xs text-surface/65 sm:inline">
-            Sàn giáo trình &amp; thiết bị HCMUTE
-          </span>
-        </div>
-
-        <div className="flex items-center gap-6">
-          <nav className="hidden items-center gap-6 md:flex" aria-label="Điều hướng chính">
-            <Link
-              href="/"
-              aria-current={activeRoute === 'home' ? 'page' : undefined}
-              className={`border-b py-1 text-[13px] font-medium transition-colors duration-150 ${
-                activeRoute === 'home'
-                  ? 'border-brass text-brass'
-                  : 'border-transparent text-surface/80 hover:text-surface'
-              }`}
-            >
-              Sàn giao dịch
-            </Link>
-            <Link
-              href="/mon/ECOM430984"
-              aria-current={activeRoute === 'course' ? 'page' : undefined}
-              className={`border-b py-1 text-[13px] font-medium transition-colors duration-150 ${
-                activeRoute === 'course'
-                  ? 'border-brass text-brass'
-                  : 'border-transparent text-surface/80 hover:text-surface'
-              }`}
-            >
-              Môn học
-            </Link>
-            <Link
-              href="/admin/bi"
-              aria-current={activeRoute === 'bi' ? 'page' : undefined}
-              className={`border-b py-1 text-[13px] font-medium transition-colors duration-150 ${
-                activeRoute === 'bi'
-                  ? 'border-brass text-brass'
-                  : 'border-transparent text-surface/80 hover:text-surface'
-              }`}
-            >
-              Admin BI
-            </Link>
-          </nav>
-
-          <div
-            className="flex items-center gap-2 border border-surface/25 px-3 py-1.5 text-xs text-surface/90"
-            title="Tài khoản sinh viên đã xác thực .edu.vn"
+          <Link
+            href="/listings/new"
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand px-4 text-sm font-semibold text-surface hover:bg-brand-hover"
           >
-            <span className="h-1.5 w-1.5 rounded-full bg-brass" aria-hidden="true" />
-            <span className="font-mono text-[11px] font-medium tabular-nums" translate="no">
-              24110339
-            </span>
-            <span className="text-surface/25" aria-hidden="true">
-              /
-            </span>
-            <span className="font-mono text-[11px] font-semibold text-brass tabular-nums">
-              120 điểm
-            </span>
-          </div>
+            <Plus size={18} />
+            <span>Đăng tin</span>
+          </Link>
+          <button
+            className="rounded-xl p-3 lg:hidden"
+            aria-label={open ? 'Đóng menu' : 'Mở menu'}
+            aria-expanded={open}
+            aria-controls="mobile-nav"
+            onClick={() => setOpen(!open)}
+          >
+            {open ? <X size={20} /> : <Menu size={20} />}
+          </button>
         </div>
-
-        {/* Subpage compact search bar when not on Home */}
-        {activeRoute !== 'home' && (
+      </div>
+      {open && (
+        <nav
+          id="mobile-nav"
+          aria-label="Điều hướng di động"
+          className="grid gap-1 border-t border-brand-border px-5 py-3 lg:hidden"
+        >
+          {links.map(([href, label]) => (
+            <Link
+              key={href}
+              href={href}
+              onClick={() => setOpen(false)}
+              className="flex min-h-11 items-center justify-between rounded-lg px-3 hover:bg-canvas"
+            >
+              {label}
+              <ArrowUpRight size={16} />
+            </Link>
+          ))}
+          {!user && (
+            <Link href="/login" className="p-3">
+              Đăng nhập
+            </Link>
+          )}
+        </nav>
+      )}
+      {activeRoute === 'home' && (
+        <div className="border-t border-brand-border/60">
           <form
-            method="GET"
             action="/"
-            role="search"
-            aria-label="Tìm kiếm nhanh"
-            className="flex w-full items-center border border-surface/20 bg-nocturne-soft md:w-auto md:min-w-[360px]"
+            method="GET"
+            className="mx-auto flex max-w-4xl items-center gap-3 px-5 py-3"
           >
-            <label htmlFor="nav-sub-q" className="sr-only">
-              Từ khóa tìm kiếm
+            <Search size={20} className="shrink-0 text-brand-muted" />
+            <label htmlFor="catalog-search" className="sr-only">
+              Tìm giáo trình hoặc thiết bị
             </label>
             <input
-              id="nav-sub-q"
-              type="search"
+              id="catalog-search"
               name="q"
-              defaultValue={initialQuery ?? ''}
-              placeholder="Tìm giáo trình, mã môn…"
-              autoComplete="off"
-              spellCheck={false}
-              className="min-w-0 flex-1 bg-transparent px-3 py-1.5 text-xs text-surface placeholder:text-surface/45 focus:outline-none"
+              defaultValue={initialQuery}
+              placeholder="Tìm giáo trình, thiết bị hoặc mã học phần…"
+              className="min-w-0 flex-1 bg-transparent py-2 text-sm"
             />
-            <label htmlFor="nav-sub-zone" className="sr-only">
+            <MapPin size={17} className="hidden text-brand-muted sm:block" />
+            <label htmlFor="campus-zone" className="sr-only">
               Khu vực
             </label>
             <select
-              id="nav-sub-zone"
+              id="campus-zone"
               name="campusZone"
               defaultValue={initialZone ?? ''}
-              className="border-l border-surface/15 bg-nocturne-soft px-2.5 py-1.5 text-xs text-surface/85 focus:outline-none"
+              className="hidden max-w-40 border-l border-brand-border bg-transparent px-3 py-2 text-sm sm:block"
             >
-              <option value="">Mọi khu vực</option>
-              {CAMPUS_ZONE_OPTIONS.map((z) => (
-                <option key={z.value} value={z.value}>
-                  {z.label}
-                </option>
-              ))}
+              <option value="">Toàn trường</option>
+              <option value="MAIN_CAMPUS">Cơ sở chính</option>
+              <option value="LIBRARY">Thư viện</option>
+              <option value="DORM_A">KTX Khu A</option>
+              <option value="DORM_B">KTX Khu B</option>
+              <option value="LAB_AREA">Khu thực hành</option>
             </select>
-            <button
-              type="submit"
-              className="cursor-pointer bg-brass px-3 py-1.5 text-xs font-semibold text-nocturne transition-colors hover:bg-brass-hover"
-            >
-              Tìm
+            <button className="min-h-10 rounded-lg bg-brand-soft px-4 text-sm font-semibold text-brand">
+              Tìm kiếm
             </button>
           </form>
-        )}
-
-        <nav
-          className="flex w-full items-center gap-5 border-t border-surface/12 pt-2.5 md:hidden"
-          aria-label="Điều hướng nhanh"
-        >
-          <Link
-            href="/"
-            aria-current={activeRoute === 'home' ? 'page' : undefined}
-            className={`text-xs font-medium ${
-              activeRoute === 'home' ? 'text-brass underline underline-offset-4' : 'text-surface/80'
-            }`}
-          >
-            Sàn giao dịch
-          </Link>
-          <Link
-            href="/mon/ECOM430984"
-            aria-current={activeRoute === 'course' ? 'page' : undefined}
-            className={`text-xs font-medium ${
-              activeRoute === 'course' ? 'text-brass underline underline-offset-4' : 'text-surface/80'
-            }`}
-          >
-            Môn học
-          </Link>
-          <Link
-            href="/admin/bi"
-            aria-current={activeRoute === 'bi' ? 'page' : undefined}
-            className={`text-xs font-medium ${
-              activeRoute === 'bi' ? 'text-brass underline underline-offset-4' : 'text-surface/80'
-            }`}
-          >
-            Admin BI
-          </Link>
-        </nav>
-      </div>
+        </div>
+      )}
     </header>
   );
 }

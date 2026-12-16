@@ -22,7 +22,8 @@ export function CourseLedger({ courses }: CourseLedgerProps) {
             </h2>
           </div>
           <p className="text-sm leading-relaxed text-ink-secondary md:col-span-5 md:text-right">
-            Chọn đúng mã học phần để lọc giáo trình, tài liệu ôn thi và thiết bị thực hành theo từng khoa.
+            Chọn đúng mã học phần để lọc giáo trình, tài liệu ôn thi và thiết bị
+            thực hành theo từng khoa.
           </p>
         </div>
 
@@ -30,7 +31,7 @@ export function CourseLedger({ courses }: CourseLedgerProps) {
           {courses.map((course) => (
             <Link
               key={course.id}
-              href={`/mon/${course.courseCode}`}
+              href={`/courses/${course.courseCode}`}
               className="group flex items-baseline justify-between gap-4 border-b border-brand-border/75 py-4 transition-colors duration-150 hover:border-nocturne"
             >
               <div className="min-w-0 space-y-1">
