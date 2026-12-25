@@ -110,7 +110,7 @@ export function ActionDialog({
         onCancel={(e) => {
           if (busy) e.preventDefault();
         }}
-        className="m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-2xl bg-surface p-0 text-foreground shadow-xl backdrop:bg-foreground/40"
+        className="m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-2xl border border-[#283046] bg-[#141824] p-0 text-foreground shadow-2xl"
       >
         <form onSubmit={submit} className="p-6 sm:p-8">
           <div className="flex items-start justify-between gap-4">
@@ -131,21 +131,23 @@ export function ActionDialog({
             </button>
           </div>
           {kind === 'withdrawal' && (
-            <div className="my-5 rounded-xl bg-canvas p-4">
-              <p className="text-2xl font-semibold tabular-nums">
+            <div className="my-5 rounded-xl border border-brand-border bg-[#0d1017] p-4">
+              <p className="text-2xl font-semibold tabular-nums text-foreground">
                 {money(amount ?? 0)}
               </p>
               <p className="mt-2 break-words text-sm text-ink-secondary">
                 {bank}
               </p>
               {action === 'PAID' && qrUrl && (
-                <img
-                  src={qrUrl}
-                  alt={`QR của yêu cầu ${title}`}
-                  width={240}
-                  height={280}
-                  className="mx-auto mt-4 max-h-64 object-contain"
-                />
+                <div className="mx-auto mt-4 w-fit rounded-xl bg-white p-2">
+                  <img
+                    src={qrUrl}
+                    alt={`QR của yêu cầu ${title}`}
+                    width={240}
+                    height={280}
+                    className="max-h-60 object-contain"
+                  />
+                </div>
               )}
               <p className="mt-3 text-xs leading-5 text-brand-muted">
                 {action === 'PAID'
@@ -171,7 +173,7 @@ export function ActionDialog({
             minLength={action === 'PAID' ? undefined : 3}
             maxLength={action === 'PAID' ? 80 : 500}
             rows={3}
-            className="mt-2 w-full rounded-xl border border-brand-border p-3 text-sm"
+            className="mt-2 w-full rounded-xl border border-brand-border bg-[#0d1017] p-3 text-sm text-foreground"
             placeholder={
               action === 'PAID'
                 ? 'Nhập mã giao dịch…'
@@ -257,7 +259,7 @@ export function ListingHistory({ id, slug }: { id: string; slug: string }) {
       </button>
       <dialog
         ref={ref}
-        className="m-auto max-h-[85dvh] w-[calc(100%-2rem)] max-w-lg overflow-auto rounded-2xl bg-surface p-6 text-left shadow-xl backdrop:bg-foreground/40"
+        className="m-auto max-h-[85dvh] w-[calc(100%-2rem)] max-w-lg overflow-auto rounded-2xl border border-[#283046] bg-[#141824] p-6 text-left text-foreground shadow-2xl"
         aria-label="Lịch sử kiểm duyệt"
       >
         <div className="mb-5 flex justify-between">

@@ -153,6 +153,37 @@ main {
   min-width: 0;
 }
 .admin-workspace {
+  --background: #090b10;
+  --surface: #12151e;
+  --surface-subtle: #191e2b;
+  --surface-muted: #242a3b;
+  --mineral: #161b26;
+
+  --foreground: #f3f6fc;
+  --ink-secondary: #a7b1c4;
+  --brand-muted: #7f8aa1;
+
+  --brand: #9d8df8;
+  --brand-hover: #7c6af6;
+  --brand-secondary: #38bdf8;
+  --brand-border: #222738;
+  --brand-soft: #1b1933;
+
+  --success: #34d399;
+  --success-soft: #0e2920;
+  --success-border: #1b4d3c;
+
+  --warning: #fbbf24;
+  --warning-soft: #2b200e;
+  --warning-border: #523b16;
+
+  --danger: #fb7185;
+  --danger-soft: #2e141c;
+  --danger-border: #572030;
+
+  color-scheme: dark;
+  background: var(--background);
+  color: var(--foreground);
   font-size: 14px;
 }
 .admin-workspace h1,
@@ -161,15 +192,49 @@ main {
   font-family: var(--font-sans-ui), sans-serif;
 }
 .page-heading {
-  font-size: clamp(1.75rem, 3vw, 2.5rem);
+  font-size: clamp(1.75rem, 3vw, 2.35rem);
   font-weight: 650;
   letter-spacing: -0.035em;
-  line-height: 1.2;
+  line-height: 1.18;
 }
 .panel {
   border: 1px solid var(--brand-border);
-  border-radius: 16px;
+  border-radius: 18px;
   background: var(--surface);
+}
+.admin-workspace .panel {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.035) 0%, rgba(255, 255, 255, 0) 38%),
+    #12151e;
+  border-color: #222738;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 12px 30px rgba(0, 0, 0, 0.32);
+}
+.admin-workspace .hatch-surface {
+  background-color: #161a26;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(255, 255, 255, 0.045),
+    rgba(255, 255, 255, 0.045) 3px,
+    transparent 3px,
+    transparent 7px
+  );
+}
+.admin-workspace .admin-cta,
+.admin-workspace :is(button, a).bg-brand {
+  background: linear-gradient(135deg, #6d5df6 0%, #8b5cf6 100%);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 6px 18px rgba(109, 93, 246, 0.28);
+}
+.admin-workspace .admin-cta:hover,
+.admin-workspace :is(button, a).bg-brand:hover {
+  background: linear-gradient(135deg, #7c6df8 0%, #9b6cf8 100%);
+}
+.admin-workspace :is(button, a).bg-danger {
+  background: #e11d48;
+  color: #ffffff;
 }
 .data-table {
   width: 100%;
@@ -179,22 +244,39 @@ main {
 }
 .data-table th {
   color: var(--brand-muted);
-  font-size: 12px;
-  font-weight: 500;
-  background: var(--background);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  background: rgba(255, 255, 255, 0.02);
 }
 .data-table th,
 .data-table td {
-  padding: 16px 20px;
+  padding: 15px 20px;
   border-bottom: 1px solid var(--brand-border);
 }
 .data-table tbody tr:last-child td {
   border-bottom: 0;
 }
 .data-table tbody tr:hover {
-  background: var(--background);
+  background: rgba(255, 255, 255, 0.025);
 }
 .admin-workspace select,
 .admin-workspace input {
   min-height: 44px;
+  background-color: #0e1118;
+  color: #f3f6fc;
+  border-color: #252b3d;
+}
+.admin-workspace input::placeholder,
+.admin-workspace textarea::placeholder {
+  color: #6b768c;
+}
+.admin-workspace dialog {
+  background: #141824;
+  color: #f3f6fc;
+  border: 1px solid #283046;
+}
+.admin-workspace dialog::backdrop {
+  background: rgba(4, 6, 10, 0.72);
+  backdrop-filter: blur(4px);
 }

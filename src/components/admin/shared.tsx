@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Search, ArrowLeft, ArrowRight } from 'lucide-react';
 import { PAGE_SIZE, type AdminQuery } from '@/modules/admin/admin.schema';
+
 export const statusLabels: Record<string, string> = {
   PENDING: 'Chờ xử lý',
   MEETUP_SET: 'Đã hẹn',
@@ -16,36 +17,50 @@ export const statusLabels: Record<string, string> = {
   MEDIUM: 'Trung bình',
   LOW: 'Thấp',
 };
+
 export const actionLabels: Record<string, string> = {
   LISTING_HIDDEN: 'Ẩn tin đăng',
   LISTING_RESTORED: 'Khôi phục tin',
   WITHDRAWAL_PAID: 'Xác nhận đã chi',
   WITHDRAWAL_REJECTED: 'Từ chối rút tiền',
 };
+
 export const money = (n: number) =>
   new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(
     n,
   );
+
 export const dateTime = (value: string | Date) =>
   new Intl.DateTimeFormat('vi-VN', {
     dateStyle: 'short',
     timeStyle: 'short',
     timeZone: 'Asia/Ho_Chi_Minh',
   }).format(new Date(value));
+
 export function Status({ value }: { value: string }) {
-  const color = ['COMPLETED', 'PAID', 'ACTIVE', 'LOW'].includes(value)
-    ? 'bg-success-soft text-success'
-    : ['REJECTED', 'CANCELLED', 'HIDDEN', 'HIGH'].includes(value)
-      ? 'bg-danger-soft text-danger'
-      : 'bg-warning-soft text-warning';
+  const isSuccess = ['COMPLETED', 'PAID', 'ACTIVE', 'LOW'].includes(value);
+  const isDanger = ['REJECTED', 'CANCELLED', 'HIDDEN', 'HIGH'].includes(value);
+  const pillClass = isSuccess
+    ? 'border-success-border bg-success-soft text-success'
+    : isDanger
+      ? 'border-danger-border bg-danger-soft text-danger'
+      : 'border-warning-border bg-warning-soft text-warning';
+  const dotClass = isSuccess
+    ? 'bg-success'
+    : isDanger
+      ? 'bg-danger'
+      : 'bg-warning';
+
   return (
     <span
-      className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium ${color}`}
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-[11.5px] font-medium ${pillClass}`}
     >
+      <span className={`size-1.5 rounded-full ${dotClass}`} />
       {statusLabels[value] ?? value}
     </span>
   );
 }
+
 export function PageHeading({
   title,
   description,
@@ -56,10 +71,10 @@ export function PageHeading({
   children?: React.ReactNode;
 }) {
   return (
-    <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
+    <header className="mb-7 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 className="page-heading">{title}</h1>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-ink-secondary">
+        <h1 className="page-heading text-foreground">{title}</h1>
+        <p className="mt-2 max-w-2xl text-[13.5px] leading-6 text-ink-secondary">
           {description}
         </p>
       </div>
@@ -67,6 +82,7 @@ export function PageHeading({
     </header>
   );
 }
+
 export function TableFilters({
   query,
   statuses,
@@ -78,17 +94,17 @@ export function TableFilters({
 }) {
   return (
     <form method="GET" className="mb-5 flex flex-wrap items-center gap-3">
-      <div className="relative min-w-48 flex-1">
+      <div className="relative min-w-52 flex-1">
         <Search
-          size={17}
-          className="absolute left-3.5 top-3.5 text-brand-muted"
+          size={16}
+          className="pointer-events-none absolute left-3.5 top-3.5 text-brand-muted"
         />
         <input
           aria-label="Từ khóa"
           name="q"
           defaultValue={query.q}
           placeholder={placeholder}
-          className="w-full rounded-xl border border-brand-border bg-surface py-3 pl-10 pr-3 text-sm"
+          className="w-full rounded-xl border border-brand-border bg-[#0e1118] py-2.5 pl-10 pr-3 text-sm text-foreground"
         />
       </div>
       {statuses && (
@@ -96,7 +112,7 @@ export function TableFilters({
           aria-label="Trạng thái"
           name="status"
           defaultValue={query.status}
-          className="rounded-xl border border-brand-border bg-surface px-3"
+          className="rounded-xl border border-brand-border bg-[#0e1118] px-3.5 text-sm text-foreground"
         >
           <option value="">Tất cả trạng thái</option>
           {statuses.map((s) => (
@@ -106,12 +122,13 @@ export function TableFilters({
           ))}
         </select>
       )}
-      <button className="min-h-11 rounded-xl bg-brand px-5 text-sm font-semibold text-surface">
+      <button className="admin-cta min-h-11 rounded-xl px-5 text-sm font-semibold">
         Áp dụng
       </button>
     </form>
   );
 }
+
 export function Pagination({
   query,
   total,
@@ -129,7 +146,7 @@ export function Pagination({
   }
   return (
     <div className="mt-5 flex items-center justify-between gap-3 text-xs text-brand-muted">
-      <span>
+      <span className="tabular-nums">
         {total} kết quả · Trang {query.page}/{pages}
       </span>
       <div className="flex gap-2">
@@ -137,7 +154,7 @@ export function Pagination({
           <Link
             aria-label="Trang trước"
             href={href(query.page - 1)}
-            className="rounded-lg border border-brand-border bg-surface p-3"
+            className="rounded-lg border border-brand-border bg-surface p-2.5 text-ink-secondary hover:border-[#343c54] hover:text-foreground"
           >
             <ArrowLeft size={16} />
           </Link>
@@ -146,7 +163,7 @@ export function Pagination({
           <Link
             aria-label="Trang sau"
             href={href(query.page + 1)}
-            className="rounded-lg border border-brand-border bg-surface p-3"
+            className="rounded-lg border border-brand-border bg-surface p-2.5 text-ink-secondary hover:border-[#343c54] hover:text-foreground"
           >
             <ArrowRight size={16} />
           </Link>
@@ -155,6 +172,7 @@ export function Pagination({
     </div>
   );
 }
+
 export function EmptyRow({ cols = 5 }: { cols?: number }) {
   return (
     <tr>
