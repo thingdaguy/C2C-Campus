@@ -278,7 +278,7 @@ export default async function Overview() {
                   <tr key={r.id}>
                     <td>
                       <Link
-                        className="font-mono text-xs font-semibold text-brand hover:underline"
+                        className="whitespace-nowrap font-mono text-xs font-semibold text-brand hover:underline"
                         href={`/admin/orders/${r.id}`}
                       >
                         {r.orderCode}

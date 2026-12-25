@@ -69,8 +69,13 @@ export default async function Audit({
                     {dateTime(r.createdAt)}
                   </td>
                   <td>{r.user.fullName}</td>
-                  <td className="max-w-64 break-words font-mono text-xs font-medium text-foreground">
-                    {actionLabels[r.action] ?? r.action}
+                  <td className="max-w-72">
+                    <p className="font-medium text-foreground">
+                      {actionLabels[r.action] ?? r.action}
+                    </p>
+                    <p className="mt-1 break-all font-mono text-[11px] text-brand-muted">
+                      {r.action}
+                    </p>
                   </td>
                   <td className="max-w-sm">
                     <p>{r.reason || '—'}</p>

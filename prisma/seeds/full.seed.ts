@@ -216,7 +216,7 @@ export async function seedFullScaleData(prisma: PrismaClient) {
     newListingImages.push({
       id: `img-${id}-1`,
       listingId: id,
-      imageUrl: `/images/lst-${String(imgIdx).padStart(2, '0')}.jpg`,
+      imageUrl: `/images/listings/lst-${String(imgIdx).padStart(2, '0')}.jpg`,
       isPrimary: true,
       sortOrder: 0,
     });
@@ -225,6 +225,16 @@ export async function seedFullScaleData(prisma: PrismaClient) {
   if (newListings.length) {
     await prisma.listing.createMany({ data: newListings, skipDuplicates: true });
     await prisma.listingImage.createMany({ data: newListingImages, skipDuplicates: true });
+  }
+
+  // Ensure seeded full-scale thumbnails point to /images/listings/
+  for (let i = 13; i <= 72; i++) {
+    const id = `lst-${String(i).padStart(2, '0')}`;
+    const imgIdx = ((i - 1) % 12) + 1;
+    await prisma.listingImage.updateMany({
+      where: { id: `img-${id}-1`, imageUrl: { startsWith: '/images/lst-' } },
+      data: { imageUrl: `/images/listings/lst-${String(imgIdx).padStart(2, '0')}.jpg` },
+    });
   }
 
   const allListings = await prisma.listing.findMany({

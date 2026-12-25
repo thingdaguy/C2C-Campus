@@ -23,6 +23,13 @@ export const actionLabels: Record<string, string> = {
   LISTING_RESTORED: 'Khôi phục tin',
   WITHDRAWAL_PAID: 'Xác nhận đã chi',
   WITHDRAWAL_REJECTED: 'Từ chối rút tiền',
+  'UNAUTHORIZED_ROLE_ACCESS:MODERATOR': 'Truy cập vượt quyền (Kiểm duyệt viên)',
+  'UNAUTHORIZED_ROLE_ACCESS:STUDENT': 'Truy cập trái phép khu quản trị (Sinh viên)',
+  VIETQR_SIGNATURE_MISMATCH_RETRY: 'Sai chữ ký xác thực VietQR',
+  RAPID_ORDER_CANCELLATION_DETECTED: 'Hủy nhiều đơn liên tiếp bất thường',
+  MULTIPLE_OTP_FAILURES_EDU_EMAIL: 'Nhập sai mã OTP nhiều lần',
+  NEW_DEVICE_LOGIN_CAMPUS_WIFI: 'Đăng nhập từ thiết bị mới',
+  ADMIN_ROLE_AUDIT_EXPORT: 'Truy xuất nhật ký quản trị',
 };
 
 export const money = (n: number) =>
