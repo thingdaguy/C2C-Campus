@@ -1,19 +1,15 @@
-import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getSessionUser } from '@/lib/auth/session';
 import { adminService } from '@/modules/admin/admin.service';
 import { adminQuerySchema } from '@/modules/admin/admin.schema';
 import {
   PageHeading,
-  TableFilters,
   Pagination,
   Status,
   EmptyRow,
-  money,
   dateTime,
   actionLabels,
 } from '@/components/admin/shared';
-import { ActionDialog, ListingHistory } from '@/components/admin/ActionDialog';
 export const dynamic = 'force-dynamic';
 
 export default async function Audit({
@@ -37,20 +33,20 @@ export default async function Audit({
           aria-label="Tìm hành động hoặc người thực hiện"
           defaultValue={query.q}
           placeholder="Tìm hành động, lý do hoặc người thực hiện…"
-          className="min-w-48 flex-1 rounded-xl border border-brand-border bg-surface px-4"
+          className="min-w-48 flex-1 rounded-xl border border-brand-border bg-[#0e1118] px-4 text-sm text-foreground"
         />
         <select
           name="risk"
           aria-label="Mức rủi ro"
           defaultValue={query.risk}
-          className="rounded-xl border border-brand-border bg-surface px-3"
+          className="rounded-xl border border-brand-border bg-[#0e1118] px-3.5 text-sm text-foreground"
         >
           <option value="">Mọi mức rủi ro</option>
           <option value="HIGH">Cao</option>
           <option value="MEDIUM">Trung bình</option>
           <option value="LOW">Thấp</option>
         </select>
-        <button className="rounded-xl bg-brand px-5 py-3 font-semibold text-surface">
+        <button className="admin-cta min-h-11 rounded-xl px-5 text-sm font-semibold">
           Áp dụng
         </button>
       </form>
@@ -73,7 +69,7 @@ export default async function Audit({
                     {dateTime(r.createdAt)}
                   </td>
                   <td>{r.user.fullName}</td>
-                  <td className="max-w-64 break-words font-medium">
+                  <td className="max-w-64 break-words font-mono text-xs font-medium text-foreground">
                     {actionLabels[r.action] ?? r.action}
                   </td>
                   <td className="max-w-sm">

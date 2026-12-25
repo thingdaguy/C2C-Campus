@@ -2,18 +2,12 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getSessionUser } from '@/lib/auth/session';
 import { adminService } from '@/modules/admin/admin.service';
-import { adminQuerySchema } from '@/modules/admin/admin.schema';
 import {
   PageHeading,
-  TableFilters,
-  Pagination,
   Status,
-  EmptyRow,
   money,
   dateTime,
-  actionLabels,
 } from '@/components/admin/shared';
-import { ActionDialog, ListingHistory } from '@/components/admin/ActionDialog';
 export const dynamic = 'force-dynamic';
 
 import { notFound } from 'next/navigation';
@@ -118,7 +112,7 @@ export default async function OrderDetail({
                   {String(label)}
                 </h2>
                 <p className="font-semibold">{p.fullName}</p>
-                <p className="mt-2 text-sm">{p.studentCode}</p>
+                <p className="mt-2 font-mono text-xs text-ink-secondary">{p.studentCode}</p>
                 <p className="mt-1 break-all text-xs text-brand-muted">
                   {p.eduEmail}
                 </p>
