@@ -18,6 +18,8 @@ export default async function BI({
     courseCode: sp.courseCode,
     meetingPointId: sp.meetingPointId,
     utmSource: sp.utmSource,
+    dateFrom: sp.dateFrom,
+    dateTo: sp.dateTo,
   };
   const data = await getAnalytics(filters);
   const groups = [
@@ -48,7 +50,7 @@ export default async function BI({
         title="Phân tích hoạt động"
         description="Hiểu nhu cầu học tập và cách sinh viên trao đổi trên sàn."
       />
-      <form className="panel mb-4 grid gap-4 p-5 sm:grid-cols-2 xl:grid-cols-[1fr_1fr_1fr_1fr_auto]">
+      <form className="panel mb-4 grid gap-4 p-5 sm:grid-cols-2 xl:grid-cols-[1fr_1fr_1fr_1fr_150px_150px_auto]">
         {groups.map((g) => (
           <label
             key={g.name}
@@ -69,6 +71,24 @@ export default async function BI({
             </select>
           </label>
         ))}
+        <label className="min-w-0 text-xs font-medium text-ink-secondary">
+          Từ ngày
+          <input
+            type="date"
+            name="dateFrom"
+            defaultValue={sp.dateFrom ?? ''}
+            className="mt-2 w-full rounded-lg border border-brand-border bg-surface px-3 text-sm"
+          />
+        </label>
+        <label className="min-w-0 text-xs font-medium text-ink-secondary">
+          Đến ngày
+          <input
+            type="date"
+            name="dateTo"
+            defaultValue={sp.dateTo ?? ''}
+            className="mt-2 w-full rounded-lg border border-brand-border bg-surface px-3 text-sm"
+          />
+        </label>
         <button className="self-end rounded-xl bg-brand px-5 py-3 text-sm font-semibold text-surface">
           Áp dụng
         </button>

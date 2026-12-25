@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import type { EChartsOption } from 'echarts';
 import type { AnalyticsData } from '@/modules/admin/analytics.service';
 import { money } from './shared';
+
 const Chart = dynamic(
   () => import('@/components/bi/EChartBox').then((m) => m.EChartBox),
   {
@@ -19,9 +20,22 @@ const Chart = dynamic(
     ),
   },
 );
+
+const FACULTY_PALETTE = [
+  '#0f4c81',
+  '#15803d',
+  '#b45309',
+  '#0369a1',
+  '#7c3aed',
+  '#be123c',
+  '#0d9488',
+  '#4f46e5',
+];
+
 export function AnalyticsPanels({ data }: { data: AnalyticsData }) {
   const router = useRouter();
   const [colors, setColors] = useState<string[]>([]);
+
   useEffect(() => {
     const id = requestAnimationFrame(() => {
       const s = getComputedStyle(document.documentElement);
@@ -31,25 +45,35 @@ export function AnalyticsPanels({ data }: { data: AnalyticsData }) {
           '--brand-secondary',
           '--success',
           '--brand-soft',
-          '--brand-border',
           '--foreground',
         ].map((k) => s.getPropertyValue(k).trim()),
       );
     });
     return () => cancelAnimationFrame(id);
   }, []);
-  const [brand, secondary, success, soft, border, ink] = colors;
-  const courses = [...new Set(data.demand.map((d) => d.course))],
-    weeks = [...new Set(data.demand.map((d) => d.week))].sort();
-  const nodes = [...new Set(data.network.flatMap((n) => [n.source, n.target]))];
+
+  const [brand, secondary, success, soft, ink] = colors;
+  const courses = [...new Set(data.demand.map((d) => d.course))];
+  const weeks = [...new Set(data.demand.map((d) => d.week))].sort();
+
+  const nodeVolumeMap = new Map(
+    data.facultyNodes.map((n) => [n.name, n.total]),
+  );
+  const nodes = [
+    ...new Set(data.network.flatMap((n) => [n.source, n.target])),
+  ];
+  const maxVol = Math.max(1, ...nodes.map((n) => nodeVolumeMap.get(n) ?? 1));
+  const maxEdge = Math.max(1, ...data.network.map((l) => l.value));
+
   const base: EChartsOption = {
-    color: [brand, secondary, success],
+    color: [brand, secondary, success, ...FACULTY_PALETTE],
     textStyle: { fontFamily: 'sans-serif', color: ink },
     tooltip: { trigger: 'item' },
     animation: false,
     aria: { enabled: true },
   };
   const grid = { left: 15, right: 20, top: 20, bottom: 25, containLabel: true };
+
   const heat: EChartsOption = {
     ...base,
     grid: { ...grid, bottom: 65 },
@@ -79,32 +103,93 @@ export function AnalyticsPanels({ data }: { data: AnalyticsData }) {
       },
     ],
   };
+
   const network: EChartsOption = {
     ...base,
+    tooltip: {
+      trigger: 'item',
+      formatter: (params: unknown) => {
+        const p = params as {
+          dataType?: string;
+          name?: string;
+          data?: {
+            source?: string;
+            target?: string;
+            value?: number;
+            amount?: number;
+            total?: number;
+          };
+        };
+        if (p.dataType === 'edge' && p.data) {
+          return `<b>${p.data.source} → ${p.data.target}</b><br/>Số đơn: ${p.data.value ?? 0}<br/>Giá trị: ${money(p.data.amount ?? 0)}`;
+        }
+        return `<b>Khoa ${p.name ?? ''}</b><br/>Tổng lượt tham gia: ${p.data?.total ?? 0} đơn`;
+      },
+    },
     series: [
       {
         type: 'graph',
         layout: 'circular',
-        roam: false,
+        circular: { rotateLabel: false },
+        roam: true,
+        edgeSymbol: ['none', 'arrow'],
+        edgeSymbolSize: [4, 9],
         label: {
           show: true,
           position: 'bottom',
-          width: 100,
+          width: 110,
           overflow: 'break',
-          fontSize: 10,
+          fontSize: 11,
+          fontWeight: 600,
         },
-        symbolSize: 32,
-        data: nodes.map((name) => ({ name })),
-        links: data.network,
-        lineStyle: { color: border, width: 3, curveness: 0.2 },
-        emphasis: { focus: 'adjacency' },
+        data: nodes.map((name, idx) => {
+          const total = nodeVolumeMap.get(name) ?? 1;
+          const size = Math.round(24 + (total / maxVol) * 28);
+          return {
+            name,
+            total,
+            symbolSize: size,
+            itemStyle: {
+              color: FACULTY_PALETTE[idx % FACULTY_PALETTE.length],
+              borderColor: '#ffffff',
+              borderWidth: 2,
+            },
+          };
+        }),
+        links: data.network.map((l) => ({
+          source: l.source,
+          target: l.target,
+          value: l.value,
+          amount: l.amount,
+          lineStyle: {
+            color: l.source === l.target ? secondary : brand,
+            width: Number((1.5 + (l.value / maxEdge) * 6).toFixed(1)),
+            opacity: l.value >= maxEdge * 0.4 ? 0.72 : 0.35,
+            curveness: l.source === l.target ? 0.45 : 0.22,
+          },
+          label: {
+            show: l.value >= maxEdge * 0.45,
+            formatter: `${l.value}`,
+            fontSize: 10,
+            color: ink,
+          },
+        })),
+        emphasis: {
+          focus: 'adjacency',
+          lineStyle: { opacity: 0.95 },
+        },
       },
     ],
   };
+
   const point: EChartsOption = {
     ...base,
     grid,
-    xAxis: { type: 'value', max: 100, axisLabel: { formatter: '{value}%' } },
+    xAxis: {
+      type: 'value',
+      max: 100,
+      axisLabel: { formatter: '{value}%' },
+    },
     yAxis: {
       type: 'category',
       data: data.points.map((p) => p.name),
@@ -122,6 +207,7 @@ export function AnalyticsPanels({ data }: { data: AnalyticsData }) {
       },
     ],
   };
+
   const trend: EChartsOption = {
     ...base,
     grid,
@@ -132,13 +218,15 @@ export function AnalyticsPanels({ data }: { data: AnalyticsData }) {
       {
         name: 'Đơn hàng',
         type: 'line',
-        smooth: false,
-        symbolSize: 7,
+        smooth: true,
+        symbolSize: 8,
+        areaStyle: { opacity: 0.12 },
         data: data.monthly.map((m) => m.orders),
         lineStyle: { width: 3 },
       },
     ],
   };
+
   const sources: EChartsOption = {
     ...base,
     legend: { bottom: 0, type: 'scroll' },
@@ -153,6 +241,51 @@ export function AnalyticsPanels({ data }: { data: AnalyticsData }) {
       },
     ],
   };
+
+  const funnelMax = Math.max(1, data.funnel[0]?.count ?? 1);
+  const funnelOption: EChartsOption = {
+    ...base,
+    grid: { ...grid, left: 20, right: 48 },
+    tooltip: {
+      trigger: 'axis',
+      formatter: (params: unknown) => {
+        const arr = params as Array<{ name: string; value: number }>;
+        const item = arr[0];
+        if (!item) return '';
+        const pct = Math.round((item.value / funnelMax) * 100);
+        return `<b>${item.name}</b><br/>Số lượt: ${item.value} (${pct}% so với xem trang)`;
+      },
+    },
+    xAxis: { type: 'value', minInterval: 1 },
+    yAxis: {
+      type: 'category',
+      inverse: true,
+      data: data.funnel.map((f) => f.label),
+    },
+    series: [
+      {
+        type: 'bar',
+        barMaxWidth: 22,
+        label: {
+          show: true,
+          position: 'right',
+          formatter: (p: unknown) => {
+            const d = p as { value?: number };
+            const v = d.value ?? 0;
+            return `${v} (${Math.round((v / funnelMax) * 100)}%)`;
+          },
+        },
+        data: data.funnel.map((f, idx) => ({
+          value: f.count,
+          itemStyle: {
+            color: FACULTY_PALETTE[idx % FACULTY_PALETTE.length],
+            borderRadius: [0, 6, 6, 0],
+          },
+        })),
+      },
+    ],
+  };
+
   function selectCourse(event: unknown) {
     const e = event as { data?: number[] };
     if (!e.data) return;
@@ -160,10 +293,11 @@ export function AnalyticsPanels({ data }: { data: AnalyticsData }) {
     q.set('courseCode', courses[e.data[1]]);
     router.push(`?${q}`);
   }
+
   const panels = [
     {
       title: 'Nhu cầu theo học phần',
-      note: 'Số sự kiện theo tuần bắt đầu thứ Hai. Chọn một ô để lọc học phần.',
+      note: 'Số sự kiện theo tuần bắt đầu thứ Hai (đã lọc bỏ lượt xem chung). Chọn một ô để lọc học phần.',
       option: heat,
       empty: !data.demand.length,
       wide: true,
@@ -177,7 +311,7 @@ export function AnalyticsPanels({ data }: { data: AnalyticsData }) {
     },
     {
       title: 'Trao đổi giữa các khoa',
-      note: 'Liên kết người mua và người bán trong các đơn phù hợp.',
+      note: 'Kích thước theo tổng đơn của khoa; độ dày và mũi tên thể hiện luồng Khoa mua → Khoa bán.',
       option: network,
       empty: !data.network.length,
     },
@@ -193,7 +327,15 @@ export function AnalyticsPanels({ data }: { data: AnalyticsData }) {
       option: sources,
       empty: !data.sources.length,
     },
+    {
+      title: 'Phễu chuyển đổi hành vi',
+      note: 'Tỷ lệ chuyển đổi từ xem trang, xem sản phẩm đến hoàn tất giao dịch.',
+      option: funnelOption,
+      empty: !data.funnel.some((f) => f.count > 0),
+      wide: true,
+    },
   ];
+
   return (
     <>
       <div className="mb-7 grid grid-cols-2 gap-4 xl:grid-cols-4">
@@ -226,7 +368,7 @@ export function AnalyticsPanels({ data }: { data: AnalyticsData }) {
             ) : colors.length > 0 ? (
               <Chart
                 option={p.option}
-                height={p.wide ? 320 : 280}
+                height={p.wide ? 320 : 300}
                 onChartClick={p.click}
               />
             ) : (
