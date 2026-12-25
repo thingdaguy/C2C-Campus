@@ -1,5 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import { seedCourses } from './seeds/courses.seed';
+import { seedFullScaleData } from './seeds/full.seed';
 import { seedListings } from './seeds/listings.seed';
 import { seedMeetingPoints } from './seeds/meetingPoints.seed';
 import { seedOrders } from './seeds/orders.seed';
@@ -9,9 +10,11 @@ import { seedUsers } from './seeds/users.seed';
 const prisma = new PrismaClient();
 
 async function main() {
-  console.log('Starting transactional database seed...');
+  const isFull =
+    process.env.SEED_MODE === 'full' || process.argv.includes('--full');
+  console.log(`Starting database seed (mode: ${isFull ? 'full' : 'minimal'})...`);
 
-  // Run all seeders inside one transaction so any error rolls back all writes.
+  // Run base seeders inside one transaction so any error rolls back all writes.
   const summary = await prisma.$transaction(
     async (tx) => {
       const usersSummary = await seedUsers(tx);
@@ -36,7 +39,16 @@ async function main() {
     },
   );
 
-  console.log('Seed completed successfully:', summary);
+  if (isFull) {
+    const fullSummary = await seedFullScaleData(prisma);
+    console.log('Seed completed successfully (full):', {
+      ...summary,
+      ...fullSummary,
+    });
+    return;
+  }
+
+  console.log('Seed completed successfully (minimal):', summary);
 }
 
 main()
