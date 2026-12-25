@@ -100,7 +100,7 @@ export function TableFilters({
   placeholder?: string;
 }) {
   return (
-    <form method="GET" className="mb-5 flex flex-wrap items-center gap-3">
+      <form method="GET" className="mb-5 flex flex-wrap items-center gap-3">
       <div className="relative min-w-52 flex-1">
         <Search
           size={16}
@@ -111,7 +111,7 @@ export function TableFilters({
           name="q"
           defaultValue={query.q}
           placeholder={placeholder}
-          className="w-full rounded-xl border border-brand-border bg-[#0e1118] py-2.5 pl-10 pr-3 text-sm text-foreground"
+          className="w-full rounded-xl border border-brand-border bg-surface py-2.5 pl-10 pr-3 text-sm text-foreground"
         />
       </div>
       {statuses && (
@@ -119,7 +119,7 @@ export function TableFilters({
           aria-label="Trạng thái"
           name="status"
           defaultValue={query.status}
-          className="rounded-xl border border-brand-border bg-[#0e1118] px-3.5 text-sm text-foreground"
+          className="rounded-xl border border-brand-border bg-surface px-3.5 text-sm text-foreground"
         >
           <option value="">Tất cả trạng thái</option>
           {statuses.map((s) => (
@@ -129,7 +129,7 @@ export function TableFilters({
           ))}
         </select>
       )}
-      <button className="admin-cta min-h-11 rounded-xl px-5 text-sm font-semibold">
+      <button className="admin-cta min-h-11 rounded-xl px-5 text-sm font-medium">
         Áp dụng
       </button>
     </form>
