@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import type { EChartsOption } from 'echarts';
 import { EChartBox } from '@/components/bi/EChartBox';
-import { BI_DARK, BI_PALETTE, BI_TOOLTIP, createHatchPattern } from './bi/biTheme';
+import { BI_LIGHT, BI_PALETTE, BI_TOOLTIP, createHatchPattern } from './bi/biTheme';
 import { money } from './shared';
 
 export function OverviewTrendChart({
@@ -22,11 +22,13 @@ export function OverviewTrendChart({
   const peakMonth =
     monthly.find((m) => m.orders === maxOrders)?.month ?? monthly.at(-1)?.month;
 
-  const hatch = mounted ? createHatchPattern('#1b202e', 'rgba(255,255,255,0.08)') : '#1b202e';
+  const hatch = mounted
+    ? createHatchPattern('#f2f4f8', 'rgba(17, 19, 24, 0.075)')
+    : '#f2f4f8';
 
   const option: EChartsOption = {
     animation: false,
-    grid: { left: 10, right: 10, top: 34, bottom: 26, containLabel: true },
+    grid: { left: 8, right: 8, top: 34, bottom: 24, containLabel: true },
     tooltip: {
       ...BI_TOOLTIP,
       trigger: 'axis',
@@ -42,25 +44,25 @@ export function OverviewTrendChart({
       data: monthly.map((m) => `T${Number(m.month.slice(5))}`),
       axisLine: { show: false },
       axisTick: { show: false },
-      axisLabel: { color: BI_DARK.muted, fontSize: 11.5 },
+      axisLabel: { color: BI_LIGHT.muted, fontSize: 11.5 },
     },
     yAxis: {
       type: 'value',
       minInterval: 10,
-      splitLine: { lineStyle: { color: '#1e2332', type: 'dashed' } },
-      axisLabel: { color: BI_DARK.muted, fontSize: 11 },
+      splitLine: { lineStyle: { color: BI_LIGHT.gridLine, type: 'dashed' } },
+      axisLabel: { color: BI_LIGHT.muted, fontSize: 11 },
     },
     series: [
       {
         type: 'bar',
-        barMaxWidth: 34,
+        barMaxWidth: 36,
         data: monthly.map((m) => {
           const isPeak = m.month === peakMonth;
           return {
             value: m.orders,
             itemStyle: isPeak
               ? {
-                  borderRadius: [10, 10, 6, 6],
+                  borderRadius: [12, 12, 6, 6],
                   color: {
                     type: 'linear',
                     x: 0,
@@ -68,17 +70,18 @@ export function OverviewTrendChart({
                     x2: 0,
                     y2: 1,
                     colorStops: [
-                      { offset: 0, color: '#8b5cf6' },
+                      { offset: 0, color: '#6d5df6' },
                       { offset: 1, color: '#4f46e5' },
                     ],
                   },
-                  borderColor: 'rgba(255,255,255,0.28)',
-                  borderWidth: 1,
                 }
               : {
-                  borderRadius: [10, 10, 6, 6],
-                  color: typeof hatch === 'string' ? hatch : { image: hatch, repeat: 'repeat' },
-                  borderColor: '#2b3248',
+                  borderRadius: [12, 12, 6, 6],
+                  color:
+                    typeof hatch === 'string'
+                      ? hatch
+                      : { image: hatch, repeat: 'repeat' },
+                  borderColor: '#e2e5ef',
                   borderWidth: 1,
                 },
             label: isPeak
@@ -87,14 +90,12 @@ export function OverviewTrendChart({
                   position: 'top',
                   distance: 8,
                   formatter: `${m.orders} đơn`,
-                  backgroundColor: '#261f47',
-                  borderColor: '#6d5df6',
-                  borderWidth: 1,
+                  backgroundColor: '#111318',
                   borderRadius: 99,
-                  padding: [4, 9],
-                  color: '#e0d7ff',
+                  padding: [4, 10],
+                  color: '#ffffff',
                   fontSize: 11,
-                  fontWeight: 600,
+                  fontWeight: 500,
                 }
               : { show: false },
           };
@@ -147,9 +148,9 @@ export function CategoryDonutWidget({
       text: `${total}`,
       subtext: 'Tin mở',
       left: 'center',
-      top: '36%',
-      textStyle: { color: BI_DARK.ink, fontSize: 24, fontWeight: 700 },
-      subtextStyle: { color: BI_DARK.muted, fontSize: 11 },
+      top: '34%',
+      textStyle: { color: BI_LIGHT.ink, fontSize: 26, fontWeight: 400 },
+      subtextStyle: { color: BI_LIGHT.muted, fontSize: 11 },
       itemGap: 2,
     },
     series: [
@@ -170,9 +171,13 @@ export function CategoryDonutWidget({
   };
 
   return (
-    <div className="grid items-center gap-4 sm:grid-cols-[150px_1fr]">
-      <div className="mx-auto w-[150px]">
-        {mounted ? <EChartBox option={option} height={150} /> : <div className="h-[150px]" />}
+    <div className="grid items-center gap-4 sm:grid-cols-[148px_1fr]">
+      <div className="mx-auto w-[148px]">
+        {mounted ? (
+          <EChartBox option={option} height={148} />
+        ) : (
+          <div className="h-[148px]" />
+        )}
       </div>
       <ul className="space-y-3 text-xs">
         {items.map((item) => (
@@ -182,8 +187,8 @@ export function CategoryDonutWidget({
               style={{ backgroundColor: item.color }}
             />
             <span className="truncate text-ink-secondary">{item.name}</span>
-            <span className="flex-1 border-b border-dashed border-[#262c3e]" />
-            <span className="font-semibold tabular-nums text-foreground">
+            <span className="flex-1 border-b border-dashed border-[#e1e4ec]" />
+            <span className="font-medium tabular-nums text-foreground">
               {item.pct}%
             </span>
           </li>

@@ -4,7 +4,7 @@ import type { EChartsOption } from 'echarts';
 import { EChartBox } from '@/components/bi/EChartBox';
 import type { AnalyticsData } from '@/modules/admin/analytics.service';
 import { money } from '../shared';
-import { BI_DARK, BI_TOOLTIP, createHatchPattern } from './biTheme';
+import { BI_LIGHT, BI_TOOLTIP, createHatchPattern } from './biTheme';
 
 export function MonthlyHatchedBarCard({
   monthly,
@@ -17,8 +17,8 @@ export function MonthlyHatchedBarCard({
   const peakMonth =
     monthly.find((m) => m.orders === maxOrders)?.month ?? monthly.at(-1)?.month;
   const hatch = ready
-    ? createHatchPattern('#1a1f2e', 'rgba(255, 255, 255, 0.085)')
-    : '#1a1f2e';
+    ? createHatchPattern('#f2f4f8', 'rgba(17, 19, 24, 0.075)')
+    : '#f2f4f8';
 
   const option: EChartsOption = {
     animation: false,
@@ -35,28 +35,28 @@ export function MonthlyHatchedBarCard({
     },
     xAxis: {
       type: 'category',
-      data: monthly.map((m) => m.month),
+      data: monthly.map((m) => `T${Number(m.month.slice(5))}`),
       axisLine: { show: false },
       axisTick: { show: false },
-      axisLabel: { color: BI_DARK.muted, fontSize: 11 },
+      axisLabel: { color: BI_LIGHT.muted, fontSize: 11.5 },
     },
     yAxis: {
       type: 'value',
       minInterval: 10,
-      splitLine: { lineStyle: { color: '#1e2332', type: 'dashed' } },
-      axisLabel: { color: BI_DARK.muted, fontSize: 11 },
+      splitLine: { lineStyle: { color: BI_LIGHT.gridLine, type: 'dashed' } },
+      axisLabel: { color: BI_LIGHT.muted, fontSize: 11 },
     },
     series: [
       {
         type: 'bar',
-        barMaxWidth: 34,
+        barMaxWidth: 36,
         data: monthly.map((m) => {
           const isPeak = m.month === peakMonth;
           return {
             value: m.orders,
             itemStyle: isPeak
               ? {
-                  borderRadius: [10, 10, 5, 5],
+                  borderRadius: [12, 12, 6, 6],
                   color: {
                     type: 'linear',
                     x: 0,
@@ -64,20 +64,18 @@ export function MonthlyHatchedBarCard({
                     x2: 0,
                     y2: 1,
                     colorStops: [
-                      { offset: 0, color: '#8b5cf6' },
+                      { offset: 0, color: '#6d5df6' },
                       { offset: 1, color: '#4f46e5' },
                     ],
                   },
-                  borderColor: 'rgba(255,255,255,0.28)',
-                  borderWidth: 1,
                 }
               : {
-                  borderRadius: [10, 10, 5, 5],
+                  borderRadius: [12, 12, 6, 6],
                   color:
                     typeof hatch === 'string'
                       ? hatch
                       : { image: hatch, repeat: 'repeat' },
-                  borderColor: '#2c3349',
+                  borderColor: '#e2e5ef',
                   borderWidth: 1,
                 },
             label: isPeak
@@ -86,14 +84,12 @@ export function MonthlyHatchedBarCard({
                   position: 'top',
                   distance: 8,
                   formatter: `${m.orders} đơn`,
-                  backgroundColor: '#241e44',
-                  borderColor: '#7c6af6',
-                  borderWidth: 1,
+                  backgroundColor: '#111318',
                   borderRadius: 99,
-                  padding: [3, 8],
-                  color: '#e4dcff',
-                  fontSize: 10.5,
-                  fontWeight: 600,
+                  padding: [4, 10],
+                  color: '#ffffff',
+                  fontSize: 11,
+                  fontWeight: 500,
                 }
               : { show: false },
           };
@@ -103,13 +99,15 @@ export function MonthlyHatchedBarCard({
   };
 
   return (
-    <section className="panel min-w-0 p-5 sm:p-6">
-      <h2 className="text-[15px] font-semibold text-foreground">
-        Giao dịch theo thời gian
-      </h2>
-      <p className="mb-4 mt-1 text-xs leading-5 text-brand-muted">
-        Số đơn tạo theo tháng (gồm cả đơn đã hủy) · cột nổi là tháng cao điểm
-      </p>
+    <section className="panel min-w-0 p-6">
+      <div className="mb-4 flex items-center justify-between gap-2">
+        <h2 className="text-[15.5px] font-medium text-foreground">
+          Giao dịch theo thời gian
+        </h2>
+        <span className="rounded-full border border-brand-border bg-[#fafbfc] px-2.5 py-1 text-[11px] text-ink-secondary">
+          6 tháng gần nhất
+        </span>
+      </div>
       {!monthly.length ? (
         <div className="flex h-64 items-center justify-center text-sm text-brand-muted">
           Chưa có dữ liệu trong phạm vi này.

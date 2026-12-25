@@ -3,7 +3,7 @@
 import type { EChartsOption } from 'echarts';
 import { EChartBox } from '@/components/bi/EChartBox';
 import type { AnalyticsData } from '@/modules/admin/analytics.service';
-import { BI_DARK, BI_PALETTE, BI_TOOLTIP } from './biTheme';
+import { BI_LIGHT, BI_PALETTE, BI_TOOLTIP } from './biTheme';
 
 export function SourceDonutCard({
   sources,
@@ -27,11 +27,11 @@ export function SourceDonutCard({
     },
     title: {
       text: total.toLocaleString('vi-VN'),
-      subtext: 'Tổng sự kiện',
+      subtext: 'Sự kiện',
       left: 'center',
-      top: '38%',
-      textStyle: { color: BI_DARK.ink, fontSize: 24, fontWeight: 700 },
-      subtextStyle: { color: BI_DARK.muted, fontSize: 11 },
+      top: '36%',
+      textStyle: { color: BI_LIGHT.ink, fontSize: 26, fontWeight: 400 },
+      subtextStyle: { color: BI_LIGHT.muted, fontSize: 11 },
       itemGap: 4,
     },
     series: [
@@ -53,14 +53,14 @@ export function SourceDonutCard({
   };
 
   return (
-    <section className="panel flex min-w-0 flex-col justify-between p-5 sm:p-6">
-      <div>
-        <h2 className="text-[15px] font-semibold text-foreground">
+    <section className="panel flex min-w-0 flex-col justify-between p-6">
+      <div className="mb-4 flex items-center justify-between gap-2">
+        <h2 className="text-[15.5px] font-medium text-foreground">
           Nguồn truy cập UTM
         </h2>
-        <p className="mt-1 text-xs leading-5 text-brand-muted">
-          Tỷ trọng sự kiện theo nguồn chiến dịch đầu học kỳ
-        </p>
+        <span className="rounded-full border border-brand-border bg-[#fafbfc] px-2.5 py-1 text-[11px] text-ink-secondary">
+          {sorted.length} nguồn
+        </span>
       </div>
 
       {!sorted.length ? (
@@ -68,9 +68,13 @@ export function SourceDonutCard({
           Chưa có dữ liệu trong phạm vi này.
         </div>
       ) : (
-        <div className="my-auto grid items-center gap-5 pt-4 sm:grid-cols-[200px_1fr]">
-          <div className="mx-auto w-[200px]">
-            {ready ? <EChartBox option={option} height={210} /> : <div className="h-[210px]" />}
+        <div className="my-auto grid items-center gap-5 pt-2 sm:grid-cols-[195px_1fr]">
+          <div className="mx-auto w-[195px]">
+            {ready ? (
+              <EChartBox option={option} height={205} />
+            ) : (
+              <div className="h-[205px]" />
+            )}
           </div>
           <ul className="space-y-3 text-xs">
             {sorted.map((s, idx) => {
@@ -86,8 +90,8 @@ export function SourceDonutCard({
                   <span className="truncate font-mono text-[11.5px] text-ink-secondary">
                     {s.name}
                   </span>
-                  <span className="flex-1 border-b border-dashed border-[#272e42]" />
-                  <span className="font-semibold tabular-nums text-foreground">
+                  <span className="flex-1 border-b border-dashed border-[#e1e4ec]" />
+                  <span className="font-medium tabular-nums text-foreground">
                     {pct}%
                   </span>
                 </li>

@@ -33,20 +33,20 @@ export default async function Audit({
           aria-label="Tìm hành động hoặc người thực hiện"
           defaultValue={query.q}
           placeholder="Tìm hành động, lý do hoặc người thực hiện…"
-          className="min-w-48 flex-1 rounded-xl border border-brand-border bg-[#0e1118] px-4 text-sm text-foreground"
+          className="min-w-48 flex-1 rounded-xl border border-brand-border bg-surface px-4 text-sm text-foreground"
         />
         <select
           name="risk"
           aria-label="Mức rủi ro"
           defaultValue={query.risk}
-          className="rounded-xl border border-brand-border bg-[#0e1118] px-3.5 text-sm text-foreground"
+          className="rounded-xl border border-brand-border bg-surface px-3.5 text-sm text-foreground"
         >
           <option value="">Mọi mức rủi ro</option>
           <option value="HIGH">Cao</option>
           <option value="MEDIUM">Trung bình</option>
           <option value="LOW">Thấp</option>
         </select>
-        <button className="admin-cta min-h-11 rounded-xl px-5 text-sm font-semibold">
+        <button className="admin-cta min-h-11 rounded-xl px-5 text-sm font-medium">
           Áp dụng
         </button>
       </form>

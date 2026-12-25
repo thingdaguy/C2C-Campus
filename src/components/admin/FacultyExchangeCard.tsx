@@ -6,7 +6,7 @@ import { Search } from 'lucide-react';
 import { EChartBox } from '@/components/bi/EChartBox';
 import type { AnalyticsData } from '@/modules/admin/analytics.service';
 import { money } from './shared';
-import { BI_DARK, BI_PALETTE, BI_TOOLTIP } from './bi/biTheme';
+import { BI_LIGHT, BI_PALETTE, BI_TOOLTIP } from './bi/biTheme';
 
 export function FacultyExchangeCard({
   network,
@@ -41,12 +41,12 @@ export function FacultyExchangeCard({
       ...buyerNames.map((f) => ({
         name: `${f} (Mua)`,
         depth: 0,
-        itemStyle: { color: colorOf(f), borderColor: '#12151e', borderWidth: 1 },
+        itemStyle: { color: colorOf(f), borderColor: '#ffffff', borderWidth: 1 },
       })),
       ...sellerNames.map((f) => ({
         name: `${f} (Bán)`,
         depth: 1,
-        itemStyle: { color: colorOf(f), borderColor: '#12151e', borderWidth: 1 },
+        itemStyle: { color: colorOf(f), borderColor: '#ffffff', borderWidth: 1 },
       })),
     ];
 
@@ -96,11 +96,11 @@ export function FacultyExchangeCard({
           draggable: false,
           emphasis: {
             focus: 'adjacency',
-            lineStyle: { opacity: 0.78 },
+            lineStyle: { opacity: 0.72 },
           },
-          lineStyle: { color: 'source', curveness: 0.5, opacity: 0.36 },
+          lineStyle: { color: 'source', curveness: 0.5, opacity: 0.34 },
           label: {
-            color: BI_DARK.ink,
+            color: BI_LIGHT.ink,
             fontSize: 11.5,
             fontWeight: 500,
             formatter: (p: unknown) => {
@@ -116,14 +116,14 @@ export function FacultyExchangeCard({
   }, [filteredLinks]);
 
   return (
-    <section className="panel flex min-w-0 flex-col justify-between p-5 sm:p-6">
-      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+    <section className="panel flex min-w-0 flex-col justify-between p-6">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-[15px] font-semibold text-foreground">
+          <h2 className="text-[15.5px] font-medium text-foreground">
             Trao đổi giữa các khoa
           </h2>
-          <p className="mt-1 text-xs leading-5 text-brand-muted">
-            Trái: Khoa mua · Phải: Khoa bán. Rê vào dải nối để xem số đơn &amp; giá trị.
+          <p className="mt-0.5 text-xs text-brand-muted">
+            Trái: Khoa mua · Phải: Khoa bán
           </p>
         </div>
         <label className="relative flex items-center">
@@ -137,7 +137,7 @@ export function FacultyExchangeCard({
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Tìm khoa (VD: CNTT)…"
             aria-label="Tìm khoa trong biểu đồ trao đổi"
-            className="min-h-9 h-9 w-44 rounded-lg border border-brand-border bg-[#0e1118] pl-8 pr-3 text-xs text-foreground"
+            className="min-h-9 h-9 w-44 rounded-full border border-brand-border bg-[#fafbfc] pl-8 pr-3 text-xs text-foreground"
           />
         </label>
       </div>

@@ -52,7 +52,7 @@ export default async function Overview() {
     d.orders.find((x) => x.status === 'PAID')?._count ?? 0;
 
   const deltaLabel =
-    d.momDelta >= 0 ? `+${d.momDelta}% tháng cuối` : `${d.momDelta}% tháng cuối`;
+    d.momDelta >= 0 ? `+${d.momDelta}%` : `${d.momDelta}%`;
   const deltaTone =
     d.momDelta >= 0
       ? 'border-success-border bg-success-soft text-success'
@@ -62,14 +62,14 @@ export default async function Overview() {
     {
       label: 'Giá trị giao dịch',
       value: money(gmv),
-      badge: deltaLabel,
+      badge: `${deltaLabel} tháng cuối`,
       badgeTone: deltaTone,
       sub: `${totalOrders} đơn trong 6 tháng`,
       href: '/admin/bi',
       icon: ShoppingBag,
     },
     {
-      label: 'Tiền đang giữ (Escrow)',
+      label: 'Tiền đang giữ',
       value: money(held),
       badge: `${paidOrdersCount} đơn đã TT`,
       badgeTone: 'border-warning-border bg-warning-soft text-warning',
@@ -78,18 +78,18 @@ export default async function Overview() {
       icon: Wallet,
     },
     {
-      label: 'Tin đăng hoạt động',
+      label: 'Tin đang mở',
       value: String(d.active),
       badge: `${d.hidden} đã ẩn`,
-      badgeTone: 'border-[#333c57] bg-[#1a1f30] text-brand',
-      sub: `${d.users} sinh viên đang hoạt động`,
+      badgeTone: 'border-[#ddd8fe] bg-[#f3f1ff] text-[#5b46f6]',
+      sub: `${d.users} sinh viên hoạt động`,
       href: '/admin/moderation',
       icon: ShieldCheck,
     },
     {
-      label: 'Yêu cầu giải ngân',
+      label: 'Chờ giải ngân',
       value: money(d.pending._sum.amount ?? 0),
-      badge: `${d.pending._count} chờ xử lý`,
+      badge: `${d.pending._count} yêu cầu`,
       badgeTone:
         d.pending._count > 0
           ? 'border-warning-border bg-warning-soft text-warning'
@@ -104,14 +104,14 @@ export default async function Overview() {
     <>
       <PageHeading
         title="Tổng quan điều hành"
-        description={`Chào ${user?.fullName.split(' ').at(-1)}, theo dõi dòng tiền, nhịp độ giao dịch và sức khỏe cộng đồng Campus C2C.`}
+        description={`Chào ${user?.fullName.split(' ').at(-1)}, theo dõi dòng tiền, nhịp độ giao dịch và sức khỏe sàn Campus C2C.`}
       >
         <Link
           href="/admin/bi"
-          className="admin-cta inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold"
+          className="admin-cta inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-xs font-medium"
         >
           Mở Studio BI
-          <ArrowUpRight size={16} />
+          <ArrowUpRight size={15} />
         </Link>
       </PageHeading>
 
@@ -119,25 +119,25 @@ export default async function Overview() {
         {kpis.map((k) => (
           <section key={k.label} className="panel flex flex-col justify-between p-5">
             <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-2 text-xs font-medium text-ink-secondary">
+              <span className="inline-flex items-center gap-2 text-[12.5px] font-medium text-ink-secondary">
                 <k.icon size={15} className="text-brand-muted" />
                 {k.label}
               </span>
               <Link
                 href={k.href}
                 aria-label={`Xem chi tiết ${k.label}`}
-                className="flex size-8 items-center justify-center rounded-full border border-brand-border bg-[#161b28] text-ink-secondary transition-colors hover:border-brand hover:text-foreground"
+                className="flex size-8 items-center justify-center rounded-full border border-brand-border bg-[#fafbfc] text-ink-secondary transition-colors hover:border-foreground hover:text-foreground"
               >
                 <ArrowUpRight size={14} />
               </Link>
             </div>
 
-            <div className="mt-5 flex flex-wrap items-baseline justify-between gap-2">
-              <p className="text-[28px] font-semibold leading-none tracking-[-0.03em] tabular-nums text-foreground">
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
+              <p className="metric-num text-[30px] leading-none text-foreground">
                 {k.value}
               </p>
               <span
-                className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tabular-nums ${k.badgeTone}`}
+                className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-medium tabular-nums ${k.badgeTone}`}
               >
                 {k.badge}
               </span>
@@ -149,21 +149,34 @@ export default async function Overview() {
       </div>
 
       <div className="mt-6 grid gap-6 xl:grid-cols-[1.55fr_1fr]">
-        <section className="panel min-w-0 p-5 sm:p-6">
-          <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
+        <section className="panel min-w-0 p-6">
+          <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h2 className="text-[15px] font-semibold text-foreground">
+              <h2 className="text-[15.5px] font-medium text-foreground">
                 Lưu lượng giao dịch 6 tháng
               </h2>
-              <p className="mt-1 text-xs text-brand-muted">
-                Số đơn tạo theo tháng · cột sáng đánh dấu tháng cao điểm
-              </p>
+              <div className="mt-2 flex items-center gap-3">
+                <span className="metric-num text-[34px] leading-none text-foreground">
+                  {totalOrders}
+                </span>
+                <span
+                  className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium tabular-nums ${deltaTone}`}
+                >
+                  {deltaLabel} so với tháng trước
+                </span>
+              </div>
             </div>
-            <span
-              className={`rounded-full border px-3 py-1 text-[11.5px] font-semibold tabular-nums ${deltaTone}`}
-            >
-              {deltaLabel}
-            </span>
+            <div className="inline-flex rounded-full border border-brand-border bg-[#f6f7fa] p-1 text-xs">
+              <span className="rounded-full bg-[#111318] px-3 py-1 font-medium text-white">
+                6 tháng
+              </span>
+              <Link
+                href="/admin/bi"
+                className="rounded-full px-3 py-1 text-ink-secondary hover:text-foreground"
+              >
+                Chi tiết BI
+              </Link>
+            </div>
           </div>
           <OverviewTrendChart monthly={d.monthly} />
         </section>
@@ -182,31 +195,29 @@ export default async function Overview() {
         />
 
         <section className="panel flex flex-col justify-between p-6">
-          <div>
-            <h2 className="text-[15px] font-semibold text-foreground">
-              Cơ cấu danh mục tin mở
+          <div className="mb-4 flex items-center justify-between gap-2">
+            <h2 className="text-[15.5px] font-medium text-foreground">
+              Cơ cấu danh mục
             </h2>
-            <p className="mt-1 mb-5 text-xs text-brand-muted">
-              Phân bổ giáo trình, thiết bị và bộ kit đang đăng
-            </p>
+            <span className="rounded-full border border-brand-border bg-[#fafbfc] px-2.5 py-1 text-[11px] text-ink-secondary">
+              Tin đang mở
+            </span>
           </div>
           <CategoryDonutWidget categories={d.categories} />
+          <p className="panel-well mt-4 px-3.5 py-2.5 text-xs text-ink-secondary">
+            Danh mục cân bằng đều giữa giáo trình, thiết bị và bộ kit.
+          </p>
         </section>
 
         <section className="panel flex flex-col justify-between p-6">
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <h2 className="text-[15px] font-semibold text-foreground">
-                Chất lượng hoàn tất đơn
-              </h2>
-              <p className="mt-1 text-xs text-brand-muted">
-                Tỷ lệ giao dịch thành công trên toàn sàn
-              </p>
-            </div>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-[15.5px] font-medium text-foreground">
+              Chất lượng hoàn tất
+            </h2>
             <Link
               href="/admin/orders"
               aria-label="Xem danh sách đơn hàng"
-              className="flex size-8 items-center justify-center rounded-full border border-brand-border bg-[#161b28] text-ink-secondary hover:border-brand hover:text-foreground"
+              className="flex size-8 items-center justify-center rounded-full border border-brand-border bg-[#fafbfc] text-ink-secondary hover:border-foreground hover:text-foreground"
             >
               <ArrowUpRight size={14} />
             </Link>
@@ -221,23 +232,17 @@ export default async function Overview() {
           </div>
 
           <div className="grid grid-cols-3 gap-2 text-center text-xs">
-            <div className="rounded-xl border border-brand-border bg-[#0e1118] py-2">
-              <p className="font-semibold tabular-nums text-success">
-                {completedCount}
-              </p>
-              <p className="mt-0.5 text-[11px] text-brand-muted">Hoàn tất</p>
+            <div className="panel-well py-2">
+              <p className="metric-num text-lg text-success">{completedCount}</p>
+              <p className="text-[11px] text-brand-muted">Hoàn tất</p>
             </div>
-            <div className="rounded-xl border border-brand-border bg-[#0e1118] py-2">
-              <p className="font-semibold tabular-nums text-warning">
-                {paidOrdersCount}
-              </p>
-              <p className="mt-0.5 text-[11px] text-brand-muted">Đang giữ</p>
+            <div className="panel-well py-2">
+              <p className="metric-num text-lg text-warning">{paidOrdersCount}</p>
+              <p className="text-[11px] text-brand-muted">Đang giữ</p>
             </div>
-            <div className="rounded-xl border border-brand-border bg-[#0e1118] py-2">
-              <p className="font-semibold tabular-nums text-danger">
-                {cancelledCount}
-              </p>
-              <p className="mt-0.5 text-[11px] text-brand-muted">Đã hủy</p>
+            <div className="panel-well py-2">
+              <p className="metric-num text-lg text-danger">{cancelledCount}</p>
+              <p className="text-[11px] text-brand-muted">Đã hủy</p>
             </div>
           </div>
         </section>
@@ -245,18 +250,13 @@ export default async function Overview() {
 
       <div className="mt-6 grid gap-6 xl:grid-cols-[1.55fr_1fr]">
         <section className="panel min-w-0 overflow-hidden">
-          <div className="flex items-center justify-between border-b border-brand-border px-6 py-4">
-            <div>
-              <h2 className="text-[15px] font-semibold text-foreground">
-                Giao dịch mới nhất
-              </h2>
-              <p className="mt-0.5 text-xs text-brand-muted">
-                Cập nhật trực tiếp từ sổ cái đơn hàng
-              </p>
-            </div>
+          <div className="flex items-center justify-between border-b border-[#eef0f4] px-6 py-4">
+            <h2 className="text-[15.5px] font-medium text-foreground">
+              Giao dịch mới nhất
+            </h2>
             <Link
               href="/admin/orders"
-              className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline"
+              className="inline-flex items-center gap-1 text-xs font-medium text-brand hover:underline"
             >
               Tất cả đơn hàng
               <ArrowUpRight size={14} />
@@ -278,7 +278,7 @@ export default async function Overview() {
                   <tr key={r.id}>
                     <td>
                       <Link
-                        className="whitespace-nowrap font-mono text-xs font-semibold text-brand hover:underline"
+                        className="whitespace-nowrap font-mono text-xs font-medium text-brand hover:underline"
                         href={`/admin/orders/${r.id}`}
                       >
                         {r.orderCode}
@@ -298,7 +298,7 @@ export default async function Overview() {
                     <td className="max-w-44 truncate text-xs text-ink-secondary">
                       {r.meetingPoint.buildingName}
                     </td>
-                    <td className="whitespace-nowrap font-semibold tabular-nums text-foreground">
+                    <td className="whitespace-nowrap font-medium tabular-nums text-foreground">
                       {money(r.totalAmount)}
                     </td>
                     <td>
@@ -316,17 +316,17 @@ export default async function Overview() {
           <div className="panel flex flex-1 flex-col justify-between p-6">
             <div>
               <div className="flex items-center justify-between gap-2">
-                <h2 className="text-[15px] font-semibold text-foreground">
+                <h2 className="text-[15.5px] font-medium text-foreground">
                   Hàng chờ giải ngân
                 </h2>
                 <Link
                   href="/admin/withdrawals"
-                  className="text-xs font-semibold text-brand hover:underline"
+                  className="text-xs font-medium text-brand hover:underline"
                 >
                   Xử lý ngay
                 </Link>
               </div>
-              <p className="mt-3 text-[30px] font-semibold leading-none tracking-[-0.03em] tabular-nums text-foreground">
+              <p className="metric-num mt-4 text-[34px] leading-none text-foreground">
                 {money(d.pending._sum.amount ?? 0)}
               </p>
               <p className="mt-2 text-xs text-brand-muted">
@@ -343,13 +343,13 @@ export default async function Overview() {
           </div>
 
           <div className="panel p-6">
-            <div className="flex items-start justify-between gap-3">
+            <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <span className="flex size-10 items-center justify-center rounded-xl border border-danger-border bg-danger-soft text-danger">
                   <ShieldAlert size={19} />
                 </span>
                 <div>
-                  <h2 className="text-[15px] font-semibold text-foreground">
+                  <h2 className="text-[15px] font-medium text-foreground">
                     Giám sát an toàn
                   </h2>
                   <p className="mt-0.5 text-xs text-brand-muted">
@@ -359,7 +359,7 @@ export default async function Overview() {
               </div>
               <Link
                 href="/admin/audit?risk=HIGH"
-                className="rounded-lg border border-brand-border bg-[#161b28] px-3 py-1.5 text-xs font-semibold text-foreground hover:border-brand"
+                className="rounded-full border border-brand-border bg-[#fafbfc] px-3.5 py-1.5 text-xs font-medium text-foreground hover:border-foreground"
               >
                 Mở nhật ký
               </Link>

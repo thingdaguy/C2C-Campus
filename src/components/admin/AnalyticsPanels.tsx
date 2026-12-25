@@ -28,14 +28,14 @@ export function AnalyticsPanels({ data }: { data: AnalyticsData }) {
       label: 'Giá trị giao dịch',
       value: money(data.kpis.amount),
       pill: 'Doanh số hợp lệ',
-      pillTone: 'border-[#333c57] bg-[#1a1f30] text-brand',
+      pillTone: 'border-[#ddd8fe] bg-[#f3f1ff] text-[#5b46f6]',
       icon: Wallet,
     },
     {
       label: 'Đơn hàng trong phạm vi',
       value: data.kpis.orders.toLocaleString('vi-VN'),
       pill: `${data.facultyNodes.length} khoa`,
-      pillTone: 'border-[#2b344d] bg-[#171d2c] text-ink-secondary',
+      pillTone: 'border-brand-border bg-[#fafbfc] text-ink-secondary',
       icon: ShoppingBag,
     },
     {
@@ -59,18 +59,16 @@ export function AnalyticsPanels({ data }: { data: AnalyticsData }) {
       <div className="mb-6 grid grid-cols-2 gap-4 xl:grid-cols-4">
         {cards.map((c) => (
           <section key={c.label} className="panel p-5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-2 text-xs font-medium text-ink-secondary">
-                <c.icon size={14} className="text-brand-muted" />
-                {c.label}
-              </span>
-            </div>
-            <div className="mt-4 flex flex-wrap items-baseline justify-between gap-2">
-              <p className="text-[26px] font-semibold leading-none tracking-[-0.03em] tabular-nums text-foreground">
+            <span className="inline-flex items-center gap-2 text-[12.5px] font-medium text-ink-secondary">
+              <c.icon size={14} className="text-brand-muted" />
+              {c.label}
+            </span>
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+              <p className="metric-num text-[28px] leading-none text-foreground">
                 {c.value}
               </p>
               <span
-                className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tabular-nums ${c.pillTone}`}
+                className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium tabular-nums ${c.pillTone}`}
               >
                 {c.pill}
               </span>
@@ -90,7 +88,7 @@ export function AnalyticsPanels({ data }: { data: AnalyticsData }) {
 
       <section className="panel mt-6 overflow-x-auto">
         <table className="data-table">
-          <caption className="border-b border-brand-border p-5 text-left text-[15px] font-semibold text-foreground">
+          <caption className="border-b border-[#eef0f4] p-5 text-left text-[15.5px] font-medium text-foreground">
             Chi tiết hiệu suất điểm hẹn
           </caption>
           <thead>
@@ -109,13 +107,13 @@ export function AnalyticsPanels({ data }: { data: AnalyticsData }) {
                 <td className="tabular-nums text-ink-secondary">{p.completed}</td>
                 <td>
                   <div className="flex items-center gap-3">
-                    <div className="h-2 w-28 overflow-hidden rounded-full bg-[#1b2131]">
+                    <div className="h-2 w-28 overflow-hidden rounded-full bg-[#eef0f5]">
                       <div
-                        className="h-full rounded-full bg-gradient-to-r from-[#0ea5e9] to-[#34d399]"
+                        className="h-full rounded-full bg-gradient-to-r from-[#5b46f6] to-[#0ea5e9]"
                         style={{ width: `${p.rate}%` }}
                       />
                     </div>
-                    <span className="font-semibold tabular-nums text-foreground">
+                    <span className="font-medium tabular-nums text-foreground">
                       {p.rate}%
                     </span>
                   </div>

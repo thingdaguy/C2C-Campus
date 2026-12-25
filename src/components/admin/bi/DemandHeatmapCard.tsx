@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import type { EChartsOption } from 'echarts';
 import { EChartBox } from '@/components/bi/EChartBox';
 import type { AnalyticsData } from '@/modules/admin/analytics.service';
-import { BI_DARK, BI_TOOLTIP } from './biTheme';
+import { BI_LIGHT, BI_TOOLTIP } from './biTheme';
 
 export function DemandHeatmapCard({
   demand,
@@ -36,7 +36,7 @@ export function DemandHeatmapCard({
       axisLine: { show: false },
       axisTick: { show: false },
       axisLabel: {
-        color: BI_DARK.muted,
+        color: BI_LIGHT.muted,
         fontSize: 11,
         formatter: (v: string) => v.slice(5),
       },
@@ -46,7 +46,7 @@ export function DemandHeatmapCard({
       data: courses,
       axisLine: { show: false },
       axisTick: { show: false },
-      axisLabel: { color: BI_DARK.secondary, fontSize: 11, fontFamily: 'monospace' },
+      axisLabel: { color: BI_LIGHT.secondary, fontSize: 11, fontFamily: 'monospace' },
     },
     visualMap: {
       min: 0,
@@ -57,9 +57,9 @@ export function DemandHeatmapCard({
       itemWidth: 12,
       itemHeight: 110,
       text: ['Cao', 'Thấp'],
-      textStyle: { color: BI_DARK.muted, fontSize: 11 },
+      textStyle: { color: BI_LIGHT.muted, fontSize: 11 },
       inRange: {
-        color: ['#1a1e2b', '#352b7a', '#6d5df6', '#a78bfa'],
+        color: ['#f1f2f8', '#cfc7fe', '#8b79ff', '#5b46f6'],
       },
     },
     series: [
@@ -71,13 +71,13 @@ export function DemandHeatmapCard({
           d.count,
         ]),
         itemStyle: {
-          borderRadius: 5,
-          borderColor: '#12151e',
-          borderWidth: 2,
+          borderRadius: 6,
+          borderColor: '#ffffff',
+          borderWidth: 2.5,
         },
         label: {
           show: true,
-          color: '#f3f6fc',
+          color: '#111318',
           fontSize: 10.5,
           fontWeight: 500,
         },
@@ -96,18 +96,13 @@ export function DemandHeatmapCard({
   }
 
   return (
-    <section className="panel min-w-0 p-5 sm:p-6 xl:col-span-2">
-      <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <h2 className="text-[15px] font-semibold text-foreground">
-            Nhu cầu theo học phần
-          </h2>
-          <p className="mt-1 text-xs text-brand-muted">
-            Mật độ sự kiện theo tuần bắt đầu thứ Hai · bấm vào một ô để lọc nhanh học phần
-          </p>
-        </div>
-        <span className="rounded-full border border-brand-border bg-[#171b28] px-3 py-1 text-[11px] text-ink-secondary">
-          {courses.length} học phần · {weeks.length} tuần
+    <section className="panel min-w-0 p-6 xl:col-span-2">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-[15.5px] font-medium text-foreground">
+          Nhu cầu theo học phần
+        </h2>
+        <span className="rounded-full border border-brand-border bg-[#fafbfc] px-3 py-1 text-[11px] text-ink-secondary">
+          {courses.length} học phần · {weeks.length} tuần · bấm ô để lọc
         </span>
       </div>
 

@@ -1,45 +1,45 @@
-export const BI_DARK = {
-  surface: '#12151e',
-  well: '#1a1f2d',
-  border: '#252b3d',
-  ink: '#f3f6fc',
-  secondary: '#a7b1c4',
-  muted: '#7f8aa1',
-  violet: '#8b5cf6',
-  violetBright: '#a78bfa',
-  indigo: '#6d5df6',
-  sky: '#38bdf8',
-  emerald: '#34d399',
-  amber: '#fbbf24',
-  coral: '#fb7185',
+export const BI_LIGHT = {
+  surface: '#ffffff',
+  well: '#f2f4f8',
+  border: '#e5e7ef',
+  gridLine: '#eceff4',
+  ink: '#111318',
+  secondary: '#4b5162',
+  muted: '#767c8e',
+  violet: '#5b46f6',
+  violetSoft: '#7c69ff',
+  indigo: '#4338ca',
+  sky: '#0ea5e9',
+  emerald: '#16a34a',
+  amber: '#d97706',
+  coral: '#e11d48',
 } as const;
 
 export const BI_PALETTE = [
+  '#5b46f6',
+  '#0ea5e9',
+  '#10b981',
+  '#f59e0b',
+  '#f43f5e',
   '#8b5cf6',
-  '#38bdf8',
-  '#34d399',
-  '#fbbf24',
-  '#fb7185',
-  '#a78bfa',
-  '#2dd4bf',
-  '#60a5fa',
+  '#14b8a6',
+  '#3b82f6',
 ] as const;
 
 export const BI_TOOLTIP = {
-  backgroundColor: '#161a26',
-  borderColor: '#2c344a',
+  backgroundColor: '#111318',
+  borderColor: '#242834',
   borderWidth: 1,
-  textStyle: { color: '#f3f6fc', fontSize: 12 },
+  textStyle: { color: '#f4f4f6', fontSize: 12 },
   padding: [10, 12] as [number, number],
 };
 
 /**
- * Generates a subtle diagonal hatched canvas pattern for dark ECharts bars,
- * matching the obsidian studio aesthetic without flat fills.
+ * Generates a subtle diagonal hatched canvas pattern for light ECharts bars.
  */
 export function createHatchPattern(
-  bgColor = '#1b202e',
-  stripeColor = 'rgba(255, 255, 255, 0.08)',
+  bgColor = '#f2f4f8',
+  stripeColor = 'rgba(17, 19, 24, 0.075)',
 ): HTMLCanvasElement | string {
   if (typeof document === 'undefined') return bgColor;
   const canvas = document.createElement('canvas');
@@ -51,7 +51,7 @@ export function createHatchPattern(
   ctx.fillStyle = bgColor;
   ctx.fillRect(0, 0, 10, 10);
   ctx.strokeStyle = stripeColor;
-  ctx.lineWidth = 1.4;
+  ctx.lineWidth = 1.3;
   ctx.beginPath();
   ctx.moveTo(-2, 10);
   ctx.lineTo(10, -2);

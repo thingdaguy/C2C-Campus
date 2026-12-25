@@ -3,7 +3,7 @@
 import type { EChartsOption } from 'echarts';
 import { EChartBox } from '@/components/bi/EChartBox';
 import type { AnalyticsData } from '@/modules/admin/analytics.service';
-import { BI_DARK, BI_TOOLTIP } from './biTheme';
+import { BI_LIGHT, BI_TOOLTIP } from './biTheme';
 
 export function MeetingPointCard({
   points,
@@ -29,28 +29,33 @@ export function MeetingPointCard({
     xAxis: {
       type: 'value',
       max: 100,
-      splitLine: { lineStyle: { color: '#1e2332', type: 'dashed' } },
-      axisLabel: { color: BI_DARK.muted, fontSize: 11, formatter: '{value}%' },
+      splitLine: { lineStyle: { color: BI_LIGHT.gridLine, type: 'dashed' } },
+      axisLabel: { color: BI_LIGHT.muted, fontSize: 11, formatter: '{value}%' },
     },
     yAxis: {
       type: 'category',
       data: points.map((p) => p.name),
       axisLine: { show: false },
       axisTick: { show: false },
-      axisLabel: { color: BI_DARK.secondary, width: 130, overflow: 'truncate', fontSize: 11.5 },
+      axisLabel: {
+        color: BI_LIGHT.secondary,
+        width: 130,
+        overflow: 'truncate',
+        fontSize: 11.5,
+      },
     },
     series: [
       {
         type: 'bar',
         barMaxWidth: 16,
         showBackground: true,
-        backgroundStyle: { color: '#1a1f2d', borderRadius: 8 },
+        backgroundStyle: { color: '#f1f3f7', borderRadius: 8 },
         label: {
           show: true,
           position: 'right',
-          color: BI_DARK.ink,
-          fontSize: 11,
-          fontWeight: 600,
+          color: BI_LIGHT.ink,
+          fontSize: 11.5,
+          fontWeight: 500,
           formatter: '{c}%',
         },
         data: points.map((p) => ({
@@ -65,8 +70,8 @@ export function MeetingPointCard({
               x2: 1,
               y2: 0,
               colorStops: [
-                { offset: 0, color: '#0ea5e9' },
-                { offset: 1, color: '#34d399' },
+                { offset: 0, color: '#5b46f6' },
+                { offset: 1, color: '#0ea5e9' },
               ],
             },
           },
@@ -76,13 +81,15 @@ export function MeetingPointCard({
   };
 
   return (
-    <section className="panel min-w-0 p-5 sm:p-6">
-      <h2 className="text-[15px] font-semibold text-foreground">
-        Tỷ lệ hoàn tất theo điểm hẹn
-      </h2>
-      <p className="mb-4 mt-1 text-xs leading-5 text-brand-muted">
-        Đơn hoàn tất / tổng đơn tại từng điểm (bộ lọc UTM không áp dụng)
-      </p>
+    <section className="panel min-w-0 p-6">
+      <div className="mb-4 flex items-center justify-between gap-2">
+        <h2 className="text-[15.5px] font-medium text-foreground">
+          Tỷ lệ hoàn tất theo điểm hẹn
+        </h2>
+        <span className="rounded-full border border-brand-border bg-[#fafbfc] px-2.5 py-1 text-[11px] text-ink-secondary">
+          5 điểm HCMUTE
+        </span>
+      </div>
       {!hasData ? (
         <div className="flex h-64 items-center justify-center text-sm text-brand-muted">
           Chưa có dữ liệu trong phạm vi này.

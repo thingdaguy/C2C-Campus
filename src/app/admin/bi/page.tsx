@@ -65,7 +65,7 @@ export default async function BI({
             <select
               name={g.name}
               defaultValue={sp[g.name] ?? ''}
-              className="mt-2 w-full rounded-xl border border-brand-border bg-[#0e1118] px-3 text-sm text-foreground"
+              className="mt-2 w-full rounded-xl border border-brand-border bg-surface px-3 text-sm text-foreground"
             >
               <option value="">Tất cả</option>
               {g.items.map(([value, label]) => (
@@ -82,7 +82,7 @@ export default async function BI({
             type="date"
             name="dateFrom"
             defaultValue={sp.dateFrom ?? ''}
-            className="mt-2 w-full rounded-xl border border-brand-border bg-[#0e1118] px-3 text-sm text-foreground"
+            className="mt-2 w-full rounded-xl border border-brand-border bg-surface px-3 text-sm text-foreground"
           />
         </label>
         <label className="min-w-0 text-xs font-medium text-ink-secondary">
@@ -91,10 +91,10 @@ export default async function BI({
             type="date"
             name="dateTo"
             defaultValue={sp.dateTo ?? ''}
-            className="mt-2 w-full rounded-xl border border-brand-border bg-[#0e1118] px-3 text-sm text-foreground"
+            className="mt-2 w-full rounded-xl border border-brand-border bg-surface px-3 text-sm text-foreground"
           />
         </label>
-        <button className="admin-cta self-end rounded-xl px-5 py-2.5 text-sm font-semibold">
+        <button className="admin-cta self-end rounded-xl px-5 py-2.5 text-sm font-medium">
           Áp dụng
         </button>
       </form>
