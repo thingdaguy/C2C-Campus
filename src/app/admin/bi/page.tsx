@@ -4,7 +4,9 @@ import { getSessionUser } from '@/lib/auth/session';
 import { getAnalytics } from '@/modules/admin/analytics.service';
 import { AnalyticsPanels } from '@/components/admin/AnalyticsPanels';
 import { PageHeading } from '@/components/admin/shared';
+
 export const dynamic = 'force-dynamic';
+
 export default async function BI({
   searchParams,
 }: {
@@ -12,6 +14,7 @@ export default async function BI({
 }) {
   const user = await getSessionUser();
   if (user?.role !== 'ADMIN') redirect('/admin/moderation');
+
   const sp = await searchParams;
   const filters = {
     faculty: sp.faculty,
@@ -22,6 +25,7 @@ export default async function BI({
     dateTo: sp.dateTo,
   };
   const data = await getAnalytics(filters);
+
   const groups = [
     {
       name: 'faculty',
@@ -44,11 +48,12 @@ export default async function BI({
       items: data.options.sources.map((s) => [s, s]),
     },
   ];
+
   return (
     <>
       <PageHeading
         title="Phân tích hoạt động"
-        description="Hiểu nhu cầu học tập và cách sinh viên trao đổi trên sàn."
+        description="Theo dõi nhu cầu giáo trình, luồng trao đổi liên khoa và hiệu quả tiếp thị số theo thời gian thực."
       />
       <form className="panel mb-4 grid gap-4 p-5 sm:grid-cols-2 xl:grid-cols-[1fr_1fr_1fr_1fr_150px_150px_auto]">
         {groups.map((g) => (
@@ -60,7 +65,7 @@ export default async function BI({
             <select
               name={g.name}
               defaultValue={sp[g.name] ?? ''}
-              className="mt-2 w-full rounded-lg border border-brand-border bg-surface px-3 text-sm"
+              className="mt-2 w-full rounded-xl border border-brand-border bg-[#0e1118] px-3 text-sm text-foreground"
             >
               <option value="">Tất cả</option>
               {g.items.map(([value, label]) => (
@@ -77,7 +82,7 @@ export default async function BI({
             type="date"
             name="dateFrom"
             defaultValue={sp.dateFrom ?? ''}
-            className="mt-2 w-full rounded-lg border border-brand-border bg-surface px-3 text-sm"
+            className="mt-2 w-full rounded-xl border border-brand-border bg-[#0e1118] px-3 text-sm text-foreground"
           />
         </label>
         <label className="min-w-0 text-xs font-medium text-ink-secondary">
@@ -86,19 +91,18 @@ export default async function BI({
             type="date"
             name="dateTo"
             defaultValue={sp.dateTo ?? ''}
-            className="mt-2 w-full rounded-lg border border-brand-border bg-surface px-3 text-sm"
+            className="mt-2 w-full rounded-xl border border-brand-border bg-[#0e1118] px-3 text-sm text-foreground"
           />
         </label>
-        <button className="self-end rounded-xl bg-brand px-5 py-3 text-sm font-semibold text-surface">
+        <button className="admin-cta self-end rounded-xl px-5 py-2.5 text-sm font-semibold">
           Áp dụng
         </button>
       </form>
-      <div className="mb-7 flex flex-wrap items-center justify-between gap-2 text-xs text-brand-muted">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-2 text-xs text-brand-muted">
         <p>
-          UTM lọc sự kiện; điểm hẹn lọc giao dịch. Mỗi biểu đồ dùng đúng phạm vi
-          dữ liệu tương ứng.
+          Dữ liệu được tổng hợp trực tiếp từ máy chủ · UTM lọc sự kiện, điểm hẹn lọc giao dịch.
         </p>
-        <Link href="/admin/bi" className="font-semibold text-brand">
+        <Link href="/admin/bi" className="font-semibold text-brand hover:underline">
           Xóa bộ lọc
         </Link>
       </div>

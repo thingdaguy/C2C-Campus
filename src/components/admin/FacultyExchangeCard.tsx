@@ -1,45 +1,18 @@
 'use client';
 
-import dynamic from 'next/dynamic';
 import { useMemo, useState } from 'react';
 import type { EChartsOption } from 'echarts';
 import { Search } from 'lucide-react';
+import { EChartBox } from '@/components/bi/EChartBox';
 import type { AnalyticsData } from '@/modules/admin/analytics.service';
 import { money } from './shared';
-
-const Chart = dynamic(
-  () => import('@/components/bi/EChartBox').then((m) => m.EChartBox),
-  {
-    ssr: false,
-    loading: () => (
-      <div
-        className="flex h-72 items-center justify-center text-sm text-brand-muted"
-        role="status"
-      >
-        Đang tải biểu đồ…
-      </div>
-    ),
-  },
-);
-
-const FACULTY_PALETTE = [
-  '#0f4c81',
-  '#15803d',
-  '#b45309',
-  '#0369a1',
-  '#7c3aed',
-  '#be123c',
-  '#0d9488',
-  '#4f46e5',
-];
+import { BI_DARK, BI_PALETTE, BI_TOOLTIP } from './bi/biTheme';
 
 export function FacultyExchangeCard({
   network,
-  ink,
   ready,
 }: {
   network: AnalyticsData['network'];
-  ink: string;
   ready: boolean;
 }) {
   const [query, setQuery] = useState('');
@@ -61,19 +34,19 @@ export function FacultyExchangeCard({
     const allFaculties = [...new Set([...buyerNames, ...sellerNames])];
     const colorOf = (faculty: string) => {
       const idx = allFaculties.indexOf(faculty);
-      return FACULTY_PALETTE[(idx >= 0 ? idx : 0) % FACULTY_PALETTE.length];
+      return BI_PALETTE[(idx >= 0 ? idx : 0) % BI_PALETTE.length];
     };
 
     const nodes = [
       ...buyerNames.map((f) => ({
         name: `${f} (Mua)`,
         depth: 0,
-        itemStyle: { color: colorOf(f) },
+        itemStyle: { color: colorOf(f), borderColor: '#12151e', borderWidth: 1 },
       })),
       ...sellerNames.map((f) => ({
         name: `${f} (Bán)`,
         depth: 1,
-        itemStyle: { color: colorOf(f) },
+        itemStyle: { color: colorOf(f), borderColor: '#12151e', borderWidth: 1 },
       })),
     ];
 
@@ -87,10 +60,10 @@ export function FacultyExchangeCard({
     }));
 
     return {
-      textStyle: { fontFamily: 'sans-serif', color: ink },
       animation: false,
       aria: { enabled: true },
       tooltip: {
+        ...BI_TOOLTIP,
         trigger: 'item',
         triggerOn: 'mousemove',
         formatter: (params: unknown) => {
@@ -115,17 +88,21 @@ export function FacultyExchangeCard({
         {
           type: 'sankey',
           left: 10,
-          right: 115,
+          right: 120,
           top: 12,
           bottom: 12,
-          nodeWidth: 14,
+          nodeWidth: 12,
           nodeGap: 12,
           draggable: false,
-          emphasis: { focus: 'adjacency' },
-          lineStyle: { color: 'source', curveness: 0.5, opacity: 0.38 },
+          emphasis: {
+            focus: 'adjacency',
+            lineStyle: { opacity: 0.78 },
+          },
+          lineStyle: { color: 'source', curveness: 0.5, opacity: 0.36 },
           label: {
-            color: ink,
-            fontSize: 11,
+            color: BI_DARK.ink,
+            fontSize: 11.5,
+            fontWeight: 500,
             formatter: (p: unknown) => {
               const name = (p as { name?: string }).name ?? '';
               return name.replace(' (Mua)', '').replace(' (Bán)', '');
@@ -136,16 +113,17 @@ export function FacultyExchangeCard({
         },
       ],
     };
-  }, [filteredLinks, ink]);
+  }, [filteredLinks]);
 
   return (
-    <section className="panel min-w-0 p-5 sm:p-6">
+    <section className="panel flex min-w-0 flex-col justify-between p-5 sm:p-6">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="font-semibold">Trao đổi giữa các khoa</h2>
+          <h2 className="text-[15px] font-semibold text-foreground">
+            Trao đổi giữa các khoa
+          </h2>
           <p className="mt-1 text-xs leading-5 text-brand-muted">
-            Trái: Khoa người mua · Phải: Khoa người bán. Rê chuột vào dải nối để
-            xem số đơn &amp; giá trị.
+            Trái: Khoa mua · Phải: Khoa bán. Rê vào dải nối để xem số đơn &amp; giá trị.
           </p>
         </div>
         <label className="relative flex items-center">
@@ -159,7 +137,7 @@ export function FacultyExchangeCard({
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Tìm khoa (VD: CNTT)…"
             aria-label="Tìm khoa trong biểu đồ trao đổi"
-            className="h-9 w-44 rounded-lg border border-brand-border bg-canvas pl-8 pr-3 text-xs"
+            className="min-h-9 h-9 w-44 rounded-lg border border-brand-border bg-[#0e1118] pl-8 pr-3 text-xs text-foreground"
           />
         </label>
       </div>
@@ -171,7 +149,7 @@ export function FacultyExchangeCard({
             : 'Chưa có dữ liệu trong phạm vi này.'}
         </div>
       ) : ready ? (
-        <Chart option={option} height={320} />
+        <EChartBox option={option} height={310} />
       ) : (
         <div className="h-72" />
       )}

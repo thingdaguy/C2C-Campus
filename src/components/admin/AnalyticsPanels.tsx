@@ -1,339 +1,125 @@
 'use client';
-import dynamic from 'next/dynamic';
-import { useRouter } from 'next/navigation';
+
 import { useEffect, useState } from 'react';
-import type { EChartsOption } from 'echarts';
+import { Activity, CheckCircle2, ShoppingBag, Wallet } from 'lucide-react';
 import type { AnalyticsData } from '@/modules/admin/analytics.service';
 import { money } from './shared';
 import { FacultyExchangeCard } from './FacultyExchangeCard';
-
-const Chart = dynamic(
-  () => import('@/components/bi/EChartBox').then((m) => m.EChartBox),
-  {
-    ssr: false,
-    loading: () => (
-      <div
-        className="flex h-72 items-center justify-center text-sm text-brand-muted"
-        role="status"
-      >
-        Đang tải biểu đồ…
-      </div>
-    ),
-  },
-);
-
-const FACULTY_PALETTE = [
-  '#0f4c81',
-  '#15803d',
-  '#b45309',
-  '#0369a1',
-  '#7c3aed',
-  '#be123c',
-  '#0d9488',
-  '#4f46e5',
-];
+import { DemandHeatmapCard } from './bi/DemandHeatmapCard';
+import { MonthlyHatchedBarCard } from './bi/MonthlyHatchedBarCard';
+import { MeetingPointCard } from './bi/MeetingPointCard';
+import { SourceDonutCard } from './bi/SourceDonutCard';
+import { FunnelCard } from './bi/FunnelCard';
 
 export function AnalyticsPanels({ data }: { data: AnalyticsData }) {
-  const router = useRouter();
-  const [colors, setColors] = useState<string[]>([]);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    const id = requestAnimationFrame(() => {
-      const s = getComputedStyle(document.documentElement);
-      setColors(
-        [
-          '--brand',
-          '--brand-secondary',
-          '--success',
-          '--brand-soft',
-          '--foreground',
-        ].map((k) => s.getPropertyValue(k).trim()),
-      );
-    });
+    const id = requestAnimationFrame(() => setReady(true));
     return () => cancelAnimationFrame(id);
   }, []);
 
-  const [brand, secondary, success, soft, ink] = colors;
-  const courses = [...new Set(data.demand.map((d) => d.course))];
-  const weeks = [...new Set(data.demand.map((d) => d.week))].sort();
+  const completionPct = data.kpis.orders
+    ? Math.round((data.kpis.completed / data.kpis.orders) * 100)
+    : 0;
 
-  const base: EChartsOption = {
-    color: [brand, secondary, success, ...FACULTY_PALETTE],
-    textStyle: { fontFamily: 'sans-serif', color: ink },
-    tooltip: { trigger: 'item' },
-    animation: false,
-    aria: { enabled: true },
-  };
-  const grid = { left: 15, right: 20, top: 20, bottom: 25, containLabel: true };
-
-  const heat: EChartsOption = {
-    ...base,
-    grid: { ...grid, bottom: 65 },
-    xAxis: {
-      type: 'category',
-      data: weeks,
-      axisLabel: { formatter: (v: string) => v.slice(5) },
-    },
-    yAxis: { type: 'category', data: courses },
-    visualMap: {
-      min: 0,
-      max: Math.max(1, ...data.demand.map((x) => x.count)),
-      orient: 'horizontal',
-      left: 'center',
-      bottom: 0,
-      inRange: { color: [soft, brand] },
-    },
-    series: [
-      {
-        type: 'heatmap',
-        data: data.demand.map((d) => [
-          weeks.indexOf(d.week),
-          courses.indexOf(d.course),
-          d.count,
-        ]),
-        label: { show: true },
-      },
-    ],
-  };
-
-  const point: EChartsOption = {
-    ...base,
-    grid,
-    xAxis: {
-      type: 'value',
-      max: 100,
-      axisLabel: { formatter: '{value}%' },
-    },
-    yAxis: {
-      type: 'category',
-      data: data.points.map((p) => p.name),
-      axisLabel: { width: 125, overflow: 'truncate' },
-    },
-    series: [
-      {
-        type: 'bar',
-        barMaxWidth: 18,
-        data: data.points.map((p) => ({
-          name: p.name,
-          value: p.rate,
-          itemStyle: { color: brand, borderRadius: [0, 5, 5, 0] },
-        })),
-      },
-    ],
-  };
-
-  const trend: EChartsOption = {
-    ...base,
-    grid,
-    tooltip: { trigger: 'axis' },
-    xAxis: { type: 'category', data: data.monthly.map((m) => m.month) },
-    yAxis: { type: 'value', minInterval: 1 },
-    series: [
-      {
-        name: 'Đơn hàng',
-        type: 'line',
-        smooth: true,
-        symbolSize: 8,
-        areaStyle: { opacity: 0.12 },
-        data: data.monthly.map((m) => m.orders),
-        lineStyle: { width: 3 },
-      },
-    ],
-  };
-
-  const sources: EChartsOption = {
-    ...base,
-    legend: { bottom: 0, type: 'scroll' },
-    series: [
-      {
-        name: 'Sự kiện',
-        type: 'pie',
-        radius: ['42%', '65%'],
-        center: ['50%', '42%'],
-        label: { show: false },
-        data: data.sources,
-      },
-    ],
-  };
-
-  const funnelMax = Math.max(1, data.funnel[0]?.count ?? 1);
-  const funnelOption: EChartsOption = {
-    ...base,
-    grid: { ...grid, left: 20, right: 76 },
-    tooltip: {
-      trigger: 'axis',
-      formatter: (params: unknown) => {
-        const arr = params as Array<{ name: string; value: number }>;
-        const item = arr[0];
-        if (!item) return '';
-        const pct = Math.round((item.value / funnelMax) * 100);
-        return `<b>${item.name}</b><br/>Số lượt: ${item.value} (${pct}% so với xem trang)`;
-      },
-    },
-    xAxis: { type: 'value', minInterval: 1 },
-    yAxis: {
-      type: 'category',
-      inverse: true,
-      data: data.funnel.map((f) => f.label),
-    },
-    series: [
-      {
-        type: 'bar',
-        barMaxWidth: 22,
-        label: {
-          show: true,
-          position: 'right',
-          formatter: (p: unknown) => {
-            const d = p as { value?: number };
-            const v = d.value ?? 0;
-            return `${v} (${Math.round((v / funnelMax) * 100)}%)`;
-          },
-        },
-        data: data.funnel.map((f, idx) => ({
-          value: f.count,
-          itemStyle: {
-            color: FACULTY_PALETTE[idx % FACULTY_PALETTE.length],
-            borderRadius: [0, 6, 6, 0],
-          },
-        })),
-      },
-    ],
-  };
-
-  function selectCourse(event: unknown) {
-    const e = event as { data?: number[] };
-    if (!e.data) return;
-    const q = new URLSearchParams(window.location.search);
-    q.set('courseCode', courses[e.data[1]]);
-    router.push(`?${q}`);
-  }
-
-  const panels = [
+  const cards = [
     {
-      title: 'Nhu cầu theo học phần',
-      note: 'Số sự kiện theo tuần bắt đầu thứ Hai (đã lọc bỏ lượt xem chung). Chọn một ô để lọc học phần.',
-      option: heat,
-      empty: !data.demand.length,
-      wide: true,
-      click: selectCourse,
+      label: 'Giá trị giao dịch',
+      value: money(data.kpis.amount),
+      pill: 'Doanh số hợp lệ',
+      pillTone: 'border-[#333c57] bg-[#1a1f30] text-brand',
+      icon: Wallet,
     },
     {
-      title: 'Giao dịch theo thời gian',
-      note: 'Số đơn tạo theo tháng, gồm cả đơn đã hủy.',
-      option: trend,
-      empty: !data.monthly.length,
+      label: 'Đơn hàng trong phạm vi',
+      value: data.kpis.orders.toLocaleString('vi-VN'),
+      pill: `${data.facultyNodes.length} khoa`,
+      pillTone: 'border-[#2b344d] bg-[#171d2c] text-ink-secondary',
+      icon: ShoppingBag,
     },
     {
-      title: 'Tỷ lệ hoàn tất theo điểm hẹn',
-      note: 'Đơn hoàn tất / tổng đơn tại từng điểm. Bộ lọc UTM không áp dụng.',
-      option: point,
-      empty: !data.points.some((p) => p.total),
+      label: 'Giao dịch hoàn tất',
+      value: data.kpis.completed.toLocaleString('vi-VN'),
+      pill: `${completionPct}% thành công`,
+      pillTone: 'border-success-border bg-success-soft text-success',
+      icon: CheckCircle2,
     },
     {
-      title: 'Nguồn truy cập',
-      note: 'Số sự kiện ghi nhận theo UTM; không phải số người dùng duy nhất.',
-      option: sources,
-      empty: !data.sources.length,
-    },
-    {
-      title: 'Phễu chuyển đổi hành vi',
-      note: 'Tỷ lệ chuyển đổi từ xem trang, xem sản phẩm đến hoàn tất giao dịch.',
-      option: funnelOption,
-      empty: !data.funnel.some((f) => f.count > 0),
-      wide: true,
+      label: 'Sự kiện hành vi',
+      value: data.kpis.events.toLocaleString('vi-VN'),
+      pill: `${data.sources.length} nguồn UTM`,
+      pillTone: 'border-warning-border bg-warning-soft text-warning',
+      icon: Activity,
     },
   ];
 
   return (
     <>
-      <div className="mb-7 grid grid-cols-2 gap-4 xl:grid-cols-4">
-        {[
-          ['Giá trị giao dịch', money(data.kpis.amount)],
-          ['Đơn hàng', data.kpis.orders],
-          ['Đã hoàn tất', data.kpis.completed],
-          ['Sự kiện ghi nhận', data.kpis.events],
-        ].map(([label, value]) => (
-          <div key={label} className="panel p-5">
-            <p className="text-xs text-brand-muted">{label}</p>
-            <p className="mt-3 text-2xl font-semibold tabular-nums">{value}</p>
-          </div>
+      <div className="mb-6 grid grid-cols-2 gap-4 xl:grid-cols-4">
+        {cards.map((c) => (
+          <section key={c.label} className="panel p-5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-2 text-xs font-medium text-ink-secondary">
+                <c.icon size={14} className="text-brand-muted" />
+                {c.label}
+              </span>
+            </div>
+            <div className="mt-4 flex flex-wrap items-baseline justify-between gap-2">
+              <p className="text-[26px] font-semibold leading-none tracking-[-0.03em] tabular-nums text-foreground">
+                {c.value}
+              </p>
+              <span
+                className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tabular-nums ${c.pillTone}`}
+              >
+                {c.pill}
+              </span>
+            </div>
+          </section>
         ))}
       </div>
+
       <div className="grid gap-6 xl:grid-cols-2">
-        {panels
-          .filter((p) => p.title !== 'Phễu chuyển đổi hành vi')
-          .map((p) => (
-            <section
-              key={p.title}
-              className={`panel min-w-0 p-5 sm:p-6 ${p.wide ? 'xl:col-span-2' : ''}`}
-            >
-              <h2 className="font-semibold">{p.title}</h2>
-              <p className="mb-5 mt-2 text-xs leading-5 text-brand-muted">
-                {p.note}
-              </p>
-              {p.empty ? (
-                <div className="flex h-64 items-center justify-center text-sm text-brand-muted">
-                  Chưa có dữ liệu trong phạm vi này.
-                </div>
-              ) : colors.length > 0 ? (
-                <Chart
-                  option={p.option}
-                  height={p.wide ? 320 : 300}
-                  onChartClick={p.click}
-                />
-              ) : (
-                <div className="h-72" />
-              )}
-            </section>
-          ))}
-        <FacultyExchangeCard
-          network={data.network}
-          ink={ink ?? '#1e293b'}
-          ready={colors.length > 0}
-        />
-        {panels
-          .filter((p) => p.title === 'Phễu chuyển đổi hành vi')
-          .map((p) => (
-            <section
-              key={p.title}
-              className="panel min-w-0 p-5 sm:p-6 xl:col-span-2"
-            >
-              <h2 className="font-semibold">{p.title}</h2>
-              <p className="mb-5 mt-2 text-xs leading-5 text-brand-muted">
-                {p.note}
-              </p>
-              {p.empty ? (
-                <div className="flex h-64 items-center justify-center text-sm text-brand-muted">
-                  Chưa có dữ liệu trong phạm vi này.
-                </div>
-              ) : colors.length > 0 ? (
-                <Chart option={p.option} height={320} />
-              ) : (
-                <div className="h-72" />
-              )}
-            </section>
-          ))}
+        <DemandHeatmapCard demand={data.demand} ready={ready} />
+        <MonthlyHatchedBarCard monthly={data.monthly} ready={ready} />
+        <MeetingPointCard points={data.points} ready={ready} />
+        <SourceDonutCard sources={data.sources} ready={ready} />
+        <FacultyExchangeCard network={data.network} ready={ready} />
+        <FunnelCard funnel={data.funnel} ready={ready} />
       </div>
+
       <section className="panel mt-6 overflow-x-auto">
         <table className="data-table">
-          <caption className="p-5 text-left font-semibold">
-            Chi tiết điểm hẹn
+          <caption className="border-b border-brand-border p-5 text-left text-[15px] font-semibold text-foreground">
+            Chi tiết hiệu suất điểm hẹn
           </caption>
           <thead>
             <tr>
               <th>Điểm hẹn</th>
               <th>Tổng đơn</th>
               <th>Hoàn tất</th>
-              <th>Tỷ lệ</th>
+              <th>Tỷ lệ thành công</th>
             </tr>
           </thead>
           <tbody>
             {data.points.map((p) => (
               <tr key={p.id}>
-                <td>{p.name}</td>
-                <td>{p.total}</td>
-                <td>{p.completed}</td>
-                <td>{p.rate}%</td>
+                <td className="font-medium text-foreground">{p.name}</td>
+                <td className="tabular-nums text-ink-secondary">{p.total}</td>
+                <td className="tabular-nums text-ink-secondary">{p.completed}</td>
+                <td>
+                  <div className="flex items-center gap-3">
+                    <div className="h-2 w-28 overflow-hidden rounded-full bg-[#1b2131]">
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-[#0ea5e9] to-[#34d399]"
+                        style={{ width: `${p.rate}%` }}
+                      />
+                    </div>
+                    <span className="font-semibold tabular-nums text-foreground">
+                      {p.rate}%
+                    </span>
+                  </div>
+                </td>
               </tr>
             ))}
           </tbody>

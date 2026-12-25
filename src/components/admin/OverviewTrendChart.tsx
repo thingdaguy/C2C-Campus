@@ -1,22 +1,10 @@
 'use client';
 
-import dynamic from 'next/dynamic';
 import { useEffect, useState } from 'react';
 import type { EChartsOption } from 'echarts';
+import { EChartBox } from '@/components/bi/EChartBox';
 import { BI_DARK, BI_PALETTE, BI_TOOLTIP, createHatchPattern } from './bi/biTheme';
 import { money } from './shared';
-
-const Chart = dynamic(
-  () => import('@/components/bi/EChartBox').then((m) => m.EChartBox),
-  {
-    ssr: false,
-    loading: () => (
-      <div className="flex h-60 items-center justify-center text-xs text-brand-muted">
-        Đang tải biểu đồ…
-      </div>
-    ),
-  },
-);
 
 export function OverviewTrendChart({
   monthly,
@@ -116,7 +104,7 @@ export function OverviewTrendChart({
   };
 
   if (!mounted) return <div className="h-60" />;
-  return <Chart option={option} height={240} />;
+  return <EChartBox option={option} height={240} />;
 }
 
 const CATEGORY_LABELS: Record<string, string> = {
@@ -184,7 +172,7 @@ export function CategoryDonutWidget({
   return (
     <div className="grid items-center gap-4 sm:grid-cols-[150px_1fr]">
       <div className="mx-auto w-[150px]">
-        {mounted ? <Chart option={option} height={150} /> : <div className="h-[150px]" />}
+        {mounted ? <EChartBox option={option} height={150} /> : <div className="h-[150px]" />}
       </div>
       <ul className="space-y-3 text-xs">
         {items.map((item) => (
