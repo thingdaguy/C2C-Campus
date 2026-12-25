@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import type { EChartsOption } from 'echarts';
 import type { AnalyticsData } from '@/modules/admin/analytics.service';
 import { money } from './shared';
+import { FacultyExchangeCard } from './FacultyExchangeCard';
 
 const Chart = dynamic(
   () => import('@/components/bi/EChartBox').then((m) => m.EChartBox),
@@ -56,19 +57,6 @@ export function AnalyticsPanels({ data }: { data: AnalyticsData }) {
   const courses = [...new Set(data.demand.map((d) => d.course))];
   const weeks = [...new Set(data.demand.map((d) => d.week))].sort();
 
-  const nodeVolumeMap = new Map(
-    data.facultyNodes.map((n) => [n.name, n.total]),
-  );
-  const nodes = [
-    ...new Set(data.network.flatMap((n) => [n.source, n.target])),
-  ];
-  const maxVol = Math.max(1, ...nodes.map((n) => nodeVolumeMap.get(n) ?? 1));
-  const topLinks = [...data.network]
-    .filter((l) => l.source !== l.target)
-    .sort((a, b) => b.value - a.value)
-    .slice(0, 12);
-  const maxEdge = Math.max(1, ...topLinks.map((l) => l.value));
-
   const base: EChartsOption = {
     color: [brand, secondary, success, ...FACULTY_PALETTE],
     textStyle: { fontFamily: 'sans-serif', color: ink },
@@ -104,84 +92,6 @@ export function AnalyticsPanels({ data }: { data: AnalyticsData }) {
           d.count,
         ]),
         label: { show: true },
-      },
-    ],
-  };
-
-  const network: EChartsOption = {
-    ...base,
-    tooltip: {
-      trigger: 'item',
-      formatter: (params: unknown) => {
-        const p = params as {
-          dataType?: string;
-          name?: string;
-          data?: {
-            source?: string;
-            target?: string;
-            value?: number;
-            amount?: number;
-            total?: number;
-          };
-        };
-        if (p.dataType === 'edge' && p.data) {
-          return `<b>${p.data.source} → ${p.data.target}</b><br/>Số đơn: ${p.data.value ?? 0}<br/>Giá trị: ${money(p.data.amount ?? 0)}`;
-        }
-        return `<b>Khoa ${p.name ?? ''}</b><br/>Tổng lượt tham gia: ${p.data?.total ?? 0} đơn`;
-      },
-    },
-    series: [
-      {
-        type: 'graph',
-        layout: 'circular',
-        top: '14%',
-        bottom: '18%',
-        left: '16%',
-        right: '16%',
-        circular: { rotateLabel: false },
-        roam: true,
-        edgeSymbol: ['none', 'arrow'],
-        edgeSymbolSize: [4, 9],
-        label: {
-          show: true,
-          position: 'bottom',
-          width: 110,
-          overflow: 'break',
-          fontSize: 11,
-          fontWeight: 600,
-        },
-        data: nodes.map((name, idx) => {
-          const total = nodeVolumeMap.get(name) ?? 1;
-          const size = Math.round(20 + (total / maxVol) * 20);
-          return {
-            name,
-            total,
-            symbolSize: size,
-            itemStyle: {
-              color: FACULTY_PALETTE[idx % FACULTY_PALETTE.length],
-              borderColor: '#ffffff',
-              borderWidth: 2,
-            },
-          };
-        }),
-        links: topLinks.map((l) => ({
-          source: l.source,
-          target: l.target,
-          value: l.value,
-          amount: l.amount,
-          lineStyle: {
-            color: brand,
-            width: Number((1.2 + (l.value / maxEdge) * 3.8).toFixed(1)),
-            opacity: 0.45,
-            curveness: 0.25,
-          },
-          label: { show: false },
-        })),
-        emphasis: {
-          focus: 'adjacency',
-          lineStyle: { opacity: 0.95 },
-          label: { show: true, formatter: '{c} đơn', fontSize: 10 },
-        },
       },
     ],
   };
@@ -314,12 +224,6 @@ export function AnalyticsPanels({ data }: { data: AnalyticsData }) {
       empty: !data.monthly.length,
     },
     {
-      title: 'Trao đổi giữa các khoa',
-      note: 'Kích thước theo tổng đơn của khoa; độ dày và mũi tên thể hiện luồng Khoa mua → Khoa bán.',
-      option: network,
-      empty: !data.network.length,
-    },
-    {
       title: 'Tỷ lệ hoàn tất theo điểm hẹn',
       note: 'Đơn hoàn tất / tổng đơn tại từng điểm. Bộ lọc UTM không áp dụng.',
       option: point,
@@ -380,6 +284,11 @@ export function AnalyticsPanels({ data }: { data: AnalyticsData }) {
             )}
           </section>
         ))}
+        <FacultyExchangeCard
+          network={data.network}
+          ink={ink ?? '#1e293b'}
+          ready={colors.length > 0}
+        />
       </div>
       <section className="panel mt-6 overflow-x-auto">
         <table className="data-table">
