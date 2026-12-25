@@ -260,35 +260,59 @@ export function AnalyticsPanels({ data }: { data: AnalyticsData }) {
         ))}
       </div>
       <div className="grid gap-6 xl:grid-cols-2">
-        {panels.map((p) => (
-          <section
-            key={p.title}
-            className={`panel min-w-0 p-5 sm:p-6 ${p.wide ? 'xl:col-span-2' : ''}`}
-          >
-            <h2 className="font-semibold">{p.title}</h2>
-            <p className="mb-5 mt-2 text-xs leading-5 text-brand-muted">
-              {p.note}
-            </p>
-            {p.empty ? (
-              <div className="flex h-64 items-center justify-center text-sm text-brand-muted">
-                Chưa có dữ liệu trong phạm vi này.
-              </div>
-            ) : colors.length > 0 ? (
-              <Chart
-                option={p.option}
-                height={p.wide ? 320 : 300}
-                onChartClick={p.click}
-              />
-            ) : (
-              <div className="h-72" />
-            )}
-          </section>
-        ))}
+        {panels
+          .filter((p) => p.title !== 'Phễu chuyển đổi hành vi')
+          .map((p) => (
+            <section
+              key={p.title}
+              className={`panel min-w-0 p-5 sm:p-6 ${p.wide ? 'xl:col-span-2' : ''}`}
+            >
+              <h2 className="font-semibold">{p.title}</h2>
+              <p className="mb-5 mt-2 text-xs leading-5 text-brand-muted">
+                {p.note}
+              </p>
+              {p.empty ? (
+                <div className="flex h-64 items-center justify-center text-sm text-brand-muted">
+                  Chưa có dữ liệu trong phạm vi này.
+                </div>
+              ) : colors.length > 0 ? (
+                <Chart
+                  option={p.option}
+                  height={p.wide ? 320 : 300}
+                  onChartClick={p.click}
+                />
+              ) : (
+                <div className="h-72" />
+              )}
+            </section>
+          ))}
         <FacultyExchangeCard
           network={data.network}
           ink={ink ?? '#1e293b'}
           ready={colors.length > 0}
         />
+        {panels
+          .filter((p) => p.title === 'Phễu chuyển đổi hành vi')
+          .map((p) => (
+            <section
+              key={p.title}
+              className="panel min-w-0 p-5 sm:p-6 xl:col-span-2"
+            >
+              <h2 className="font-semibold">{p.title}</h2>
+              <p className="mb-5 mt-2 text-xs leading-5 text-brand-muted">
+                {p.note}
+              </p>
+              {p.empty ? (
+                <div className="flex h-64 items-center justify-center text-sm text-brand-muted">
+                  Chưa có dữ liệu trong phạm vi này.
+                </div>
+              ) : colors.length > 0 ? (
+                <Chart option={p.option} height={320} />
+              ) : (
+                <div className="h-72" />
+              )}
+            </section>
+          ))}
       </div>
       <section className="panel mt-6 overflow-x-auto">
         <table className="data-table">
