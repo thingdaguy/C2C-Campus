@@ -63,7 +63,11 @@ export function AnalyticsPanels({ data }: { data: AnalyticsData }) {
     ...new Set(data.network.flatMap((n) => [n.source, n.target])),
   ];
   const maxVol = Math.max(1, ...nodes.map((n) => nodeVolumeMap.get(n) ?? 1));
-  const maxEdge = Math.max(1, ...data.network.map((l) => l.value));
+  const topLinks = [...data.network]
+    .filter((l) => l.source !== l.target)
+    .sort((a, b) => b.value - a.value)
+    .slice(0, 12);
+  const maxEdge = Math.max(1, ...topLinks.map((l) => l.value));
 
   const base: EChartsOption = {
     color: [brand, secondary, success, ...FACULTY_PALETTE],
@@ -130,6 +134,10 @@ export function AnalyticsPanels({ data }: { data: AnalyticsData }) {
       {
         type: 'graph',
         layout: 'circular',
+        top: '14%',
+        bottom: '18%',
+        left: '16%',
+        right: '16%',
         circular: { rotateLabel: false },
         roam: true,
         edgeSymbol: ['none', 'arrow'],
@@ -144,7 +152,7 @@ export function AnalyticsPanels({ data }: { data: AnalyticsData }) {
         },
         data: nodes.map((name, idx) => {
           const total = nodeVolumeMap.get(name) ?? 1;
-          const size = Math.round(24 + (total / maxVol) * 28);
+          const size = Math.round(20 + (total / maxVol) * 20);
           return {
             name,
             total,
@@ -156,27 +164,23 @@ export function AnalyticsPanels({ data }: { data: AnalyticsData }) {
             },
           };
         }),
-        links: data.network.map((l) => ({
+        links: topLinks.map((l) => ({
           source: l.source,
           target: l.target,
           value: l.value,
           amount: l.amount,
           lineStyle: {
-            color: l.source === l.target ? secondary : brand,
-            width: Number((1.5 + (l.value / maxEdge) * 6).toFixed(1)),
-            opacity: l.value >= maxEdge * 0.4 ? 0.72 : 0.35,
-            curveness: l.source === l.target ? 0.45 : 0.22,
+            color: brand,
+            width: Number((1.2 + (l.value / maxEdge) * 3.8).toFixed(1)),
+            opacity: 0.45,
+            curveness: 0.25,
           },
-          label: {
-            show: l.value >= maxEdge * 0.45,
-            formatter: `${l.value}`,
-            fontSize: 10,
-            color: ink,
-          },
+          label: { show: false },
         })),
         emphasis: {
           focus: 'adjacency',
           lineStyle: { opacity: 0.95 },
+          label: { show: true, formatter: '{c} đơn', fontSize: 10 },
         },
       },
     ],
@@ -245,7 +249,7 @@ export function AnalyticsPanels({ data }: { data: AnalyticsData }) {
   const funnelMax = Math.max(1, data.funnel[0]?.count ?? 1);
   const funnelOption: EChartsOption = {
     ...base,
-    grid: { ...grid, left: 20, right: 48 },
+    grid: { ...grid, left: 20, right: 76 },
     tooltip: {
       trigger: 'axis',
       formatter: (params: unknown) => {

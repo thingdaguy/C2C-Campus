@@ -1,5 +1,5 @@
 import bcrypt from 'bcryptjs';
-import type { PrismaClient } from '@prisma/client';
+import type { PrismaClient, WithdrawalStatus } from '@prisma/client';
 import type {
   CampusZone,
   ItemCondition,
@@ -9,7 +9,6 @@ import type {
   OrderStatus,
   PaymentMethod,
   RiskLevel,
-  WithdrawalStatus,
 } from '../../src/types/enums';
 
 function mulberry32(seed: number) {
@@ -419,7 +418,7 @@ export async function seedFullScaleData(prisma: PrismaClient) {
 
   const newEvents: Array<{
     id: string;
-    userId: string | null;
+    userId: string;
     sessionId: string;
     eventType: string;
     courseCode: string;
