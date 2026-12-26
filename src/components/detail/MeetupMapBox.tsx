@@ -32,9 +32,14 @@ export function MeetupMapBox({
     meetingPoints[0]?.id ?? '',
   );
   const selectedId = controlledSelectedId ?? internalSelectedId;
+  const onSelectRef = useRef(onSelectPoint);
+  useEffect(() => {
+    onSelectRef.current = onSelectPoint;
+  }, [onSelectPoint]);
+
   const handleSelect = (id: string) => {
     setInternalSelectedId(id);
-    onSelectPoint?.(id);
+    onSelectRef.current?.(id);
   };
 
   useEffect(() => {
@@ -73,7 +78,10 @@ export function MeetupMapBox({
         popup.textContent =
           point.buildingName + ' · ' + ZONE_LABELS[point.campusZone];
         marker.bindPopup(popup);
-        marker.on('click', () => handleSelect(point.id));
+        marker.on('click', () => {
+          setInternalSelectedId(point.id);
+          onSelectRef.current?.(point.id);
+        });
       }
     }
 
