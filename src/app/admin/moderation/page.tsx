@@ -1,6 +1,4 @@
 import Link from 'next/link';
-import { redirect } from 'next/navigation';
-import { getSessionUser } from '@/lib/auth/session';
 import { adminService } from '@/modules/admin/admin.service';
 import { adminQuerySchema } from '@/modules/admin/admin.schema';
 import {
@@ -10,8 +8,6 @@ import {
   Status,
   EmptyRow,
   money,
-  dateTime,
-  actionLabels,
 } from '@/components/admin/shared';
 import { ActionDialog, ListingHistory } from '@/components/admin/ActionDialog';
 export const dynamic = 'force-dynamic';
@@ -57,17 +53,17 @@ export default async function Moderation({
                           alt=""
                           width={48}
                           height={56}
-                          className="h-14 w-12 rounded-lg object-cover"
+                          className="h-14 w-12 rounded-lg object-cover ring-1 ring-brand-border"
                         />
                       )}
                       <div>
                         <Link
                           href={`/listings/${r.slug}`}
-                          className="font-semibold hover:text-brand"
+                          className="font-semibold text-foreground hover:text-brand"
                         >
                           {r.title}
                         </Link>
-                        <p className="mt-1 text-xs text-brand-muted">
+                        <p className="mt-1 font-mono text-[11px] text-brand-muted">
                           {r.courseCode}
                         </p>
                       </div>
@@ -75,7 +71,7 @@ export default async function Moderation({
                   </td>
                   <td>
                     {r.seller.fullName}
-                    <p className="mt-1 text-xs text-brand-muted">
+                    <p className="mt-1 font-mono text-[11px] text-brand-muted">
                       {r.seller.studentCode}
                     </p>
                   </td>

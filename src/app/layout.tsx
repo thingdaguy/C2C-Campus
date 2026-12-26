@@ -1,6 +1,12 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
-import { Fraunces, Plus_Jakarta_Sans, JetBrains_Mono } from 'next/font/google';
+import {
+  Be_Vietnam_Pro,
+  Fraunces,
+  JetBrains_Mono,
+  Outfit,
+  Plus_Jakarta_Sans,
+} from 'next/font/google';
 
 import { CartProvider } from '@/components/cart/CartProvider';
 import { UtmTracker } from '@/components/telemetry/UtmTracker';
@@ -10,6 +16,18 @@ const plusJakarta = Plus_Jakarta_Sans({
   variable: '--font-sans-ui',
   subsets: ['vietnamese', 'latin'],
   weight: ['400', '500', '600', '700'],
+});
+
+const beVietnam = Be_Vietnam_Pro({
+  variable: '--font-admin-sans',
+  subsets: ['vietnamese', 'latin'],
+  weight: ['400', '500', '600'],
+});
+
+const outfit = Outfit({
+  variable: '--font-admin-num',
+  subsets: ['latin'],
+  weight: ['400', '500', '600'],
 });
 
 const fraunces = Fraunces({
@@ -42,7 +60,7 @@ export default function RootLayout({
   return (
     <html
       lang="vi"
-      className={`${plusJakarta.variable} ${fraunces.variable} ${jetbrainsMono.variable} h-full antialiased`}
+      className={`${plusJakarta.variable} ${beVietnam.variable} ${outfit.variable} ${fraunces.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-canvas text-foreground">
         <a href="#main-content" className="skip-link">

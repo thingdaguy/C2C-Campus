@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getSessionUser } from '@/lib/auth/session';
 import { adminService } from '@/modules/admin/admin.service';
@@ -11,9 +10,8 @@ import {
   EmptyRow,
   money,
   dateTime,
-  actionLabels,
 } from '@/components/admin/shared';
-import { ActionDialog, ListingHistory } from '@/components/admin/ActionDialog';
+import { ActionDialog } from '@/components/admin/ActionDialog';
 export const dynamic = 'force-dynamic';
 
 export default async function Withdrawals({
@@ -53,14 +51,16 @@ export default async function Withdrawals({
               rows.map((r) => (
                 <tr key={r.id}>
                   <td>
-                    <p className="font-semibold">{r.withdrawalCode}</p>
+                    <p className="font-mono text-xs font-semibold text-foreground">
+                      {r.withdrawalCode}
+                    </p>
                     <p className="mt-1 text-xs text-brand-muted">
                       {dateTime(r.createdAt)}
                     </p>
                   </td>
                   <td>
-                    <p>{r.seller.fullName}</p>
-                    <p className="mt-1 text-xs text-brand-muted">
+                    <p className="font-medium text-foreground">{r.seller.fullName}</p>
+                    <p className="mt-1 font-mono text-[11px] text-brand-muted">
                       {r.bankId} · {r.bankAccountNo}
                     </p>
                   </td>

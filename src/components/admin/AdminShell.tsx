@@ -12,15 +12,18 @@ import {
   ArrowUpRight,
   Menu,
   X,
+  Sparkles,
 } from 'lucide-react';
+
 const items = [
   { href: '/admin', label: 'Tổng quan', icon: LayoutDashboard },
-  { href: '/admin/bi', label: 'Phân tích', icon: ChartNoAxesCombined },
+  { href: '/admin/bi', label: 'Phân tích BI', icon: ChartNoAxesCombined },
   { href: '/admin/orders', label: 'Đơn hàng', icon: ShoppingBag },
   { href: '/admin/moderation', label: 'Kiểm duyệt', icon: ShieldCheck },
   { href: '/admin/withdrawals', label: 'Giải ngân', icon: Wallet },
   { href: '/admin/audit', label: 'Nhật ký', icon: History },
 ];
+
 export function AdminShell({
   children,
   name,
@@ -35,28 +38,36 @@ export function AdminShell({
   const visible = items.filter(
     (i) => role === 'ADMIN' || i.href === '/admin/moderation',
   );
+  const currentLabel =
+    items.find((i) =>
+      i.href === '/admin' ? path === i.href : path.startsWith(i.href),
+    )?.label ?? 'Chi tiết';
+
   return (
-    <div className="admin-workspace min-h-screen bg-canvas lg:grid lg:grid-cols-[232px_minmax(0,1fr)]">
-      <aside className="border-r border-brand-border bg-surface lg:sticky lg:top-0 lg:h-screen">
+    <div className="admin-workspace min-h-screen bg-canvas text-foreground lg:grid lg:grid-cols-[236px_minmax(0,1fr)]">
+      <aside className="relative border-b border-brand-border bg-surface lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:border-b-0 lg:border-r">
         <div className="flex items-center justify-between px-6 py-6">
-          <Link
-            href="/admin"
-            className="font-display text-3xl font-semibold text-brand"
-          >
-            campus.
+          <Link href="/admin" className="flex items-center gap-2.5">
+            <span className="flex size-8 items-center justify-center rounded-xl bg-[#111318] text-sm font-semibold text-white shadow-xs">
+              C
+            </span>
+            <span className="font-display text-2xl font-semibold tracking-tight text-foreground">
+              campus<span className="text-brand">.</span>
+            </span>
           </Link>
           <button
-            className="p-2 lg:hidden"
+            className="rounded-lg border border-brand-border bg-surface p-2 text-ink-secondary lg:hidden"
             aria-expanded={open}
             aria-label="Menu quản trị"
             onClick={() => setOpen(!open)}
           >
-            {open ? <X /> : <Menu />}
+            {open ? <X size={18} /> : <Menu size={18} />}
           </button>
         </div>
-        <div className={`${open ? 'block' : 'hidden'} px-3 pb-5 lg:block`}>
-          <p className="px-3 pb-3 text-xs text-brand-muted">
-            Không gian quản trị
+
+        <div className={`${open ? 'block' : 'hidden'} flex-1 px-3 pb-5 lg:block`}>
+          <p className="px-3 pb-2.5 text-[11px] font-medium text-brand-muted">
+            Điều hành
           </p>
           <nav aria-label="Quản trị" className="space-y-1">
             {visible.map(({ href, label, icon: Icon }) => {
@@ -68,50 +79,82 @@ export function AdminShell({
                   key={href}
                   onClick={() => setOpen(false)}
                   aria-current={active ? 'page' : undefined}
-                  className={`flex min-h-12 items-center gap-3 rounded-xl px-3 text-sm ${active ? 'bg-brand-soft font-semibold text-brand' : 'text-ink-secondary hover:bg-canvas'}`}
+                  className={`group flex min-h-11 items-center gap-3 rounded-xl px-3 text-[13.5px] transition-colors ${
+                    active
+                      ? 'bg-[#111318] font-medium text-white shadow-xs'
+                      : 'text-ink-secondary hover:bg-[#f4f5f8] hover:text-foreground'
+                  }`}
                 >
-                  <Icon size={19} />
-                  {label}
+                  <Icon
+                    size={17}
+                    className={
+                      active
+                        ? 'text-white'
+                        : 'text-brand-muted group-hover:text-foreground'
+                    }
+                  />
+                  <span className="flex-1">{label}</span>
                 </Link>
               );
             })}
           </nav>
-          <div className="mt-8 border-t border-brand-border px-3 pt-5">
+
+          <div className="mt-8 border-t border-brand-border px-1 pt-5">
             <Link
               href="/"
-              className="flex items-center justify-between text-sm text-ink-secondary"
+              className="flex items-center justify-between rounded-xl border border-brand-border bg-[#fafbfc] px-3.5 py-2.5 text-xs font-medium text-ink-secondary transition-colors hover:border-[#cfd5e2] hover:text-foreground"
             >
               Về sàn giao dịch
-              <ArrowUpRight size={16} />
+              <ArrowUpRight size={15} className="text-brand" />
             </Link>
           </div>
         </div>
-        <div className="absolute bottom-6 left-6 right-6 hidden lg:block">
-          <div className="flex items-center gap-3">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-soft font-semibold text-brand">
+
+        <div className="hidden border-t border-brand-border p-4 lg:block">
+          <div className="flex items-center gap-3 rounded-xl border border-brand-border bg-[#fafbfc] p-3">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#111318] text-xs font-medium text-white">
               {name.split(' ').at(-1)?.[0]}
             </span>
-            <div className="min-w-0">
-              <p className="truncate text-sm font-semibold">{name}</p>
-              <p className="mt-1 text-xs text-brand-muted">
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[13px] font-medium text-foreground">
+                {name}
+              </p>
+              <p className="mt-0.5 text-[11px] text-brand-muted">
                 {role === 'ADMIN' ? 'Quản trị viên' : 'Kiểm duyệt viên'}
               </p>
             </div>
           </div>
         </div>
       </aside>
+
       <div className="min-w-0">
-        <div className="hidden items-center justify-between border-b border-brand-border bg-surface px-8 py-4 text-xs text-brand-muted lg:flex">
-          <span>
-            Campus C2C /{' '}
-            {items.find((i) => i.href === path)?.label ?? 'Chi tiết'}
-          </span>
-          <span>HCMUTE · Sàn trao đổi sinh viên</span>
-        </div>
+        <header className="hidden items-center justify-between border-b border-brand-border bg-surface/85 px-8 py-4 backdrop-blur lg:flex">
+          <div className="flex items-center gap-2.5 text-xs">
+            <span className="text-brand-muted">Campus C2C</span>
+            <span className="text-[#cfd4df]">/</span>
+            <span className="font-medium text-foreground">{currentLabel}</span>
+          </div>
+          <div className="flex items-center gap-3">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-brand-border bg-[#fafbfc] px-3 py-1.5 text-[11.5px] font-medium text-ink-secondary">
+              <span className="size-1.5 rounded-full bg-[#16a34a]" />
+              HCMUTE · Đề tài B5
+            </span>
+            {role === 'ADMIN' && path !== '/admin/bi' && (
+              <Link
+                href="/admin/bi"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#5b46f6] px-3.5 py-1.5 text-xs font-medium text-white shadow-xs transition-colors hover:bg-[#4c38e0]"
+              >
+                <Sparkles size={13} />
+                Phân tích BI
+              </Link>
+            )}
+          </div>
+        </header>
+
         <main
           id="main-content"
           tabIndex={-1}
-          className="mx-auto max-w-[1500px] px-5 py-7 sm:px-8 lg:py-9"
+          className="mx-auto max-w-[1520px] px-5 py-7 sm:px-8 lg:py-8"
         >
           {children}
         </main>

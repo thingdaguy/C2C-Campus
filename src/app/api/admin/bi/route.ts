@@ -1,6 +1,7 @@
 import { requireRole } from '@/lib/auth/session';
 import { ok, handleApiError } from '@/lib/http/api-response';
 import { getAnalytics } from '@/modules/admin/analytics.service';
+
 export async function GET(req: Request) {
   try {
     await requireRole(['ADMIN']);
@@ -11,6 +12,8 @@ export async function GET(req: Request) {
         courseCode: p.get('courseCode') || undefined,
         meetingPointId: p.get('meetingPointId') || undefined,
         utmSource: p.get('utmSource') || undefined,
+        dateFrom: p.get('dateFrom') || undefined,
+        dateTo: p.get('dateTo') || undefined,
       }),
     );
   } catch (e) {

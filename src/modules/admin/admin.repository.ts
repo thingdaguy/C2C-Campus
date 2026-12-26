@@ -173,28 +173,142 @@ export const adminRepository = {
     return { rows, total };
   },
   async overview() {
-    const [orders, pending, active, hidden, users, alerts, recent] =
-      await Promise.all([
-        prisma.order.groupBy({
-          by: ['status'],
-          _sum: { totalAmount: true },
-          _count: true,
-        }),
-        prisma.withdrawalRequest.aggregate({
-          where: { status: 'PENDING' },
-          _sum: { amount: true },
-          _count: true,
-        }),
-        prisma.listing.count({ where: { status: 'ACTIVE' } }),
-        prisma.listing.count({ where: { status: 'HIDDEN' } }),
-        prisma.studentUser.count({ where: { status: 'ACTIVE' } }),
-        prisma.securityAuditLog.count({ where: { riskLevel: 'HIGH' } }),
-        prisma.order.findMany({
-          take: 6,
-          orderBy: { createdAt: 'desc' },
-          include: { buyer: { select: { fullName: true } } },
-        }),
-      ]);
-    return { orders, pending, active, hidden, users, alerts, recent };
+    const [
+      orders,
+      withdrawals,
+      active,
+      hidden,
+      users,
+      alerts,
+      recent,
+      categories,
+      allOrders,
+      topCourses,
+    ] = await Promise.all([
+      prisma.order.groupBy({
+        by: ['status'],
+        _sum: { totalAmount: true },
+        _count: true,
+      }),
+      prisma.withdrawalRequest.groupBy({
+        by: ['status'],
+        _sum: { amount: true },
+        _count: true,
+      }),
+      prisma.listing.count({ where: { status: 'ACTIVE' } }),
+      prisma.listing.count({ where: { status: 'HIDDEN' } }),
+      prisma.studentUser.count({ where: { status: 'ACTIVE' } }),
+      prisma.securityAuditLog.count({ where: { riskLevel: 'HIGH' } }),
+      prisma.order.findMany({
+        take: 6,
+        orderBy: { createdAt: 'desc' },
+        include: {
+          buyer: { select: { fullName: true, faculty: true } },
+          meetingPoint: { select: { buildingName: true } },
+        },
+      }),
+      prisma.listing.groupBy({
+        by: ['category'],
+        where: { status: 'ACTIVE' },
+        _count: true,
+      }),
+      prisma.order.findMany({
+        select: {
+          createdAt: true,
+          totalAmount: true,
+          status: true,
+          buyer: { select: { faculty: true } },
+          seller: { select: { faculty: true } },
+        },
+      }),
+      prisma.behaviorEvent.groupBy({
+        by: ['courseCode'],
+        where: { courseCode: { not: 'GENERAL' } },
+        _count: true,
+        orderBy: { _count: { courseCode: 'desc' } },
+        take: 1,
+      }),
+    ]);
+
+    const pending = withdrawals.find((w) => w.status === 'PENDING') ?? {
+      _sum: { amount: 0 },
+      _count: 0,
+    };
+    const paidWithdrawals = withdrawals.find((w) => w.status === 'PAID') ?? {
+      _sum: { amount: 0 },
+      _count: 0,
+    };
+    const totalWithdrawals = withdrawals.reduce((n, w) => n + w._count, 0);
+
+    const monthMap = new Map<
+      string,
+      { month: string; orders: number; amount: number }
+    >();
+    let crossFacultyCount = 0;
+
+    for (const o of allOrders) {
+      if (o.buyer.faculty !== o.seller.faculty) crossFacultyCount += 1;
+      const month = o.createdAt.toISOString().slice(0, 7);
+      const m = monthMap.get(month) ?? { month, orders: 0, amount: 0 };
+      m.orders += 1;
+      if (o.status !== 'CANCELLED') m.amount += o.totalAmount;
+      monthMap.set(month, m);
+    }
+
+    const monthly = [...monthMap.values()].sort((a, b) =>
+      a.month.localeCompare(b.month),
+    );
+    const latestMonth = monthly.at(-1);
+    const prevMonth = monthly.at(-2);
+    const momDelta =
+      latestMonth && prevMonth && prevMonth.orders > 0
+        ? Math.round(
+            ((latestMonth.orders - prevMonth.orders) / prevMonth.orders) * 100,
+          )
+        : 0;
+
+    const latestMonthKey = latestMonth?.month ?? '2026-03';
+    const dayCounts: Record<number, number> = {};
+    for (const o of allOrders) {
+      const iso = o.createdAt.toISOString();
+      if (iso.slice(0, 7) === latestMonthKey) {
+        const day = Number(iso.slice(8, 10));
+        dayCounts[day] = (dayCounts[day] ?? 0) + 1;
+      }
+    }
+
+    const topCode = topCourses[0]?.courseCode;
+    const topCourseMeta = topCode
+      ? await prisma.course.findUnique({
+          where: { courseCode: topCode },
+          select: { courseCode: true, courseName: true },
+        })
+      : null;
+
+    return {
+      orders,
+      pending,
+      paidWithdrawals,
+      totalWithdrawals,
+      active,
+      hidden,
+      users,
+      alerts,
+      recent,
+      categories,
+      monthly,
+      momDelta,
+      latestMonthKey,
+      dayCounts,
+      crossFacultyPct: allOrders.length
+        ? Math.round((crossFacultyCount / allOrders.length) * 100)
+        : 0,
+      topCourse: topCourseMeta
+        ? {
+            ...topCourseMeta,
+            events: topCourses[0]._count,
+          }
+        : null,
+    };
   },
 };

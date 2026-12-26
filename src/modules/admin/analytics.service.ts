@@ -1,17 +1,36 @@
 import { adminRepository } from './admin.repository';
+
 export interface AnalyticsFilter {
   faculty?: string;
   courseCode?: string;
   meetingPointId?: string;
   utmSource?: string;
+  dateFrom?: string;
+  dateTo?: string;
 }
+
+const FUNNEL_STEPS = [
+  { key: 'page_view', label: 'Xem trang' },
+  { key: 'product_view', label: 'Xem sản phẩm' },
+  { key: 'add_to_cart', label: 'Thêm giỏ hàng' },
+  { key: 'begin_checkout', label: 'Bắt đầu thanh toán' },
+  { key: 'purchase', label: 'Hoàn tất mua' },
+] as const;
+
 export async function getAnalytics(filter: AnalyticsFilter = {}) {
   const data = await adminRepository.analyticsData();
   const courseFaculty = new Map(
     data.courses.map((c) => [c.courseCode, c.faculty]),
   );
+
+  const fromDate = filter.dateFrom ? new Date(`${filter.dateFrom}T00:00:00.000Z`) : null;
+  const toDate = filter.dateTo ? new Date(`${filter.dateTo}T23:59:59.999Z`) : null;
+  const inRange = (d: Date) =>
+    (!fromDate || d >= fromDate) && (!toDate || d <= toDate);
+
   const orders = data.orders.filter(
     (o) =>
+      inRange(o.createdAt) &&
       (!filter.faculty ||
         o.buyer.faculty === filter.faculty ||
         o.seller.faculty === filter.faculty) &&
@@ -19,17 +38,21 @@ export async function getAnalytics(filter: AnalyticsFilter = {}) {
         o.items.some((i) => i.listing.courseCode === filter.courseCode)) &&
       (!filter.meetingPointId || o.meetingPointId === filter.meetingPointId),
   );
+
   const events = data.events.filter(
     (e) =>
+      inRange(e.createdAt) &&
       (!filter.faculty || courseFaculty.get(e.courseCode) === filter.faculty) &&
       (!filter.courseCode || e.courseCode === filter.courseCode) &&
       (!filter.utmSource || e.utmSource === filter.utmSource),
   );
+
   const demand = new Map<
     string,
     { course: string; week: string; count: number }
   >();
   for (const e of events) {
+    if (!e.courseCode || e.courseCode === 'GENERAL') continue;
     const d = new Date(e.createdAt);
     d.setUTCHours(0, 0, 0, 0);
     d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
@@ -39,40 +62,62 @@ export async function getAnalytics(filter: AnalyticsFilter = {}) {
     item.count++;
     demand.set(key, item);
   }
+
   const network = new Map<
     string,
-    { source: string; target: string; value: number }
+    { source: string; target: string; value: number; amount: number }
   >();
+  const facultyVolume = new Map<string, number>();
   const monthly = new Map<
     string,
     { month: string; orders: number; amount: number }
   >();
+
   for (const o of orders) {
     const month = o.createdAt.toISOString().slice(0, 7);
     const m = monthly.get(month) ?? { month, orders: 0, amount: 0 };
     m.orders++;
     if (o.status !== 'CANCELLED') m.amount += o.totalAmount;
     monthly.set(month, m);
+
+    facultyVolume.set(
+      o.buyer.faculty,
+      (facultyVolume.get(o.buyer.faculty) ?? 0) + 1,
+    );
+    facultyVolume.set(
+      o.seller.faculty,
+      (facultyVolume.get(o.seller.faculty) ?? 0) + 1,
+    );
+
     const key = o.buyer.faculty + '|' + o.seller.faculty;
     const n = network.get(key) ?? {
       source: o.buyer.faculty,
       target: o.seller.faculty,
       value: 0,
+      amount: 0,
     };
     n.value++;
+    if (o.status !== 'CANCELLED') n.amount += o.totalAmount;
     network.set(key, n);
   }
+
   const sources = new Map<string, number>();
-  events.forEach((e) =>
-    sources.set(
-      e.utmSource || 'Trực tiếp',
-      (sources.get(e.utmSource || 'Trực tiếp') ?? 0) + 1,
-    ),
-  );
+  const eventCounts = new Map<string, number>();
+  for (const e of events) {
+    const src = e.utmSource || 'Trực tiếp';
+    sources.set(src, (sources.get(src) ?? 0) + 1);
+    eventCounts.set(e.eventType, (eventCounts.get(e.eventType) ?? 0) + 1);
+  }
+
+  const allFaculties = new Set<string>([
+    ...data.courses.map((c) => c.faculty),
+    ...data.orders.flatMap((o) => [o.buyer.faculty, o.seller.faculty]),
+  ]);
+
   return {
     filters: filter,
     options: {
-      faculties: [...new Set(data.courses.map((c) => c.faculty))],
+      faculties: [...allFaculties].sort(),
       courses: data.courses.map((c) => ({
         code: c.courseCode,
         name: c.courseName,
@@ -92,6 +137,15 @@ export async function getAnalytics(filter: AnalyticsFilter = {}) {
     },
     demand: [...demand.values()],
     network: [...network.values()],
+    facultyNodes: [...facultyVolume.entries()].map(([name, total]) => ({
+      name,
+      total,
+    })),
+    funnel: FUNNEL_STEPS.map((s) => ({
+      step: s.key,
+      label: s.label,
+      count: eventCounts.get(s.key) ?? 0,
+    })),
     monthly: [...monthly.values()].sort((a, b) =>
       a.month.localeCompare(b.month),
     ),
@@ -113,4 +167,5 @@ export async function getAnalytics(filter: AnalyticsFilter = {}) {
       }),
   };
 }
+
 export type AnalyticsData = Awaited<ReturnType<typeof getAnalytics>>;

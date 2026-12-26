@@ -10,6 +10,7 @@
     "db:generate": "prisma generate",
     "db:push": "prisma db push",
     "db:seed": "tsx prisma/seed.ts",
+    "db:seed:full": "tsx prisma/seed.ts --full",
     "db:setup": "tsx scripts/setup-db.ts"
   },
   "prisma": {

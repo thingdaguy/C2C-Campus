@@ -11,9 +11,7 @@ import {
   EmptyRow,
   money,
   dateTime,
-  actionLabels,
 } from '@/components/admin/shared';
-import { ActionDialog, ListingHistory } from '@/components/admin/ActionDialog';
 export const dynamic = 'force-dynamic';
 
 export default async function Orders({
@@ -53,7 +51,7 @@ export default async function Orders({
                 <tr key={r.id}>
                   <td>
                     <Link
-                      className="font-semibold text-brand hover:underline"
+                      className="font-mono text-xs font-semibold text-brand hover:underline"
                       href={`/admin/orders/${r.id}`}
                     >
                       {r.orderCode}
