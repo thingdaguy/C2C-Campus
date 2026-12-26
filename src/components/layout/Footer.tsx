@@ -20,6 +20,7 @@ export default function Footer() {
         >
           <Link href="/">Khám phá</Link>
           <Link href="/map">Điểm hẹn</Link>
+          <Link href="/messages">Tin nhắn</Link>
           <Link href="/listings/new">Đăng tin</Link>
           <Link href="/account">Tài khoản</Link>
         </nav>

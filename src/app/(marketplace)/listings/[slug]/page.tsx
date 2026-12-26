@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import Navbar from '@/components/layout/Navbar';
 import { ListingGallery } from '@/components/detail/ListingGallery';
 import { AddToCartButton } from '@/components/cart/AddToCartButton';
+import { ListingChatDrawer } from '@/components/chat/ListingChatDrawer';
 import { SellerTrustCard } from '@/components/detail/SellerTrustCard';
 import { MeetupMapBox } from '@/components/detail/MeetupMapBox';
 import { courseService } from '@/modules/courses/course.service';
@@ -269,6 +270,12 @@ export default async function ListingDetailPage({
                     >
                       Quản lý tin tại Trang cá nhân
                     </Link>
+                    <Link
+                      href="/messages"
+                      className="block w-full rounded-xl border border-brand-border bg-surface px-4 py-2.5 text-center text-sm font-medium text-brand transition-colors duration-150 hover:bg-brand-soft"
+                    >
+                      Xem tin nhắn người mua
+                    </Link>
                   </>
                 ) : (
                   <>
@@ -287,6 +294,11 @@ export default async function ListingDetailPage({
                         price: listing.price,
                         pointValue: listing.pointValue,
                       }}
+                    />
+                    <ListingChatDrawer
+                      listingId={listing.id}
+                      listingSlug={listing.slug}
+                      currentUserId={session?.userId ?? null}
                     />
                     <Link
                       href="/?referral=1"
