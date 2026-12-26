@@ -259,9 +259,33 @@ model Payment {
   amount        Int
   pointsUsed    Int           @default(0)
   signatureHash String
+  referenceCode String?
   paidAt        DateTime      @default(now())
 
   order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+}
+
+model SepayWebhookEvent {
+  id              String    @id @default(cuid())
+  sepayId         Int       @unique
+  gateway         String?
+  transactionDate DateTime?
+  accountNumber   String?
+  subAccount      String?
+  code            String?
+  transferType    String
+  transferAmount  Int
+  referenceCode   String?
+  orderCode       String?
+  orderId         String?
+  status          String
+  verdictSuccess  Boolean   @default(false)
+  reason          String?
+  rawPayload      Json
+  createdAt       DateTime  @default(now())
+
+  @@index([orderCode])
+  @@index([status, createdAt])
 }
 
 model TransactionReview {
