@@ -137,7 +137,15 @@ export async function POST(req: Request) {
           return created;
         });
 
-        return ok({ order }, 201);
+        return ok(
+          {
+            order,
+            hmacSignature: signatureHash,
+            vietqrUrl: paymentMethod === 'VIETQR' ? qrPayload : null,
+            transferContent: `CAMPUS ${orderCode}`,
+          },
+          201,
+        );
       } catch (err) {
         if (
           err instanceof Prisma.PrismaClientKnownRequestError &&
