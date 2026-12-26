@@ -110,6 +110,9 @@ model StudentUser {
   behaviorEvents    BehaviorEvent[]
   securityAuditLogs SecurityAuditLog[]
   withdrawals       WithdrawalRequest[] @relation("SellerWithdrawals")
+  buyChats          ChatThread[]        @relation("ChatBuyer")
+  sellChats         ChatThread[]        @relation("ChatSeller")
+  chatMessages      ChatMessage[]       @relation("ChatSender")
 }
 
 model ReferralInvite {
@@ -186,8 +189,9 @@ model Listing {
 
   seller     StudentUser    @relation(fields: [sellerId], references: [id], onDelete: Cascade)
   course     Course         @relation(fields: [courseCode], references: [courseCode], onDelete: Restrict)
-  images     ListingImage[]
-  orderItems OrderItem[]
+  images      ListingImage[]
+  orderItems  OrderItem[]
+  chatThreads ChatThread[]
 
   @@index([courseCode])
   @@index([sellerId])
@@ -334,4 +338,35 @@ model WithdrawalRequest {
   seller StudentUser @relation("SellerWithdrawals", fields: [sellerId], references: [id], onDelete: Restrict)
 
   @@index([sellerId, status])
+}
+
+model ChatThread {
+  id            String        @id @default(cuid())
+  listingId     String
+  buyerId       String
+  sellerId      String
+  lastMessageAt DateTime      @default(now())
+  createdAt     DateTime      @default(now())
+
+  listing  Listing       @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  buyer    StudentUser   @relation("ChatBuyer", fields: [buyerId], references: [id], onDelete: Cascade)
+  seller   StudentUser   @relation("ChatSeller", fields: [sellerId], references: [id], onDelete: Cascade)
+  messages ChatMessage[]
+
+  @@unique([listingId, buyerId])
+  @@index([buyerId, lastMessageAt])
+  @@index([sellerId, lastMessageAt])
+}
+
+model ChatMessage {
+  id        String   @id @default(cuid())
+  threadId  String
+  senderId  String
+  content   String
+  createdAt DateTime @default(now())
+
+  thread ChatThread  @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  sender StudentUser @relation("ChatSender", fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([threadId, createdAt])
 }
