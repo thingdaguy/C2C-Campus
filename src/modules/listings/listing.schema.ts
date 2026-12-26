@@ -14,8 +14,23 @@ export interface ListingFilter {
   campusZone?: CampusZone;
 }
 
+export interface PaginatedListings {
+  items: Listing[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
+
+export const CATALOG_PAGE_SIZE = 12;
+
 export interface ListingRepository {
   findAll(filter?: ListingFilter): Promise<Listing[]>;
+  findPaginated(
+    filter?: ListingFilter,
+    page?: number,
+    pageSize?: number,
+  ): Promise<PaginatedListings>;
   findBySlug(slug: string): Promise<Listing | null>;
   findById(id: string): Promise<Listing | null>;
   findBySellerId(sellerId: string): Promise<Listing[]>;
@@ -105,4 +120,15 @@ export function parseListingFilter(
     campusZone:
       campusZone && VALID_ZONES.has(campusZone) ? campusZone : undefined,
   };
+}
+
+export function parsePositiveInt(
+  raw: string | string[] | null | undefined,
+  fallback: number,
+  max = 100,
+): number {
+  const str = Array.isArray(raw) ? raw[0] : raw;
+  const num = Number(str);
+  if (!Number.isFinite(num) || num < 1) return fallback;
+  return Math.min(max, Math.floor(num));
 }
