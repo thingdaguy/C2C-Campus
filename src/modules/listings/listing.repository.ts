@@ -215,11 +215,19 @@ export class PrismaListingRepository implements ListingRepository {
     const slug = `${slugBase || 'listing'}-${Date.now().toString(36)}`;
 
     const row = await prisma.$transaction(async (tx) => {
-      const seller = await tx.studentUser.findUnique({
-        where: { id: sellerId },
-      });
+      const [seller, course] = await Promise.all([
+        tx.studentUser.findUnique({ where: { id: sellerId } }),
+        tx.course.findUnique({ where: { courseCode: input.courseCode } }),
+      ]);
       if (!seller)
         throw new AppError(404, 'Không tìm thấy tài khoản.', 'USER_NOT_FOUND');
+      if (!course) {
+        throw new AppError(
+          400,
+          `Mã học phần "${input.courseCode}" chưa tồn tại trong danh mục.`,
+          'COURSE_NOT_FOUND',
+        );
+      }
       if (seller.freeListingQuota <= 0) {
         throw new AppError(
           403,
