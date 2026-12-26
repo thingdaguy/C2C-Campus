@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import {
@@ -14,6 +15,23 @@ import { courseService } from '@/modules/courses/course.service';
 import { listingService } from '@/modules/listings/listing.service';
 
 export const dynamic = 'force-dynamic';
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ studentCode: string }>;
+}): Promise<Metadata> {
+  const { studentCode } = await params;
+  const seller = await prisma.studentUser.findUnique({
+    where: { studentCode },
+    select: { fullName: true, faculty: true, trustScore: true },
+  });
+  if (!seller) return { title: `Sinh viên ${studentCode}` };
+  return {
+    title: `${seller.fullName} (${studentCode})`,
+    description: `Hồ sơ người bán ${seller.fullName} - Khoa ${seller.faculty}, điểm tín nhiệm ${seller.trustScore}/5.0 trên CampusC2C HCMUTE.`,
+  };
+}
 
 function getInitials(fullName: string): string {
   const parts = fullName.trim().split(/\s+/).filter(Boolean);

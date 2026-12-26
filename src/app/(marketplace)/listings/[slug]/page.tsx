@@ -34,9 +34,15 @@ export async function generateMetadata({
   const { slug } = await params;
   const listing = await listingService.findBySlug(slug);
   if (!listing) return { title: 'Không tìm thấy tin đăng' };
+  const primaryImage = listing.images[0]?.imageUrl;
   return {
     title: listing.title,
     description: listing.description,
+    openGraph: {
+      title: listing.title,
+      description: listing.description,
+      ...(primaryImage ? { images: [{ url: primaryImage }] } : {}),
+    },
   };
 }
 
@@ -63,10 +69,37 @@ export default async function ListingDetailPage({
     listing.meetingPointIds.includes(mp.id),
   );
   const isFree = listing.listingType === 'FREE_SHARE' || listing.price === 0;
+  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
+  const productJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: listing.title,
+    description: listing.description,
+    image: listing.images.map((img) =>
+      img.imageUrl.startsWith('http')
+        ? img.imageUrl
+        : `${baseUrl}${img.imageUrl}`,
+    ),
+    category: course?.courseName ?? listing.courseCode,
+    offers: {
+      '@type': 'Offer',
+      price: isFree ? 0 : listing.price,
+      priceCurrency: 'VND',
+      availability:
+        listing.status === 'ACTIVE'
+          ? 'https://schema.org/InStock'
+          : 'https://schema.org/OutOfStock',
+      url: `${baseUrl}/listings/${listing.slug}`,
+    },
+  };
 
   return (
     <div className="flex flex-1 flex-col bg-canvas">
       <Navbar activeRoute="detail" />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }}
+      />
       <main
         id="main-content"
         tabIndex={-1}
@@ -119,6 +152,12 @@ export default async function ListingDetailPage({
                   <dt className="text-brand-muted">Hình thức giao dịch</dt>
                   <dd className="mt-1 font-semibold text-foreground">
                     {LISTING_TYPE_LABELS[listing.listingType]}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-brand-muted">Tình trạng</dt>
+                  <dd className="mt-1 font-semibold text-foreground">
+                    {CONDITION_LABELS[listing.condition]}
                   </dd>
                 </div>
                 {listing.category === 'TEXTBOOK' && (
@@ -220,13 +259,13 @@ export default async function ListingDetailPage({
                     </div>
                     <Link
                       href={`/listings/${listing.slug}/edit`}
-                      className="block w-full bg-nocturne px-4 py-3 text-center text-sm font-semibold text-surface transition-colors duration-150 hover:bg-brand"
+                      className="block w-full rounded-xl bg-nocturne px-4 py-3 text-center text-sm font-semibold text-surface transition-colors duration-150 hover:bg-brand"
                     >
                       Chỉnh sửa tin đăng
                     </Link>
                     <Link
                       href="/account"
-                      className="block w-full border border-brand-border bg-surface px-4 py-2.5 text-center text-sm font-medium text-ink-secondary transition-colors duration-150 hover:bg-surface-subtle hover:text-foreground"
+                      className="block w-full rounded-xl border border-brand-border bg-surface px-4 py-2.5 text-center text-sm font-medium text-ink-secondary transition-colors duration-150 hover:bg-surface-subtle hover:text-foreground"
                     >
                       Quản lý tin tại Trang cá nhân
                     </Link>
@@ -235,7 +274,7 @@ export default async function ListingDetailPage({
                   <>
                     <Link
                       href={`/checkout/${listing.id}`}
-                      className="block w-full bg-nocturne px-4 py-3 text-center text-sm font-semibold text-surface transition-colors duration-150 hover:bg-brand"
+                      className="block w-full rounded-xl bg-nocturne px-4 py-3 text-center text-sm font-semibold text-surface transition-colors duration-150 hover:bg-brand"
                     >
                       Đặt hẹn và thanh toán
                     </Link>
@@ -251,14 +290,14 @@ export default async function ListingDetailPage({
                     />
                     <Link
                       href="/?referral=1"
-                      className="block w-full border border-brand-border bg-surface px-4 py-2.5 text-center text-sm font-medium text-ink-secondary transition-colors duration-150 hover:bg-surface-subtle hover:text-foreground"
+                      className="block w-full rounded-xl border border-brand-border bg-surface px-4 py-2.5 text-center text-sm font-medium text-ink-secondary transition-colors duration-150 hover:bg-surface-subtle hover:text-foreground"
                     >
                       Chia sẻ cho bạn cùng khoa
                     </Link>
                     {isModeratorOrAdmin && (
                       <Link
                         href="/admin/moderation"
-                        className="block w-full border border-warning/40 bg-warning/10 px-4 py-2 text-center text-xs font-semibold text-foreground transition-colors hover:bg-warning/20"
+                        className="block w-full rounded-xl border border-warning/40 bg-warning/10 px-4 py-2 text-center text-xs font-semibold text-foreground transition-colors hover:bg-warning/20"
                       >
                         Mở bảng Kiểm duyệt (Mod/Admin)
                       </Link>
