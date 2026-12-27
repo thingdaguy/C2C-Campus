@@ -13,6 +13,10 @@ export class ListingService {
     return this.repo.findAll(filter);
   }
 
+  findPaginated(filter?: ListingFilter, page?: number, pageSize?: number) {
+    return this.repo.findPaginated(filter, page, pageSize);
+  }
+
   findBySlug(slug: string) {
     return this.repo.findBySlug(slug);
   }

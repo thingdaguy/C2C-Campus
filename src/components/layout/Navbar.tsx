@@ -44,6 +44,7 @@ export default function Navbar({
     ['/map', 'Điểm hẹn', 'map'],
     ['/account', 'Tài khoản', 'account'],
   ];
+  if (user) links.splice(2, 0, ['/messages', 'Tin nhắn', 'messages']);
   if (user?.role === 'ADMIN') links.push(['/admin', 'Quản trị', 'admin']);
   if (user?.role === 'MODERATOR')
     links.push(['/admin/moderation', 'Kiểm duyệt', 'moderation']);

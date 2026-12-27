@@ -5,12 +5,37 @@ import { mediaStorage } from '@/lib/storage/media-storage';
 import type { Listing, ListingImage } from '@/types/listing';
 import type { MeetingPoint } from '@/types/order';
 import type { StudentUser } from '@/types/user';
-import type {
-  CreateListingInput,
-  ListingFilter,
-  ListingRepository,
-  UpdateListingInput,
+import {
+  CATALOG_PAGE_SIZE,
+  type CreateListingInput,
+  type ListingFilter,
+  type ListingRepository,
+  type PaginatedListings,
+  type UpdateListingInput,
 } from './listing.schema';
+
+function buildListingWhere(filter?: ListingFilter): Prisma.ListingWhereInput {
+  const where: Prisma.ListingWhereInput = { status: 'ACTIVE' };
+  const query = filter?.q?.trim();
+
+  if (query) {
+    where.OR = [
+      { title: { contains: query, mode: 'insensitive' } },
+      { description: { contains: query, mode: 'insensitive' } },
+      { courseCode: { contains: query, mode: 'insensitive' } },
+      { slug: { contains: query, mode: 'insensitive' } },
+    ];
+  }
+
+  if (filter?.meetingPointId)
+    where.meetingPointIds = { has: filter.meetingPointId };
+  if (filter?.courseCode) where.courseCode = filter.courseCode;
+  if (filter?.faculty) where.course = { faculty: filter.faculty };
+  if (filter?.category) where.category = filter.category;
+  if (filter?.listingType) where.listingType = filter.listingType;
+  if (filter?.campusZone) where.campusZone = filter.campusZone;
+  return where;
+}
 
 type ListingRow = Prisma.ListingGetPayload<{
   include: { images: true };
@@ -80,33 +105,40 @@ function toListingDomain(row: ListingRow): Listing {
 
 export class PrismaListingRepository implements ListingRepository {
   async findAll(filter?: ListingFilter): Promise<Listing[]> {
-    const where: Prisma.ListingWhereInput = { status: 'ACTIVE' };
-    const query = filter?.q?.trim();
-
-    if (query) {
-      where.OR = [
-        { title: { contains: query, mode: 'insensitive' } },
-        { description: { contains: query, mode: 'insensitive' } },
-        { courseCode: { contains: query, mode: 'insensitive' } },
-        { slug: { contains: query, mode: 'insensitive' } },
-      ];
-    }
-
-    if (filter?.meetingPointId)
-      where.meetingPointIds = { has: filter.meetingPointId };
-    if (filter?.courseCode) where.courseCode = filter.courseCode;
-    if (filter?.faculty) where.course = { faculty: filter.faculty };
-    if (filter?.category) where.category = filter.category;
-    if (filter?.listingType) where.listingType = filter.listingType;
-    if (filter?.campusZone) where.campusZone = filter.campusZone;
-
     const rows = await prisma.listing.findMany({
-      where,
+      where: buildListingWhere(filter),
       include: { images: true },
       orderBy: { createdAt: 'desc' },
     });
 
     return rows.map(toListingDomain);
+  }
+
+  async findPaginated(
+    filter?: ListingFilter,
+    page = 1,
+    pageSize = CATALOG_PAGE_SIZE,
+  ): Promise<PaginatedListings> {
+    const where = buildListingWhere(filter);
+    const total = await prisma.listing.count({ where });
+    const totalPages = Math.max(1, Math.ceil(total / pageSize));
+    const safePage = Math.min(Math.max(1, page), totalPages);
+
+    const rows = await prisma.listing.findMany({
+      where,
+      include: { images: true },
+      orderBy: { createdAt: 'desc' },
+      skip: (safePage - 1) * pageSize,
+      take: pageSize,
+    });
+
+    return {
+      items: rows.map(toListingDomain),
+      total,
+      page: safePage,
+      pageSize,
+      totalPages,
+    };
   }
 
   async findBySlug(slug: string): Promise<Listing | null> {
@@ -183,11 +215,19 @@ export class PrismaListingRepository implements ListingRepository {
     const slug = `${slugBase || 'listing'}-${Date.now().toString(36)}`;
 
     const row = await prisma.$transaction(async (tx) => {
-      const seller = await tx.studentUser.findUnique({
-        where: { id: sellerId },
-      });
+      const [seller, course] = await Promise.all([
+        tx.studentUser.findUnique({ where: { id: sellerId } }),
+        tx.course.findUnique({ where: { courseCode: input.courseCode } }),
+      ]);
       if (!seller)
         throw new AppError(404, 'Không tìm thấy tài khoản.', 'USER_NOT_FOUND');
+      if (!course) {
+        throw new AppError(
+          400,
+          `Mã học phần "${input.courseCode}" chưa tồn tại trong danh mục.`,
+          'COURSE_NOT_FOUND',
+        );
+      }
       if (seller.freeListingQuota <= 0) {
         throw new AppError(
           403,

@@ -1,12 +1,16 @@
+import type { Metadata } from 'next';
 import { MapExplorer } from '@/components/catalog/MapExplorer';
-import { MapPin, Clock, ShieldCheck, ArrowRight } from 'lucide-react';
 import Navbar from '@/components/layout/Navbar';
-import { MeetupMapBox } from '@/components/detail/MeetupMapBox';
-import { CAMPUS_ZONE_LABELS } from '@/config/campus.config';
 import { prisma } from '@/lib/prisma';
 import type { CampusZone, MeetingPoint } from '@/types';
 
 export const dynamic = 'force-dynamic';
+
+export const metadata: Metadata = {
+  title: 'Bản đồ điểm hẹn trong trường',
+  description:
+    'Xem 5 điểm hẹn giao nhận an toàn trong khuôn viên HCMUTE và KTX, lọc tin đăng theo từng điểm hẹn.',
+};
 
 export default async function CampusMapPage() {
   const [rawPoints, activeListings] = await Promise.all([
