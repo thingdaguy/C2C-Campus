@@ -94,4 +94,4 @@ npm run build
 npm run lint
 ```
 
-Xem thêm quy ước nhánh và commit tại [CONTRIBUTING.md](./CONTRIBUTING.md).
+Xem thêm quy ước nhánh và commit tại [CONTRIBUTING.md](./CONTRIBUTING.md)!
