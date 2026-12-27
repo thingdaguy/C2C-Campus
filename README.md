@@ -58,6 +58,33 @@ Mở [http://localhost:3000](http://localhost:3000) để xem ứng dụng.
 - `prisma/seed.ts` & `prisma/seeds/` — File seed chính và các module seed tách riêng (`users`, `courses`, `meetingPoints`, `listings`, `orders`, `telemetry`)
 - `scripts/setup-db.ts` — Script setup database
 - `src/modules/` — Tầng `*.schema.ts`, `*.repository.ts` (Prisma), `*.service.ts`
+
+## Thanh toán VietQR & Kiểm thử Webhook SePay
+
+1. Cấu hình `.env` từ `.env.example` (`VIETQR_BANK_ID`, `VIETQR_ACCOUNT_NO`, `VIETQR_ACCOUNT_NAME`, `SEPAY_WEBHOOK_SECRET` cho HMAC-SHA256 hoặc `SEPAY_WEBHOOK_TOKEN` cho API Key).
+2. Cài **SePay CLI** và đăng nhập Sandbox:
+
+```powershell
+$env:SEPAY_LANG='vi'; sepay login
+```
+
+3. Chuyển tiếp webhook Sandbox về local server:
+
+```bash
+sepay webhook listen --forward localhost:3000/api/webhooks/sepay
+```
+
+4. Giả lập giao dịch chuyển khoản vào VA Sandbox trong terminal khác:
+
+```bash
+sepay sandbox simulate va_credit --bank-account <bank-account-xid> --va <va-number> --amount <so-tien> --code <order-code>
+```
+
+5. Chạy bộ kiểm thử webhook tự động (khi server đang chạy):
+
+```bash
+npx tsx scripts/test-sepay-webhook.ts
+```
 - `src/app/` — Các trang App Router và REST API (`src/app/api/`)
 
 ## Kiểm tra trước khi push code
@@ -67,4 +94,4 @@ npm run build
 npm run lint
 ```
 
-Xem thêm quy ước nhánh và commit tại [CONTRIBUTING.md](./CONTRIBUTING.md).
+Xem thêm quy ước nhánh và commit tại [CONTRIBUTING.md](./CONTRIBUTING.md)!

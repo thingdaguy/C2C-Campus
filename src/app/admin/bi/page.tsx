@@ -1,50 +1,112 @@
-import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
 import Link from 'next/link';
-import Navbar from '@/components/layout/Navbar';
-import { AdminBIPanels } from '@/components/bi/AdminBIPanels';
-import { listingService } from '@/modules/listings/listing.service';
-import { telemetryService } from '@/modules/telemetry/telemetry.service';
+import { getSessionUser } from '@/lib/auth/session';
+import { getAnalytics } from '@/modules/admin/analytics.service';
+import { AnalyticsPanels } from '@/components/admin/AnalyticsPanels';
+import { PageHeading } from '@/components/admin/shared';
 
 export const dynamic = 'force-dynamic';
 
-export const metadata: Metadata = {
-  title: 'Admin BI Dashboard & Giám sát An toàn',
-  description: 'Bảng điều khiển phân tích nhu cầu môn học, mạng lưới trao đổi liên khoa và giám sát an toàn hệ thống Campus C2C.',
-};
+export default async function BI({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string>>;
+}) {
+  const user = await getSessionUser();
+  if (user?.role !== 'ADMIN') redirect('/admin/moderation');
 
-export default async function AdminBIDashboardPage() {
-  const [summary, meetingPoints] = await Promise.all([
-    telemetryService.getDashboardSummary(),
-    listingService.getMeetingPoints(),
-  ]);
+  const sp = await searchParams;
+  const filters = {
+    faculty: sp.faculty,
+    courseCode: sp.courseCode,
+    meetingPointId: sp.meetingPointId,
+    utmSource: sp.utmSource,
+    dateFrom: sp.dateFrom,
+    dateTo: sp.dateTo,
+  };
+  const data = await getAnalytics(filters);
+
+  const groups = [
+    {
+      name: 'faculty',
+      label: 'Khoa',
+      items: data.options.faculties.map((f) => [f, f]),
+    },
+    {
+      name: 'courseCode',
+      label: 'Học phần',
+      items: data.options.courses.map((c) => [c.code, c.name]),
+    },
+    {
+      name: 'meetingPointId',
+      label: 'Điểm hẹn',
+      items: data.options.points.map((p) => [p.id, p.name]),
+    },
+    {
+      name: 'utmSource',
+      label: 'Nguồn UTM',
+      items: data.options.sources.map((s) => [s, s]),
+    },
+  ];
 
   return (
-    <div className="flex flex-1 flex-col bg-canvas">
-      <Navbar activeRoute="bi" />
-      <main
-        id="main-content"
-        tabIndex={-1}
-        className="mx-auto w-full max-w-7xl flex-1 space-y-8 px-5 py-8 sm:px-8 lg:px-10"
-      >
-        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-brand-border/70 pb-5">
-          <div>
-            <h1 className="font-display text-3xl font-semibold tracking-[-0.03em] text-foreground [text-wrap:balance]">
-              Phân tích vận hành và an toàn hệ thống
-            </h1>
-            <p className="mt-1.5 text-sm text-ink-secondary">
-              Theo dõi nhu cầu theo tuần học kỳ, luồng trao đổi liên khoa, điểm hẹn và nhật ký bảo mật.
-            </p>
-          </div>
-          <Link
-            href="/"
-            className="inline-flex items-center rounded-full border border-brand-border/80 bg-surface px-4 py-2 text-xs font-semibold text-ink-secondary transition-colors duration-150 hover:border-brand hover:text-foreground"
+    <>
+      <PageHeading
+        title="Phân tích hoạt động"
+        description="Theo dõi nhu cầu giáo trình, luồng trao đổi liên khoa và hiệu quả tiếp thị số theo thời gian thực."
+      />
+      <form className="panel mb-4 grid gap-4 p-5 sm:grid-cols-2 xl:grid-cols-[1fr_1fr_1fr_1fr_150px_150px_auto]">
+        {groups.map((g) => (
+          <label
+            key={g.name}
+            className="min-w-0 text-xs font-medium text-ink-secondary"
           >
-            Quay lại sàn giao dịch
-          </Link>
-        </div>
-
-        <AdminBIPanels summary={summary} meetingPoints={meetingPoints} />
-      </main>
-    </div>
+            {g.label}
+            <select
+              name={g.name}
+              defaultValue={sp[g.name] ?? ''}
+              className="mt-2 w-full rounded-xl border border-brand-border bg-surface px-3 text-sm text-foreground"
+            >
+              <option value="">Tất cả</option>
+              {g.items.map(([value, label]) => (
+                <option value={value} key={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+        ))}
+        <label className="min-w-0 text-xs font-medium text-ink-secondary">
+          Từ ngày
+          <input
+            type="date"
+            name="dateFrom"
+            defaultValue={sp.dateFrom ?? ''}
+            className="mt-2 w-full rounded-xl border border-brand-border bg-surface px-3 text-sm text-foreground"
+          />
+        </label>
+        <label className="min-w-0 text-xs font-medium text-ink-secondary">
+          Đến ngày
+          <input
+            type="date"
+            name="dateTo"
+            defaultValue={sp.dateTo ?? ''}
+            className="mt-2 w-full rounded-xl border border-brand-border bg-surface px-3 text-sm text-foreground"
+          />
+        </label>
+        <button className="admin-cta self-end rounded-xl px-5 py-2.5 text-sm font-medium">
+          Áp dụng
+        </button>
+      </form>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-2 text-xs text-brand-muted">
+        <p>
+          Dữ liệu được tổng hợp trực tiếp từ máy chủ · UTM lọc sự kiện, điểm hẹn lọc giao dịch.
+        </p>
+        <Link href="/admin/bi" className="font-semibold text-brand hover:underline">
+          Xóa bộ lọc
+        </Link>
+      </div>
+      <AnalyticsPanels data={data} />
+    </>
   );
 }

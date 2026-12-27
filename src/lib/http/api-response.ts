@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { ZodError } from 'zod';
 
 export class AppError extends Error {
   constructor(
@@ -20,6 +21,12 @@ export function fail(status: number, message: string, code = 'BAD_REQUEST') {
 }
 
 export function handleApiError(err: unknown) {
+  if (err instanceof ZodError)
+    return fail(
+      400,
+      err.issues[0]?.message ?? 'Dữ liệu không hợp lệ.',
+      'VALIDATION_ERROR',
+    );
   if (err instanceof AppError) {
     return fail(err.statusCode, err.message, err.code);
   }
