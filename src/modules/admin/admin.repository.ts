@@ -9,7 +9,7 @@ import { PAGE_SIZE, type AdminQuery } from './admin.schema';
 
 export const adminRepository = {
   async analyticsData() {
-    const [orders, events, courses, points] = await Promise.all([
+    const [orders, events, courses, points, quotaPurchases] = await Promise.all([
       prisma.order.findMany({
         select: {
           status: true,
@@ -19,6 +19,7 @@ export const adminRepository = {
           buyer: { select: { faculty: true } },
           seller: { select: { faculty: true } },
           items: { select: { listing: { select: { courseCode: true } } } },
+          payment: { select: { method: true, status: true, amount: true } },
         },
       }),
       prisma.behaviorEvent.findMany({
@@ -31,8 +32,12 @@ export const adminRepository = {
       }),
       prisma.course.findMany(),
       prisma.meetingPoint.findMany(),
+      prisma.listingQuotaPurchase.findMany({
+        where: { status: 'PAID' },
+        select: { amount: true, slots: true, qrUrl: true, paidAt: true },
+      }),
     ]);
-    return { orders, events, courses, points };
+    return { orders, events, courses, points, quotaPurchases };
   },
   transaction: prisma.$transaction.bind(prisma),
   async orders(q: AdminQuery) {
@@ -208,6 +213,10 @@ export const adminRepository = {
       categories,
       allOrders,
       topCourses,
+      walletAgg,
+      quotaPurchases,
+      vietqrOrderPayments,
+      escrowVietqrOrders,
     ] = await Promise.all([
       prisma.order.groupBy({
         by: ['status'],
@@ -252,6 +261,29 @@ export const adminRepository = {
         orderBy: { _count: { courseCode: 'desc' } },
         take: 1,
       }),
+      prisma.studentUser.aggregate({
+        _sum: { walletBalance: true },
+      }),
+      prisma.listingQuotaPurchase.findMany({
+        where: { status: 'PAID' },
+        select: { amount: true, slots: true, qrUrl: true },
+      }),
+      prisma.payment.groupBy({
+        by: ['status'],
+        where: { method: 'VIETQR', status: { in: ['PAID', 'REFUNDED'] } },
+        _sum: { amount: true },
+        _count: true,
+      }),
+      prisma.order.findMany({
+        where: {
+          status: { in: ['PAID', 'DISPUTED'] },
+          payment: { method: 'VIETQR', status: 'PAID' },
+        },
+        select: {
+          status: true,
+          payment: { select: { amount: true } },
+        },
+      }),
     ]);
 
     const pending = withdrawals.find((w) => w.status === 'PENDING') ?? {
@@ -275,7 +307,13 @@ export const adminRepository = {
       const month = o.createdAt.toISOString().slice(0, 7);
       const m = monthMap.get(month) ?? { month, orders: 0, amount: 0 };
       m.orders += 1;
-      if (o.status !== 'CANCELLED') m.amount += o.totalAmount;
+      if (
+        o.status === 'PAID' ||
+        o.status === 'DISPUTED' ||
+        o.status === 'COMPLETED'
+      ) {
+        m.amount += o.totalAmount;
+      }
       monthMap.set(month, m);
     }
 
@@ -309,6 +347,46 @@ export const adminRepository = {
         })
       : null;
 
+    // Cashflow 1: Platform Revenue (Quota purchases via VietQR + Wallet)
+    const platformRevenueVietQr = quotaPurchases
+      .filter((q) => q.qrUrl !== null)
+      .reduce((n, q) => n + q.amount, 0);
+    const platformRevenueWallet = quotaPurchases
+      .filter((q) => q.qrUrl === null)
+      .reduce((n, q) => n + q.amount, 0);
+    const platformRevenueTotal = platformRevenueVietQr + platformRevenueWallet;
+    const quotaSlotsSold = quotaPurchases.reduce((n, q) => n + q.slots, 0);
+
+    // Cashflow 2: Escrow & Seller Funds (real VietQR vs total GMV)
+    const vietqrOrderPaid =
+      vietqrOrderPayments.find((p) => p.status === 'PAID')?._sum.amount ?? 0;
+    const vietqrOrderRefunded =
+      vietqrOrderPayments.find((p) => p.status === 'REFUNDED')?._sum.amount ?? 0;
+    const vietqrOrderGrossIn = vietqrOrderPaid + vietqrOrderRefunded;
+
+    const escrowPaidVietqr = escrowVietqrOrders
+      .filter((o) => o.status === 'PAID')
+      .reduce((n, o) => n + (o.payment?.amount ?? 0), 0);
+    const escrowDisputedVietqr = escrowVietqrOrders
+      .filter((o) => o.status === 'DISPUTED')
+      .reduce((n, o) => n + (o.payment?.amount ?? 0), 0);
+    const escrowHeldVietqr = escrowPaidVietqr + escrowDisputedVietqr;
+
+    const sellerWalletTotal = walletAgg._sum.walletBalance ?? 0;
+    const withdrawalPendingAmount = pending._sum.amount ?? 0;
+    const withdrawalPaidAmount = paidWithdrawals._sum.amount ?? 0;
+
+    // Bank Reconciliation (VietQR Cash Ledger)
+    const vietqrTotalGrossIn = vietqrOrderGrossIn + platformRevenueVietQr;
+    const vietqrTotalOut = withdrawalPaidAmount + vietqrOrderRefunded;
+    const bankNetCash = vietqrTotalGrossIn - vietqrTotalOut;
+    const expectedBankObligations =
+      platformRevenueTotal +
+      escrowHeldVietqr +
+      sellerWalletTotal +
+      withdrawalPendingAmount;
+    const reconciliationDiff = bankNetCash - expectedBankObligations;
+
     return {
       orders,
       pending,
@@ -333,6 +411,26 @@ export const adminRepository = {
             events: topCourses[0]._count,
           }
         : null,
+      cashflow: {
+        platformRevenueTotal,
+        platformRevenueVietQr,
+        platformRevenueWallet,
+        quotaSlotsSold,
+        vietqrOrderPaid,
+        vietqrOrderRefunded,
+        vietqrOrderGrossIn,
+        escrowPaidVietqr,
+        escrowDisputedVietqr,
+        escrowHeldVietqr,
+        sellerWalletTotal,
+        withdrawalPendingAmount,
+        withdrawalPaidAmount,
+        vietqrTotalGrossIn,
+        vietqrTotalOut,
+        bankNetCash,
+        expectedBankObligations,
+        reconciliationDiff,
+      },
     };
   },
 };

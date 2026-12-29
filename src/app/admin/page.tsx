@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation';
 import {
   ArrowUpRight,
   Wallet,
-  ShieldCheck,
+  Sparkles,
   Users,
   ShoppingBag,
   ShieldAlert,
@@ -39,17 +39,25 @@ export default async function Overview() {
   const completedCount =
     d.orders.find((x) => x.status === 'COMPLETED')?._count ?? 0;
   const cancelledCount =
-    d.orders.find((x) => x.status === 'CANCELLED')?._count ?? 0;
+    (d.orders.find((x) => x.status === 'CANCELLED')?._count ?? 0) +
+    (d.orders.find((x) => x.status === 'REFUNDED')?._count ?? 0);
+  const disputedCount =
+    d.orders.find((x) => x.status === 'DISPUTED')?._count ?? 0;
+  const paidOrdersCount =
+    d.orders.find((x) => x.status === 'PAID')?._count ?? 0;
   const completionRate = totalOrders
     ? Math.round((completedCount / totalOrders) * 100)
     : 0;
-  const gmv = d.orders
-    .filter((x) => x.status !== 'CANCELLED')
+
+  const settledGmv = d.orders
+    .filter((x) =>
+      ['PAID', 'DISPUTED', 'COMPLETED'].includes(x.status),
+    )
     .reduce((n, x) => n + (x._sum.totalAmount ?? 0), 0);
-  const held =
-    d.orders.find((x) => x.status === 'PAID')?._sum.totalAmount ?? 0;
-  const paidOrdersCount =
-    d.orders.find((x) => x.status === 'PAID')?._count ?? 0;
+
+  const cf = d.cashflow;
+  const sellerLiabilityTotal =
+    cf.sellerWalletTotal + cf.withdrawalPendingAmount;
 
   const deltaLabel =
     d.momDelta >= 0 ? `+${d.momDelta}%` : `${d.momDelta}%`;
@@ -60,43 +68,52 @@ export default async function Overview() {
 
   const kpis = [
     {
-      label: 'Giá trị giao dịch',
-      value: money(gmv),
-      badge: `${deltaLabel} tháng cuối`,
-      badgeTone: deltaTone,
-      sub: `${totalOrders} đơn trong 6 tháng`,
+      label: 'Doanh thu sàn (Lượt đăng)',
+      value: money(cf.platformRevenueTotal),
+      badge: `${cf.quotaSlotsSold} lượt đã bán`,
+      badgeTone: 'border-[#ddd8fe] bg-[#f3f1ff] text-[#5b46f6]',
+      sub: `VietQR: ${money(cf.platformRevenueVietQr)} · Trừ ví: ${money(cf.platformRevenueWallet)}`,
       href: '/admin/bi',
-      icon: ShoppingBag,
+      icon: Sparkles,
     },
     {
-      label: 'Tiền đang giữ',
-      value: money(held),
-      badge: `${paidOrdersCount} đơn đã TT`,
-      badgeTone: 'border-warning-border bg-warning-soft text-warning',
-      sub: 'Chờ người mua quét QR nhận đồ',
-      href: '/admin/orders?status=PAID',
+      label: 'Tiền đang giữ Escrow',
+      value: money(cf.escrowHeldVietqr),
+      badge: `${paidOrdersCount} chờ nhận · ${disputedCount} khiếu nại`,
+      badgeTone:
+        disputedCount > 0
+          ? 'border-danger-border bg-danger-soft text-danger'
+          : 'border-warning-border bg-warning-soft text-warning',
+      sub: `GMV hợp lệ: ${money(settledGmv)} (${deltaLabel} tháng cuối)`,
+      href: disputedCount > 0 ? '/admin/orders?status=DISPUTED' : '/admin/orders?status=PAID',
       icon: Wallet,
     },
     {
-      label: 'Tin đang mở',
-      value: String(d.active),
-      badge: `${d.hidden} đã ẩn`,
-      badgeTone: 'border-[#ddd8fe] bg-[#f3f1ff] text-[#5b46f6]',
-      sub: `${d.users} sinh viên hoạt động`,
-      href: '/admin/moderation',
-      icon: ShieldCheck,
-    },
-    {
-      label: 'Chờ giải ngân',
-      value: money(d.pending._sum.amount ?? 0),
-      badge: `${d.pending._count} yêu cầu`,
+      label: 'Ví & Chờ giải ngân người bán',
+      value: money(sellerLiabilityTotal),
+      badge: `${d.pending._count} lệnh chờ duyệt`,
       badgeTone:
         d.pending._count > 0
           ? 'border-warning-border bg-warning-soft text-warning'
           : 'border-success-border bg-success-soft text-success',
-      sub: `Đã chi ${money(d.paidWithdrawals._sum.amount ?? 0)}`,
+      sub: `Ví khả dụng: ${money(cf.sellerWalletTotal)} · Đã chi: ${money(cf.withdrawalPaidAmount)}`,
       href: '/admin/withdrawals',
       icon: Users,
+    },
+    {
+      label: 'Số dư đối soát VietQR',
+      value: money(cf.bankNetCash),
+      badge:
+        cf.reconciliationDiff === 0
+          ? 'Khớp sổ 100%'
+          : `Lệch ${money(cf.reconciliationDiff)}`,
+      badgeTone:
+        cf.reconciliationDiff === 0
+          ? 'border-success-border bg-success-soft text-success'
+          : 'border-danger-border bg-danger-soft text-danger',
+      sub: `Thu QR: ${money(cf.vietqrTotalGrossIn)} · Chi/hoàn: ${money(cf.vietqrTotalOut)}`,
+      href: '/admin/orders',
+      icon: ShoppingBag,
     },
   ];
 
@@ -146,6 +163,159 @@ export default async function Overview() {
             <p className="mt-3 text-xs text-brand-muted">{k.sub}</p>
           </section>
         ))}
+      </div>
+
+      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+        <section className="panel p-6">
+          <div className="flex items-center justify-between border-b border-[#eef0f4] pb-4">
+            <div>
+              <h2 className="text-[15.5px] font-medium text-foreground">
+                Phân tách 2 dòng tiền &amp; Đối soát VietQR
+              </h2>
+              <p className="mt-1 text-xs text-brand-muted">
+                Tách biệt doanh thu nền tảng (bán lượt đăng 5.000đ) và tiền giữ
+                hộ người bán (Escrow 0% phí).
+              </p>
+            </div>
+            <span
+              className={`rounded-full border px-3 py-1 text-xs font-semibold ${
+                cf.reconciliationDiff === 0
+                  ? 'border-success-border bg-success-soft text-success'
+                  : 'border-danger-border bg-danger-soft text-danger'
+              }`}
+            >
+              {cf.reconciliationDiff === 0
+                ? 'Đối soát cân bằng 0 ₫'
+                : `Chênh lệch ${money(cf.reconciliationDiff)}`}
+            </span>
+          </div>
+
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <div className="rounded-xl border border-brand-border bg-[#fafbfc] p-4 text-xs">
+              <p className="font-semibold text-[#5b46f6]">
+                1. Tiền của Sàn (Doanh thu)
+              </p>
+              <dl className="mt-3 space-y-2">
+                <div className="flex justify-between gap-3">
+                  <dt className="text-ink-secondary">Bán lượt qua VietQR</dt>
+                  <dd className="shrink-0 font-semibold tabular-nums">
+                    {money(cf.platformRevenueVietQr)}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <dt className="text-ink-secondary">Bán lượt trừ từ ví</dt>
+                  <dd className="shrink-0 font-semibold tabular-nums">
+                    {money(cf.platformRevenueWallet)}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-3 border-t border-brand-border pt-2">
+                  <dt className="font-semibold text-foreground">
+                    Tổng doanh thu sàn
+                  </dt>
+                  <dd className="shrink-0 font-bold text-foreground tabular-nums">
+                    {money(cf.platformRevenueTotal)}
+                  </dd>
+                </div>
+              </dl>
+            </div>
+
+            <div className="rounded-xl border border-brand-border bg-[#fafbfc] p-4 text-xs">
+              <p className="font-semibold text-brand">
+                2. Tiền giữ hộ Người dùng (Escrow)
+              </p>
+              <dl className="mt-3 space-y-2">
+                <div className="flex justify-between gap-3">
+                  <dt className="text-ink-secondary">
+                    Đang giữ đơn (PAID + DISPUTED)
+                  </dt>
+                  <dd className="shrink-0 font-semibold tabular-nums">
+                    {money(cf.escrowHeldVietqr)}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <dt className="text-ink-secondary">Ví khả dụng người bán</dt>
+                  <dd className="shrink-0 font-semibold tabular-nums">
+                    {money(cf.sellerWalletTotal)}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <dt className="text-ink-secondary">Chờ Admin duyệt rút</dt>
+                  <dd className="shrink-0 font-semibold tabular-nums">
+                    {money(cf.withdrawalPendingAmount)}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-3 border-t border-brand-border pt-2">
+                  <dt className="font-semibold text-foreground">
+                    Tổng tiền thật phải có tại NH
+                  </dt>
+                  <dd className="shrink-0 font-bold text-foreground tabular-nums">
+                    {money(cf.expectedBankObligations)}
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          </div>
+        </section>
+
+        <section className="panel p-6">
+          <div className="flex items-center justify-between border-b border-[#eef0f4] pb-4">
+            <div>
+              <h2 className="text-[15.5px] font-medium text-foreground">
+                Sổ quỹ VietQR (SePay thực tế)
+              </h2>
+              <p className="mt-1 text-xs text-brand-muted">
+                Tổng hợp dòng tiền chuyển khoản qua ngân hàng (không gồm điểm
+                tín nhiệm và MoMo demo).
+              </p>
+            </div>
+            <span className="rounded-full border border-brand-border bg-[#fafbfc] px-3 py-1 text-xs font-medium text-ink-secondary">
+              {d.active} tin mở · {d.users} SV
+            </span>
+          </div>
+
+          <dl className="mt-4 space-y-2.5 text-xs">
+            <div className="flex justify-between">
+              <dt className="text-ink-secondary">
+                (+) Khách trả đơn hàng bằng VietQR
+              </dt>
+              <dd className="font-semibold text-success tabular-nums">
+                +{money(cf.vietqrOrderGrossIn)}
+              </dd>
+            </div>
+            <div className="flex justify-between">
+              <dt className="text-ink-secondary">
+                (+) Người bán mua lượt đăng bằng VietQR
+              </dt>
+              <dd className="font-semibold text-success tabular-nums">
+                +{money(cf.platformRevenueVietQr)}
+              </dd>
+            </div>
+            <div className="flex justify-between">
+              <dt className="text-ink-secondary">
+                (-) Đã chuyển trả người bán (Withdrawal PAID)
+              </dt>
+              <dd className="font-semibold text-danger tabular-nums">
+                -{money(cf.withdrawalPaidAmount)}
+              </dd>
+            </div>
+            <div className="flex justify-between">
+              <dt className="text-ink-secondary">
+                (-) Đã hoàn tiền người mua (Order REFUNDED)
+              </dt>
+              <dd className="font-semibold text-danger tabular-nums">
+                -{money(cf.vietqrOrderRefunded)}
+              </dd>
+            </div>
+            <div className="flex justify-between border-t border-brand-border pt-3 text-sm">
+              <dt className="font-semibold text-foreground">
+                (=) Tiền thực tế tại tài khoản ngân hàng sàn
+              </dt>
+              <dd className="font-bold text-brand tabular-nums">
+                {money(cf.bankNetCash)}
+              </dd>
+            </div>
+          </dl>
+        </section>
       </div>
 
       <div className="mt-6 grid gap-6 xl:grid-cols-[1.55fr_1fr]">
@@ -237,12 +407,14 @@ export default async function Overview() {
               <p className="text-[11px] text-brand-muted">Hoàn tất</p>
             </div>
             <div className="panel-well py-2">
-              <p className="metric-num text-lg text-warning">{paidOrdersCount}</p>
+              <p className="metric-num text-lg text-warning">
+                {paidOrdersCount + disputedCount}
+              </p>
               <p className="text-[11px] text-brand-muted">Đang giữ</p>
             </div>
             <div className="panel-well py-2">
               <p className="metric-num text-lg text-danger">{cancelledCount}</p>
-              <p className="text-[11px] text-brand-muted">Đã hủy</p>
+              <p className="text-[11px] text-brand-muted">Hủy / Hoàn</p>
             </div>
           </div>
         </section>
