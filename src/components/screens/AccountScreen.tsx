@@ -2,13 +2,56 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Wallet, Award, Plus, LogOut, Pencil, EyeOff, Eye } from 'lucide-react';
+import {
+  AlertTriangle,
+  Award,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  LogOut,
+  MessageCircle,
+  Pencil,
+  Plus,
+  Sparkles,
+  Star,
+  Wallet,
+  XCircle,
+} from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import Navbar from '@/components/layout/Navbar';
+import { ListingImagesInput } from '@/components/listings/ListingImagesInput';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
+import { Input, Select, Textarea } from '@/components/ui/input';
+import {
+  LISTING_QUOTA_PRICE_VND,
+  MIN_WITHDRAWAL_AMOUNT,
+} from '@/config/campus.config';
+import {
+  LISTING_STATUS_LABELS,
+  ORDER_STATUS_LABELS,
+  WITHDRAWAL_STATUS_LABELS,
+} from '@/config/order-status.config';
+import type { OrderStatus } from '@/types';
+
+interface AccountOrder {
+  id: string;
+  orderCode: string;
+  totalAmount: number;
+  status: OrderStatus;
+  meetupTime: string;
+  customLocationLabel?: string | null;
+  meetingPoint?: { buildingName: string } | null;
+  items: Array<{
+    id: string;
+    listing: { id: string; title: string; slug: string };
+  }>;
+  payment?: { method: string; status: string; qrPayload?: string } | null;
+  dispute?: { id: string; reason: string; status: string } | null;
+  reviews?: Array<{ id: string; rating: number }>;
+  buyer?: { fullName: string; studentCode: string } | null;
+}
 
 interface AccountData {
   user: {
@@ -33,24 +76,22 @@ interface AccountData {
     price: number;
     status: string;
   }>;
-  buyOrders: Array<{
-    id: string;
-    orderCode: string;
-    totalAmount: number;
-    status: string;
-  }>;
-  sellOrders: Array<{
-    id: string;
-    orderCode: string;
-    totalAmount: number;
-    status: string;
-  }>;
+  buyOrders: AccountOrder[];
+  sellOrders: AccountOrder[];
   withdrawals: Array<{
     id: string;
     withdrawalCode: string;
     amount: number;
     status: string;
-    rejectionReason?: string;
+    rejectionReason?: string | null;
+  }>;
+  walletTransactions: Array<{
+    id: string;
+    type: string;
+    amount: number;
+    balanceAfter: number;
+    note?: string | null;
+    createdAt: string;
   }>;
 }
 
@@ -61,8 +102,31 @@ export default function AccountPage({ tab = 'profile' }: { tab?: string }) {
   const [bankId, setBankId] = useState('MB');
   const [bankAccountNo, setBankAccountNo] = useState('');
   const [bankAccountName, setBankAccountName] = useState('');
-  const [withdrawAmount, setWithdrawAmount] = useState(50000);
+  const [withdrawAmount, setWithdrawAmount] = useState(MIN_WITHDRAWAL_AMOUNT);
   const [notice, setNotice] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  // Quota purchase state
+  const [quotaSlots, setQuotaSlots] = useState(1);
+  const [quotaQr, setQuotaQr] = useState<{
+    vietqrUrl: string;
+    transferContent: string;
+  } | null>(null);
+
+  // Dispute inline form state
+  const [disputingOrderId, setDisputingOrderId] = useState<string | null>(null);
+  const [disputeReason, setDisputeReason] = useState(
+    'Người bán không ra điểm hẹn',
+  );
+  const [disputeDesc, setDisputeDesc] = useState('');
+  const [disputeEvidence, setDisputeEvidence] = useState<string[]>([]);
+
+  // Review inline form state
+  const [reviewingOrderId, setReviewingOrderId] = useState<string | null>(null);
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewComment, setReviewComment] = useState(
+    'Giao dịch đúng hẹn, sản phẩm đúng mô tả.',
+  );
 
   async function loadAccount() {
     const res = await fetch('/api/account');
@@ -157,9 +221,143 @@ export default function AccountPage({ tab = 'profile' }: { tab?: string }) {
       return;
     }
     setNotice(
-      `Đã tạo lệnh rút ${json.data.withdrawal.withdrawalCode} (Chờ Admin chuyển khoản).`,
+      `Đã tạo lệnh rút ${json.data.withdrawal.withdrawalCode} (Chờ Admin kiểm tra và chuyển khoản).`,
     );
-    void loadAccount();
+    await loadAccount();
+  }
+
+  async function handleBuyQuota(method: 'WALLET' | 'VIETQR') {
+    setNotice(null);
+    setBusyId('quota');
+    try {
+      const res = await fetch('/api/listings/quota', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ slots: quotaSlots, paymentMethod: method }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.ok) {
+        setNotice(json.error?.message ?? 'Không thể mua thêm lượt đăng.');
+        return;
+      }
+      if (method === 'WALLET') {
+        setQuotaQr(null);
+        setNotice(`Đã mua thành công ${quotaSlots} lượt đăng từ ví.`);
+        await loadAccount();
+      } else {
+        setQuotaQr({
+          vietqrUrl: json.data.vietqrUrl,
+          transferContent: json.data.transferContent,
+        });
+      }
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleOrderAction(
+    orderId: string,
+    action: 'complete' | 'cancel',
+  ) {
+    setNotice(null);
+    setBusyId(orderId);
+    try {
+      const res = await fetch(`/api/orders/${orderId}/${action}`, {
+        method: 'POST',
+      });
+      const json = await res.json();
+      if (!res.ok || !json.ok) {
+        setNotice(json.error?.message ?? 'Thao tác thất bại.');
+        return;
+      }
+      setNotice(
+        action === 'complete'
+          ? 'Đã xác nhận nhận hàng! Tiền đã cộng vào ví người bán.'
+          : 'Đã hủy đơn hàng và mở lại tin đăng.',
+      );
+      await loadAccount();
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function submitDispute(e: React.FormEvent, orderId: string) {
+    e.preventDefault();
+    setNotice(null);
+    setBusyId(orderId);
+    try {
+      const res = await fetch(`/api/orders/${orderId}/dispute`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          reason: disputeReason,
+          description: disputeDesc,
+          evidenceUrl: disputeEvidence[0] ?? null,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.ok) {
+        setNotice(json.error?.message ?? 'Không thể gửi khiếu nại.');
+        return;
+      }
+      setDisputingOrderId(null);
+      setDisputeDesc('');
+      setDisputeEvidence([]);
+      setNotice('Đã gửi khiếu nại. Tiền đang tạm khóa chờ Admin xử lý.');
+      await loadAccount();
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function submitReview(e: React.FormEvent, orderId: string) {
+    e.preventDefault();
+    setNotice(null);
+    setBusyId(orderId);
+    try {
+      const res = await fetch('/api/reviews', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          orderId,
+          rating: reviewRating,
+          comment: reviewComment,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.ok) {
+        setNotice(json.error?.message ?? 'Không thể gửi đánh giá.');
+        return;
+      }
+      setReviewingOrderId(null);
+      setNotice('Đã gửi đánh giá thành công!');
+      await loadAccount();
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function openAdminSupportChat(orderId?: string) {
+    setNotice(null);
+    setBusyId(orderId ?? 'support');
+    try {
+      const res = await fetch('/api/chat/threads', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'SUPPORT',
+          ...(orderId ? { orderId } : {}),
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.ok) {
+        setNotice(json.error?.message ?? 'Không thể mở chat hỗ trợ.');
+        return;
+      }
+      router.push(`/messages?threadId=${encodeURIComponent(json.data.thread.id)}`);
+    } finally {
+      setBusyId(null);
+    }
   }
 
   async function handleLogout() {
@@ -173,7 +371,7 @@ export default function AccountPage({ tab = 'profile' }: { tab?: string }) {
       <div className="flex flex-1 flex-col bg-canvas">
         <Navbar activeRoute="account" />
         <main className="mx-auto max-w-3xl flex-1 px-5 py-12">
-          <Card className="p-6 space-y-4">
+          <Card className="space-y-4 p-6">
             <p className="text-sm text-danger">{error}</p>
             <Link
               href="/login"
@@ -222,7 +420,16 @@ export default function AccountPage({ tab = 'profile' }: { tab?: string }) {
               {data.user.eduEmail} · {data.user.faculty}
             </p>
           </div>
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Button
+              variant="outline"
+              size="md"
+              disabled={busyId === 'support'}
+              onClick={() => void openAdminSupportChat()}
+            >
+              <MessageCircle className="h-3.5 w-3.5" />
+              Chat với Admin
+            </Button>
             <Link
               href="/listings/new"
               className="inline-flex items-center gap-1.5 bg-nocturne px-4 py-2.5 text-xs font-semibold text-surface hover:bg-brand"
@@ -257,7 +464,7 @@ export default function AccountPage({ tab = 'profile' }: { tab?: string }) {
           </Card>
           <Card className="p-5">
             <p className="font-sans text-[11px] text-brand-muted">
-              Lượt đăng miễn phí
+              Lượt đăng còn lại
             </p>
             <p className="mt-2 font-sans text-2xl font-semibold text-foreground tabular-nums">
               {data.user.freeListingQuota}
@@ -275,11 +482,11 @@ export default function AccountPage({ tab = 'profile' }: { tab?: string }) {
           </Card>
         </div>
 
-        <Card className="p-4 text-xs text-ink-secondary flex flex-wrap items-center justify-between gap-2">
+        <Card className="flex flex-wrap items-center justify-between gap-2 p-4 text-xs text-ink-secondary">
           <span>
             Link mời bạn cùng khoa (+1 lượt đăng miễn phí khi xác thực):
           </span>
-          <code className="break-all bg-canvas px-2.5 py-1 font-sans text-foreground border border-brand-border">
+          <code className="break-all border border-brand-border bg-canvas px-2.5 py-1 font-sans text-foreground">
             {refLink}
           </code>
         </Card>
@@ -313,51 +520,327 @@ export default function AccountPage({ tab = 'profile' }: { tab?: string }) {
             </Link>
           ))}
         </nav>
+
         {tab === 'orders' && (
-          <Card>
-            <CardHeader>
-              <CardTitle>Giao dịch của bạn</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-6">
-                {[
-                  ['Đơn mua', data.buyOrders],
-                  ['Đơn bán', data.sellOrders],
-                ].map(([label, orders]) => (
-                  <section key={String(label)}>
-                    <h2 className="mb-3 font-semibold">{String(label)}</h2>
-                    {(orders as AccountData['buyOrders']).length ? (
-                      (orders as AccountData['buyOrders']).map((o) => (
-                        <div
-                          key={o.id}
-                          className="flex flex-wrap justify-between gap-3 border-t border-brand-border py-4 text-sm"
-                        >
-                          <span>{o.orderCode}</span>
-                          <span>{o.totalAmount.toLocaleString('vi-VN')} ₫</span>
-                          <span>
-                            {(
-                              {
-                                PENDING: 'Chờ xử lý',
-                                PAID: 'Đã thanh toán',
-                                COMPLETED: 'Hoàn tất',
-                                CANCELLED: 'Đã hủy',
-                                MEETUP_SET: 'Đã hẹn',
-                              } as Record<string, string>
-                            )[o.status] ?? o.status}
-                          </span>
+          <div className="space-y-6">
+            {/* Buy Orders */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Đơn mua của bạn ({data.buyOrders.length})</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {data.buyOrders.length === 0 ? (
+                  <p className="text-sm text-brand-muted">
+                    Bạn chưa có đơn mua nào.
+                  </p>
+                ) : (
+                  data.buyOrders.map((o) => {
+                    const item = o.items[0]?.listing;
+                    const alreadyReviewed = (o.reviews?.length ?? 0) > 0;
+                    const locationText =
+                      o.customLocationLabel ??
+                      o.meetingPoint?.buildingName ??
+                      'HCMUTE';
+                    return (
+                      <div
+                        key={o.id}
+                        className="space-y-3 rounded-xl border border-brand-border bg-canvas p-4 text-xs"
+                      >
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <span className="font-mono font-semibold text-foreground">
+                                {o.orderCode}
+                              </span>
+                              <Badge
+                                variant={
+                                  o.status === 'COMPLETED' || o.status === 'PAID'
+                                    ? 'success'
+                                    : o.status === 'DISPUTED' ||
+                                        o.status === 'CANCELLED' ||
+                                        o.status === 'REFUNDED'
+                                      ? 'danger'
+                                      : 'warning'
+                                }
+                              >
+                                {ORDER_STATUS_LABELS[o.status] ?? o.status}
+                              </Badge>
+                            </div>
+                            {item && (
+                              <Link
+                                href={`/listings/${item.slug}`}
+                                className="mt-1 block text-sm font-semibold text-brand hover:underline"
+                              >
+                                {item.title}
+                              </Link>
+                            )}
+                            <p className="mt-1 text-ink-secondary">
+                              Điểm hẹn: {locationText} ·{' '}
+                              {new Date(o.meetupTime).toLocaleString('vi-VN')}
+                            </p>
+                          </div>
+                          <div className="text-right">
+                            <p className="text-base font-semibold text-foreground tabular-nums">
+                              {o.totalAmount.toLocaleString('vi-VN')} ₫
+                            </p>
+                          </div>
                         </div>
-                      ))
-                    ) : (
-                      <p className="text-sm text-brand-muted">
-                        Chưa có giao dịch.
-                      </p>
-                    )}
-                  </section>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
+
+                        {o.status === 'MEETUP_SET' &&
+                          o.payment?.method === 'VIETQR' &&
+                          o.payment.qrPayload && (
+                            <div className="flex flex-wrap items-center gap-4 rounded-lg border border-brand-border bg-surface p-3">
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={o.payment.qrPayload}
+                                alt={`QR ${o.orderCode}`}
+                                className="h-28 w-28 object-contain"
+                              />
+                              <div className="space-y-1 text-xs text-ink-secondary">
+                                <p className="font-semibold text-foreground">
+                                  Chưa thanh toán VietQR
+                                </p>
+                                <p>
+                                  Nội dung CK:{' '}
+                                  <code className="font-semibold text-foreground">
+                                    CAMPUS {o.orderCode}
+                                  </code>
+                                </p>
+                              </div>
+                            </div>
+                          )}
+
+                        <div className="flex flex-wrap gap-2">
+                          {o.status === 'MEETUP_SET' && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              disabled={busyId === o.id}
+                              onClick={() => void handleOrderAction(o.id, 'cancel')}
+                            >
+                              <XCircle className="h-3.5 w-3.5" />
+                              Hủy đơn
+                            </Button>
+                          )}
+
+                          {o.status === 'PAID' && (
+                            <>
+                              <Button
+                                size="sm"
+                                variant="primary"
+                                disabled={busyId === o.id}
+                                onClick={() =>
+                                  void handleOrderAction(o.id, 'complete')
+                                }
+                              >
+                                <CheckCircle2 className="h-3.5 w-3.5" />
+                                Đã nhận hàng
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                disabled={busyId === o.id}
+                                onClick={() =>
+                                  setDisputingOrderId((prev) =>
+                                    prev === o.id ? null : o.id,
+                                  )
+                                }
+                              >
+                                <AlertTriangle className="h-3.5 w-3.5 text-danger" />
+                                Khiếu nại (3 ngày)
+                              </Button>
+                            </>
+                          )}
+
+                          {(o.status === 'PAID' || o.status === 'DISPUTED') && (
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              disabled={busyId === o.id}
+                              onClick={() => void openAdminSupportChat(o.id)}
+                            >
+                              <MessageCircle className="h-3.5 w-3.5" />
+                              Chat Admin về đơn này
+                            </Button>
+                          )}
+
+                          {o.status === 'COMPLETED' && !alreadyReviewed && (
+                            <Button
+                              size="sm"
+                              variant="nocturne"
+                              onClick={() =>
+                                setReviewingOrderId((prev) =>
+                                  prev === o.id ? null : o.id,
+                                )
+                              }
+                            >
+                              <Star className="h-3.5 w-3.5" />
+                              Đánh giá người bán
+                            </Button>
+                          )}
+                        </div>
+
+                        {disputingOrderId === o.id && (
+                          <form
+                            onSubmit={(e) => void submitDispute(e, o.id)}
+                            className="space-y-3 rounded-lg border border-danger-border bg-surface p-3"
+                          >
+                            <Select
+                              value={disputeReason}
+                              onChange={(e) => setDisputeReason(e.target.value)}
+                            >
+                              <option value="Người bán không ra điểm hẹn">
+                                Người bán không ra điểm hẹn
+                              </option>
+                              <option value="Sản phẩm không đúng mô tả / bị hư hỏng">
+                                Sản phẩm không đúng mô tả / bị hư hỏng
+                              </option>
+                              <option value="Hai bên thỏa thuận hủy giao dịch">
+                                Hai bên thỏa thuận hủy giao dịch
+                              </option>
+                            </Select>
+                            <Textarea
+                              required
+                              minLength={10}
+                              rows={2}
+                              value={disputeDesc}
+                              onChange={(e) => setDisputeDesc(e.target.value)}
+                              placeholder="Mô tả chi tiết lý do..."
+                            />
+                            <ListingImagesInput
+                              id={`dispute-img-${o.id}`}
+                              imageUrls={disputeEvidence}
+                              onChange={setDisputeEvidence}
+                              onError={(msg) => setNotice(msg)}
+                            />
+                            <Button
+                              type="submit"
+                              size="sm"
+                              variant="danger"
+                              disabled={busyId === o.id}
+                            >
+                              Gửi khiếu nại
+                            </Button>
+                          </form>
+                        )}
+
+                        {reviewingOrderId === o.id && (
+                          <form
+                            onSubmit={(e) => void submitReview(e, o.id)}
+                            className="space-y-3 rounded-lg border border-brand-border bg-surface p-3"
+                          >
+                            <div className="flex gap-1.5">
+                              {[1, 2, 3, 4, 5].map((star) => (
+                                <button
+                                  key={star}
+                                  type="button"
+                                  onClick={() => setReviewRating(star)}
+                                  className={`border px-2.5 py-1 text-xs font-semibold ${
+                                    reviewRating >= star
+                                      ? 'border-brass bg-brass/20 text-foreground'
+                                      : 'border-brand-border text-ink-secondary'
+                                  }`}
+                                >
+                                  ★ {star}
+                                </button>
+                              ))}
+                            </div>
+                            <Textarea
+                              required
+                              minLength={2}
+                              rows={2}
+                              value={reviewComment}
+                              onChange={(e) => setReviewComment(e.target.value)}
+                            />
+                            <Button
+                              type="submit"
+                              size="sm"
+                              variant="nocturne"
+                              disabled={busyId === o.id}
+                            >
+                              Gửi đánh giá
+                            </Button>
+                          </form>
+                        )}
+                      </div>
+                    );
+                  })
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Sell Orders */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Đơn bán của bạn ({data.sellOrders.length})</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                {data.sellOrders.length === 0 ? (
+                  <p className="text-sm text-brand-muted">
+                    Chưa có đơn bán nào.
+                  </p>
+                ) : (
+                  data.sellOrders.map((o) => {
+                    const item = o.items[0]?.listing;
+                    return (
+                      <div
+                        key={o.id}
+                        className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand-border bg-canvas p-4 text-xs"
+                      >
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="font-mono font-semibold text-foreground">
+                              {o.orderCode}
+                            </span>
+                            <Badge
+                              variant={
+                                o.status === 'COMPLETED' || o.status === 'PAID'
+                                  ? 'success'
+                                  : o.status === 'DISPUTED' ||
+                                      o.status === 'REFUNDED'
+                                    ? 'danger'
+                                    : 'warning'
+                              }
+                            >
+                              {ORDER_STATUS_LABELS[o.status] ?? o.status}
+                            </Badge>
+                          </div>
+                          {item && (
+                            <p className="mt-1 font-medium text-foreground">
+                              {item.title}
+                            </p>
+                          )}
+                          <p className="mt-0.5 text-ink-secondary">
+                            Người mua: {o.buyer?.fullName ?? 'Khách'} ·{' '}
+                            {o.customLocationLabel ??
+                              o.meetingPoint?.buildingName ??
+                              'HCMUTE'}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-3">
+                          <span className="font-semibold tabular-nums text-foreground">
+                            {o.totalAmount.toLocaleString('vi-VN')} ₫
+                          </span>
+                          {(o.status === 'PAID' || o.status === 'DISPUTED') && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => void openAdminSupportChat(o.id)}
+                            >
+                              <MessageCircle className="h-3.5 w-3.5" />
+                              Chat Admin
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </CardContent>
+            </Card>
+          </div>
         )}
+
         <div
           className={`${tab === 'profile' ? 'grid' : 'hidden'} grid-cols-1 gap-6 md:grid-cols-2`}
         >
@@ -397,14 +880,17 @@ export default function AccountPage({ tab = 'profile' }: { tab?: string }) {
 
           <Card>
             <CardHeader>
-              <CardTitle>Rút tiền về ngân hàng</CardTitle>
+              <CardTitle>
+                Rút tiền về ngân hàng (Tối thiểu{' '}
+                {MIN_WITHDRAWAL_AMOUNT.toLocaleString('vi-VN')}đ)
+              </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <form onSubmit={requestWithdrawal} className="space-y-3">
                 <Input
                   type="number"
                   aria-label="Số tiền rút"
-                  min={10000}
+                  min={MIN_WITHDRAWAL_AMOUNT}
                   step={1000}
                   value={withdrawAmount}
                   onChange={(e) => setWithdrawAmount(Number(e.target.value))}
@@ -433,15 +919,114 @@ export default function AccountPage({ tab = 'profile' }: { tab?: string }) {
                         <Badge
                           variant={w.status === 'PAID' ? 'success' : 'warning'}
                         >
-                          {(
-                            {
-                              PENDING: 'Chờ xử lý',
-                              PAID: 'Đã chi',
-                              REJECTED: 'Từ chối',
-                            } as Record<string, string>
-                          )[w.status] ?? w.status}
+                          {WITHDRAWAL_STATUS_LABELS[
+                            w.status as keyof typeof WITHDRAWAL_STATUS_LABELS
+                          ] ?? w.status}
                         </Badge>
                       </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Sparkles className="h-4 w-4 text-brand" />
+                Mua thêm lượt đăng tin (
+                {LISTING_QUOTA_PRICE_VND.toLocaleString('vi-VN')}đ / 1 lượt)
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <Select
+                  value={quotaSlots}
+                  onChange={(e) => setQuotaSlots(Number(e.target.value))}
+                  className="w-40"
+                >
+                  <option value={1}>1 lượt (5.000đ)</option>
+                  <option value={3}>3 lượt (15.000đ)</option>
+                  <option value={5}>5 lượt (25.000đ)</option>
+                </Select>
+                <Button
+                  type="button"
+                  variant="nocturne"
+                  disabled={
+                    busyId === 'quota' ||
+                    data.user.walletBalance <
+                      quotaSlots * LISTING_QUOTA_PRICE_VND
+                  }
+                  onClick={() => void handleBuyQuota('WALLET')}
+                >
+                  Trừ ví
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={busyId === 'quota'}
+                  onClick={() => void handleBuyQuota('VIETQR')}
+                >
+                  Chuyển VietQR
+                </Button>
+              </div>
+              {quotaQr && (
+                <div className="flex items-center gap-3 rounded-xl border border-brand-border bg-canvas p-3 text-xs">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={quotaQr.vietqrUrl}
+                    alt="QR mua lượt đăng"
+                    className="h-28 w-28 object-contain"
+                  />
+                  <div>
+                    <p className="font-semibold text-foreground">
+                      Quét QR để cộng lượt tự động
+                    </p>
+                    <p className="mt-1">
+                      Nội dung:{' '}
+                      <code className="font-semibold">
+                        {quotaQr.transferContent}
+                      </code>
+                    </p>
+                  </div>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Lịch sử biến động ví</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {data.walletTransactions.length === 0 ? (
+                <p className="text-xs text-brand-muted">
+                  Chưa có biến động ví nào.
+                </p>
+              ) : (
+                <div className="divide-y divide-brand-border/50 text-xs">
+                  {data.walletTransactions.map((tx) => (
+                    <div
+                      key={tx.id}
+                      className="flex items-center justify-between gap-2 py-2"
+                    >
+                      <div>
+                        <p className="font-medium text-foreground">
+                          {tx.note || tx.type}
+                        </p>
+                        <p className="text-[11px] text-brand-muted">
+                          {new Date(tx.createdAt).toLocaleString('vi-VN')}
+                        </p>
+                      </div>
+                      <span
+                        className={`font-mono font-semibold tabular-nums ${
+                          tx.amount >= 0 ? 'text-success' : 'text-danger'
+                        }`}
+                      >
+                        {tx.amount >= 0 ? '+' : ''}
+                        {tx.amount.toLocaleString('vi-VN')} ₫
+                      </span>
                     </div>
                   ))}
                 </div>
@@ -461,58 +1046,72 @@ export default function AccountPage({ tab = 'profile' }: { tab?: string }) {
               </p>
             ) : (
               <div className="divide-y divide-brand-border/50 text-xs">
-                {data.listings.map((item) => (
-                  <div
-                    key={item.id}
-                    className="flex flex-wrap items-center justify-between gap-2 py-2.5"
-                  >
-                    <Link
-                      href={`/listings/${item.slug}`}
-                      className="font-semibold text-foreground hover:text-brand"
+                {data.listings.map((item) => {
+                  const locked =
+                    item.status === 'RESERVED' || item.status === 'SOLD';
+                  return (
+                    <div
+                      key={item.id}
+                      className="flex flex-wrap items-center justify-between gap-2 py-2.5"
                     >
-                      {item.title}
-                    </Link>
-                    <div className="flex items-center gap-3 font-sans">
-                      <span>{item.courseCode}</span>
-                      <span>{item.price.toLocaleString('vi-VN')} ₫</span>
-                      <Badge
-                        variant={
-                          item.status === 'ACTIVE' ? 'success' : 'default'
-                        }
-                      >
-                        {item.status}
-                      </Badge>
                       <Link
-                        href={`/listings/${item.slug}/edit`}
-                        className="inline-flex items-center gap-1 rounded-xl border border-brand-border px-2.5 py-1 font-sans text-[11px] font-semibold text-foreground transition-colors hover:border-brand hover:text-brand"
+                        href={`/listings/${item.slug}`}
+                        className="font-semibold text-foreground hover:text-brand"
                       >
-                        <Pencil className="h-3 w-3" aria-hidden="true" />
-                        Sửa
+                        {item.title}
                       </Link>
-                      {item.status !== 'SOLD' && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            toggleListingStatus(item.id, item.status)
+                      <div className="flex items-center gap-3 font-sans">
+                        <span>{item.courseCode}</span>
+                        <span>{item.price.toLocaleString('vi-VN')} ₫</span>
+                        <Badge
+                          variant={
+                            item.status === 'ACTIVE' ? 'success' : 'default'
                           }
-                          className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-brand-border px-2.5 py-1 font-sans text-[11px] font-semibold text-ink-secondary transition-colors hover:border-foreground hover:text-foreground"
                         >
-                          {item.status === 'ACTIVE' ? (
-                            <>
-                              <EyeOff className="h-3 w-3" aria-hidden="true" />
-                              Ẩn tin
-                            </>
-                          ) : (
-                            <>
-                              <Eye className="h-3 w-3" aria-hidden="true" />
-                              Mở lại
-                            </>
-                          )}
-                        </button>
-                      )}
+                          {LISTING_STATUS_LABELS[
+                            item.status as keyof typeof LISTING_STATUS_LABELS
+                          ] ?? item.status}
+                        </Badge>
+                        {!locked && (
+                          <>
+                            <Link
+                              href={`/listings/${item.slug}/edit`}
+                              className="inline-flex items-center gap-1 rounded-xl border border-brand-border px-2.5 py-1 font-sans text-[11px] font-semibold text-foreground transition-colors hover:border-brand hover:text-brand"
+                            >
+                              <Pencil className="h-3 w-3" aria-hidden="true" />
+                              Sửa
+                            </Link>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                toggleListingStatus(item.id, item.status)
+                              }
+                              className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-brand-border px-2.5 py-1 font-sans text-[11px] font-semibold text-ink-secondary transition-colors hover:border-foreground hover:text-foreground"
+                            >
+                              {item.status === 'ACTIVE' ? (
+                                <>
+                                  <EyeOff
+                                    className="h-3 w-3"
+                                    aria-hidden="true"
+                                  />
+                                  Ẩn tin
+                                </>
+                              ) : (
+                                <>
+                                  <Eye
+                                    className="h-3 w-3"
+                                    aria-hidden="true"
+                                  />
+                                  Mở lại
+                                </>
+                              )}
+                            </button>
+                          </>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </CardContent>

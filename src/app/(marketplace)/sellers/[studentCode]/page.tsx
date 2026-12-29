@@ -80,6 +80,18 @@ export default async function SellerProfilePage({
             faculty: true,
           },
         },
+        order: {
+          select: {
+            items: {
+              take: 1,
+              include: {
+                listing: {
+                  select: { title: true, slug: true },
+                },
+              },
+            },
+          },
+        },
       },
     }),
     courseService.findAll(),
@@ -222,36 +234,47 @@ export default async function SellerProfilePage({
             </div>
           ) : (
             <ul className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              {reviews.map((review) => (
-                <li
-                  key={review.id}
-                  className="rounded-xl border border-brand-border bg-surface p-5"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <div>
-                      <div className="text-sm font-semibold text-foreground">
-                        {review.reviewer.fullName}
+              {reviews.map((review) => {
+                const boughtItem = review.order?.items[0]?.listing;
+                return (
+                  <li
+                    key={review.id}
+                    className="rounded-xl border border-brand-border bg-surface p-5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <div className="text-sm font-semibold text-foreground">
+                          {review.reviewer.fullName}
+                        </div>
+                        <div className="font-sans text-[11px] text-brand-muted">
+                          {review.reviewer.studentCode} ·{' '}
+                          {review.reviewer.faculty}
+                        </div>
                       </div>
-                      <div className="font-sans text-[11px] text-brand-muted">
-                        {review.reviewer.studentCode} ·{' '}
-                        {review.reviewer.faculty}
+                      <div className="inline-flex items-center gap-1 border border-warning/30 bg-warning/10 px-2.5 py-0.5 font-sans text-xs font-semibold text-foreground tabular-nums">
+                        <span className="text-warning" aria-hidden="true">
+                          ★
+                        </span>
+                        {review.rating}.0
                       </div>
                     </div>
-                    <div className="inline-flex items-center gap-1 border border-warning/30 bg-warning/10 px-2.5 py-0.5 font-sans text-xs font-semibold text-foreground tabular-nums">
-                      <span className="text-warning" aria-hidden="true">
-                        ★
-                      </span>
-                      {review.rating}.0
+                    {boughtItem && (
+                      <Link
+                        href={`/listings/${boughtItem.slug}`}
+                        className="mt-2.5 inline-block text-xs font-medium text-brand hover:underline"
+                      >
+                        Đã mua: {boughtItem.title}
+                      </Link>
+                    )}
+                    <p className="mt-2 text-sm leading-relaxed text-ink-secondary">
+                      {review.comment}
+                    </p>
+                    <div className="mt-3 font-sans text-[11px] text-brand-muted">
+                      {new Date(review.createdAt).toLocaleDateString('vi-VN')}
                     </div>
-                  </div>
-                  <p className="mt-3 text-sm leading-relaxed text-ink-secondary">
-                    {review.comment}
-                  </p>
-                  <div className="mt-3 font-sans text-[11px] text-brand-muted">
-                    {new Date(review.createdAt).toLocaleDateString('vi-VN')}
-                  </div>
-                </li>
-              ))}
+                  </li>
+                );
+              })}
             </ul>
           )}
         </section>

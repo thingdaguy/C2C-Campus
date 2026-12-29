@@ -35,8 +35,11 @@ export function EditListingForm({ listing }: EditListingFormProps) {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
+  const isLocked = listing.status === 'RESERVED' || listing.status === 'SOLD';
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (isLocked) return;
     setError(null);
     setLoading(true);
     try {
@@ -69,6 +72,12 @@ export function EditListingForm({ listing }: EditListingFormProps) {
   return (
     <Card>
       <CardContent className="pt-6">
+        {isLocked && (
+          <div className="mb-4 rounded-xl border border-warning-border bg-warning-soft px-4 py-3 text-xs font-medium text-warning">
+            Tin đăng đang ở trạng thái <strong>{listing.status}</strong> (đang có
+            đơn hàng hoặc đã bán), không thể chỉnh sửa nội dung hay mở bán lại.
+          </div>
+        )}
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block text-xs font-semibold text-foreground">
@@ -124,8 +133,6 @@ export function EditListingForm({ listing }: EditListingFormProps) {
               >
                 <option value="ACTIVE">Đang mở</option>
                 <option value="HIDDEN">Tạm ẩn</option>
-                <option value="RESERVED">Đang giữ chỗ</option>
-                <option value="SOLD">Đã bán</option>
               </Select>
             </div>
           </div>
@@ -158,7 +165,7 @@ export function EditListingForm({ listing }: EditListingFormProps) {
               type="submit"
               variant="nocturne"
               size="lg"
-              disabled={loading}
+              disabled={loading || isLocked}
             >
               {loading ? 'Đang lưu...' : 'Lưu thay đổi'}
             </Button>

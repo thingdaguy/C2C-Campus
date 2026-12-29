@@ -56,6 +56,7 @@ export default async function CheckoutPage({ params }: { params: Params }) {
         <CheckoutInteractive
           listing={listing}
           meetingPoints={points.length > 0 ? points : allMeetingPoints}
+          isLoggedIn={Boolean(session)}
         />
       </main>
     </div>

@@ -10,6 +10,10 @@ import { MeetupMapBox } from '@/components/detail/MeetupMapBox';
 import { courseService } from '@/modules/courses/course.service';
 import { listingService } from '@/modules/listings/listing.service';
 import { getSessionUser } from '@/lib/auth/session';
+import {
+  HCMUTE_CAMPUS_ADDRESS,
+} from '@/config/campus.config';
+import { LISTING_STATUS_LABELS } from '@/config/order-status.config';
 import type { ItemCondition, ListingType } from '@/types/enums';
 
 type Params = Promise<{ slug: string }>;
@@ -279,12 +283,19 @@ export default async function ListingDetailPage({
                   </>
                 ) : (
                   <>
-                    <Link
-                      href={`/checkout/${listing.id}`}
-                      className="block w-full rounded-xl bg-nocturne px-4 py-3 text-center text-sm font-semibold text-surface transition-colors duration-150 hover:bg-brand"
-                    >
-                      Đặt hẹn và thanh toán
-                    </Link>
+                    {listing.status === 'ACTIVE' ? (
+                      <Link
+                        href={`/checkout/${listing.id}`}
+                        className="block w-full rounded-xl bg-nocturne px-4 py-3 text-center text-sm font-semibold text-surface transition-colors duration-150 hover:bg-brand"
+                      >
+                        Đặt hẹn và thanh toán
+                      </Link>
+                    ) : (
+                      <div className="rounded-xl border border-warning-border bg-warning-soft px-4 py-3 text-center text-xs font-semibold text-warning">
+                        Sản phẩm hiện ở trạng thái:{' '}
+                        {LISTING_STATUS_LABELS[listing.status] ?? listing.status}
+                      </div>
+                    )}
                     <AddToCartButton
                       item={{
                         listingId: listing.id,
@@ -323,6 +334,33 @@ export default async function ListingDetailPage({
             <MeetupMapBox
               meetingPoints={
                 listingPoints.length > 0 ? listingPoints : allMeetingPoints
+              }
+              title={
+                listing.locationScope === 'OUTSIDE_CAMPUS'
+                  ? listing.customLocationLabel || 'Địa điểm hẹn ngoài trường'
+                  : listing.locationScope === 'CAMPUS_CUSTOM'
+                    ? `Trong trường UTE · ${listing.customLocationLabel || ''}`
+                    : 'Điểm hẹn trong trường UTE'
+              }
+              subtitle={
+                listing.locationScope === 'OUTSIDE_CAMPUS'
+                  ? 'Địa điểm giao nhận ngoài trường do người bán chỉ định'
+                  : HCMUTE_CAMPUS_ADDRESS
+              }
+              customQuery={
+                listing.locationScope === 'OUTSIDE_CAMPUS'
+                  ? listing.customLocationLabel || HCMUTE_CAMPUS_ADDRESS
+                  : HCMUTE_CAMPUS_ADDRESS
+              }
+              customCoords={
+                listing.locationScope === 'OUTSIDE_CAMPUS' &&
+                listing.customLocationLat != null &&
+                listing.customLocationLng != null
+                  ? {
+                      lat: listing.customLocationLat,
+                      lng: listing.customLocationLng,
+                    }
+                  : null
               }
             />
           </div>
