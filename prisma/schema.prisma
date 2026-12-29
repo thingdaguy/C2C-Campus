@@ -137,7 +137,6 @@ model StudentUser {
   listings           Listing[]
   buyOrders          Order[]                @relation("OrderBuyer")
   sellOrders         Order[]                @relation("OrderSeller")
-  referralsSent      ReferralInvite[]       @relation("ReferralInviter")
   reviewsGiven       TransactionReview[]    @relation("ReviewAuthor")
   reviewsReceived    TransactionReview[]    @relation("ReviewTarget")
   behaviorEvents     BehaviorEvent[]
@@ -150,20 +149,6 @@ model StudentUser {
   disputesResolved   Dispute[]              @relation("DisputeResolver")
   walletTransactions WalletTransaction[]
   quotaPurchases     ListingQuotaPurchase[]
-}
-
-model ReferralInvite {
-  id            String   @id @default(cuid())
-  inviterId     String
-  inviteeEmail  String
-  referralCode  String   @unique
-  bonusListings Int      @default(1)
-  isRedeemed    Boolean  @default(false)
-  createdAt     DateTime @default(now())
-
-  inviter StudentUser @relation("ReferralInviter", fields: [inviterId], references: [id], onDelete: Cascade)
-
-  @@index([inviterId])
 }
 
 model Course {

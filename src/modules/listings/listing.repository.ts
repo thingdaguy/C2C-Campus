@@ -239,7 +239,7 @@ export class PrismaListingRepository implements ListingRepository {
       if (quotaUpdated.count !== 1) {
         throw new AppError(
           403,
-          'Bạn đã hết lượt đăng tin miễn phí. Hãy mua thêm lượt (5.000đ/lượt) hoặc mời bạn cùng khoa để nhận thêm lượt.',
+          'Bạn đã hết lượt đăng tin miễn phí. Hãy mua thêm lượt (5.000đ/lượt) để tiếp tục đăng tin.',
           'QUOTA_EXCEEDED',
         );
       }

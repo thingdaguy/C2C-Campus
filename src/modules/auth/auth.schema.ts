@@ -19,7 +19,6 @@ export const registerSchema = z.object({
   fullName: z.string().trim().min(2, 'Họ tên tối thiểu 2 ký tự.').max(80),
   faculty: z.string().trim().min(2, 'Vui lòng chọn khoa.').max(80),
   password: z.string().min(8, 'Mật khẩu tối thiểu 8 ký tự.').max(72),
-  referralCode: z.string().trim().optional(),
 });
 
 export const verifyOtpSchema = z.object({
@@ -28,7 +27,6 @@ export const verifyOtpSchema = z.object({
     .string()
     .trim()
     .regex(/^\d{6}$/, 'Mã OTP phải gồm 6 chữ số.'),
-  referralCode: z.string().trim().optional(),
 });
 
 export const loginSchema = z.object({

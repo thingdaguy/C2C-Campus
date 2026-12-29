@@ -311,12 +311,6 @@ export default async function ListingDetailPage({
                       listingSlug={listing.slug}
                       currentUserId={session?.userId ?? null}
                     />
-                    <Link
-                      href="/?referral=1"
-                      className="block w-full rounded-xl border border-brand-border bg-surface px-4 py-2.5 text-center text-sm font-medium text-ink-secondary transition-colors duration-150 hover:bg-surface-subtle hover:text-foreground"
-                    >
-                      Chia sẻ cho bạn cùng khoa
-                    </Link>
                     {isModeratorOrAdmin && (
                       <Link
                         href="/admin/moderation"

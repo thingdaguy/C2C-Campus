@@ -15,20 +15,9 @@ interface RawUser {
   status: UserStatus;
 }
 
-interface RawReferral {
-  id: string;
-  inviterId: string;
-  inviteeEmail: string;
-  referralCode: string;
-  bonusListings: number;
-  isRedeemed: boolean;
-  createdAt: string;
-}
-
 export async function seedUsers(tx: Prisma.TransactionClient) {
-  const { users, referrals } = usersData as {
+  const { users } = usersData as {
     users: RawUser[];
-    referrals: RawReferral[];
   };
 
   const defaultPasswordHash = await bcrypt.hash('Campus@2026', 10);
@@ -80,28 +69,5 @@ export async function seedUsers(tx: Prisma.TransactionClient) {
     });
   }
 
-  for (const ref of referrals) {
-    await tx.referralInvite.upsert({
-      where: { id: ref.id },
-      update: {
-        inviterId: ref.inviterId,
-        inviteeEmail: ref.inviteeEmail,
-        referralCode: ref.referralCode,
-        bonusListings: ref.bonusListings,
-        isRedeemed: ref.isRedeemed,
-        createdAt: new Date(ref.createdAt),
-      },
-      create: {
-        id: ref.id,
-        inviterId: ref.inviterId,
-        inviteeEmail: ref.inviteeEmail,
-        referralCode: ref.referralCode,
-        bonusListings: ref.bonusListings,
-        isRedeemed: ref.isRedeemed,
-        createdAt: new Date(ref.createdAt),
-      },
-    });
-  }
-
-  return { users: users.length, referrals: referrals.length };
+  return { users: users.length };
 }

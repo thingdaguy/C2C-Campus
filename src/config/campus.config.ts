@@ -24,8 +24,3 @@ export const CANONICAL_FACULTIES = [
   'In & Truyền thông',
   'Ngoại ngữ',
 ] as const;
-
-export const REFERRAL_CAMPAIGN = {
-  code: 'HCMUTE-2411',
-  bonusListings: 3,
-} as const;

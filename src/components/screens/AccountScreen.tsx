@@ -395,11 +395,6 @@ export default function AccountPage({ tab = 'profile' }: { tab?: string }) {
     );
   }
 
-  const refLink =
-    typeof window !== 'undefined'
-      ? `${window.location.origin}/register?ref=${data.user.studentCode}`
-      : `/register?ref=${data.user.studentCode}`;
-
   return (
     <div className="flex flex-1 flex-col bg-canvas">
       <Navbar activeRoute="account" />
@@ -475,15 +470,6 @@ export default function AccountPage({ tab = 'profile' }: { tab?: string }) {
               <span className="text-sm font-normal text-ink-secondary">/ 5.0</span>
             </p>
           </div>
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-brand-border pb-4 text-xs text-ink-secondary">
-          <span>
-            Link mời bạn cùng khoa (+1 lượt đăng miễn phí khi xác thực):
-          </span>
-          <code className="break-all rounded-lg bg-surface-subtle px-2.5 py-1 font-sans text-foreground">
-            {refLink}
-          </code>
         </div>
 
         {notice && (

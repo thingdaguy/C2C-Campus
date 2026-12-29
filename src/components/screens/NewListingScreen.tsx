@@ -243,8 +243,8 @@ export default function NewListingPage({
                 </h2>
                 <p className="mt-1 text-xs text-ink-secondary">
                   Mua thêm lượt đăng ({LISTING_QUOTA_PRICE_VND.toLocaleString('vi-VN')}{' '}
-                  ₫/lượt) hoặc mời bạn cùng khoa để tiếp tục đăng tin. Số dư ví
-                  hiện tại: {walletBalance.toLocaleString('vi-VN')} ₫.
+                  ₫/lượt) để tiếp tục đăng tin. Số dư ví hiện tại:{' '}
+                  {walletBalance.toLocaleString('vi-VN')} ₫.
                 </p>
               </div>
             </div>

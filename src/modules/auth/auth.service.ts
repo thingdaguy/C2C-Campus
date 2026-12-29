@@ -97,12 +97,7 @@ export class AuthService {
       throw new AppError(400, 'Mã OTP không chính xác.', 'INVALID_OTP');
     }
 
-    const { user: verifiedUser, referralRedeemed } =
-      await authRepository.verifyUserAndRedeemReferral({
-        userId: user.id,
-        eduEmail: user.eduEmail,
-        referralCode: input.referralCode,
-      });
+    const verifiedUser = await authRepository.verifyUser(user.id);
 
     const guestId = await getGuestSessionId();
     let mergedGuestOrders = 0;
@@ -133,7 +128,6 @@ export class AuthService {
         freeListingQuota: verifiedUser.freeListingQuota,
         walletBalance: verifiedUser.walletBalance,
       },
-      referralRedeemed,
       mergedGuestOrders,
     };
   }

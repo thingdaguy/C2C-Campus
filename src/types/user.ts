@@ -18,16 +18,6 @@ export interface StudentUser {
   bankAccountName?: string | null;
 }
 
-export interface ReferralInvite {
-  id: string;
-  inviterId: string;
-  inviteeEmail: string;
-  referralCode: string;
-  bonusListings: number;
-  isRedeemed: boolean;
-  createdAt: string;
-}
-
 export interface TransactionReview {
   id: string;
   orderId: string;
