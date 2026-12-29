@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { AppError } from '@/lib/http/api-response';
+import { transitionOrder } from '@/modules/orders/order-state-machine';
 import { adminRepository } from './admin.repository';
 import type { AdminQuery } from './admin.schema';
 
@@ -45,6 +46,25 @@ export const adminService = {
       return { id, status };
     });
   },
+  async resolveOrder(
+    id: string,
+    decision: 'COMPLETED' | 'REFUNDED',
+    reason: string,
+    actor: Actor,
+    listingStatus?: 'ACTIVE' | 'HIDDEN',
+  ) {
+    return adminRepository.transaction((tx: Prisma.TransactionClient) =>
+      transitionOrder(tx, {
+        orderId: id,
+        toStatus: decision,
+        actorRole: 'ADMIN',
+        actorId: actor.userId,
+        reason,
+        listingResolutionStatus: listingStatus,
+        ipAddress: actor.ip,
+      }),
+    );
+  },
   async resolveWithdrawal(
     id: string,
     decision: 'PAID' | 'REJECTED',
@@ -59,6 +79,23 @@ export const adminService = {
           'Không tìm thấy yêu cầu rút tiền.',
           'NOT_FOUND',
         );
+
+      if (decision === 'PAID') {
+        const activeDisputes = await tx.order.count({
+          where: {
+            sellerId: row.sellerId,
+            status: 'DISPUTED',
+          },
+        });
+        if (activeDisputes > 0) {
+          throw new AppError(
+            409,
+            `Người bán đang có ${activeDisputes} đơn hàng khiếu nại (DISPUTED) chưa xử lý, không thể duyệt rút tiền.`,
+            'SELLER_HAS_DISPUTED_ORDER',
+          );
+        }
+      }
+
       const now = new Date();
       const result = await tx.withdrawalRequest.updateMany({
         where: { id, status: 'PENDING' },
@@ -77,11 +114,23 @@ export const adminService = {
           'Yêu cầu đã được xử lý. Hãy tải lại danh sách.',
           'STATE_CONFLICT',
         );
-      if (decision === 'REJECTED')
-        await tx.studentUser.update({
+      if (decision === 'REJECTED') {
+        const refundedSeller = await tx.studentUser.update({
           where: { id: row.sellerId },
           data: { walletBalance: { increment: row.amount } },
+          select: { walletBalance: true },
         });
+        await tx.walletTransaction.create({
+          data: {
+            userId: row.sellerId,
+            withdrawalId: row.id,
+            type: 'WITHDRAWAL_REFUND',
+            amount: row.amount,
+            balanceAfter: refundedSeller.walletBalance,
+            note: `Hoàn ví do từ chối rút ${row.withdrawalCode}`,
+          },
+        });
+      }
       await tx.securityAuditLog.create({
         data: {
           userId: actor.userId,

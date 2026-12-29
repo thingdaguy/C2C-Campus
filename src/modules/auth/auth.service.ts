@@ -8,6 +8,12 @@ import {
   setSessionCookie,
   signSessionToken,
 } from '@/lib/auth/session';
+import { prisma } from '@/lib/prisma';
+import {
+  clearGuestSessionCookie,
+  getGuestSessionId,
+  mergeGuestOrdersToUser,
+} from '@/modules/orders/guest-session';
 import { authRepository } from './auth.repository';
 import type { LoginInput, RegisterInput, VerifyOtpInput } from './auth.schema';
 
@@ -98,6 +104,15 @@ export class AuthService {
         referralCode: input.referralCode,
       });
 
+    const guestId = await getGuestSessionId();
+    let mergedGuestOrders = 0;
+    if (guestId) {
+      mergedGuestOrders = await prisma.$transaction((tx) =>
+        mergeGuestOrdersToUser(tx, guestId, verifiedUser.id),
+      );
+      await clearGuestSessionCookie();
+    }
+
     const token = await signSessionToken({
       userId: verifiedUser.id,
       eduEmail: verifiedUser.eduEmail,
@@ -119,6 +134,7 @@ export class AuthService {
         walletBalance: verifiedUser.walletBalance,
       },
       referralRedeemed,
+      mergedGuestOrders,
     };
   }
 
@@ -167,6 +183,15 @@ export class AuthService {
       throw new AppError(403, 'Tài khoản đang bị tạm khóa.', 'ACCOUNT_LOCKED');
     }
 
+    const guestId = await getGuestSessionId();
+    let mergedGuestOrders = 0;
+    if (guestId) {
+      mergedGuestOrders = await prisma.$transaction((tx) =>
+        mergeGuestOrdersToUser(tx, guestId, user.id),
+      );
+      await clearGuestSessionCookie();
+    }
+
     const token = await signSessionToken({
       userId: user.id,
       eduEmail: user.eduEmail,
@@ -186,6 +211,7 @@ export class AuthService {
       trustScore: user.trustScore,
       freeListingQuota: user.freeListingQuota,
       walletBalance: user.walletBalance,
+      mergedGuestOrders,
     };
   }
 

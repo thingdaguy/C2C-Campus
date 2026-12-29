@@ -40,7 +40,9 @@ export const adminRepository = {
       'PENDING',
       'MEETUP_SET',
       'PAID',
+      'DISPUTED',
       'COMPLETED',
+      'REFUNDED',
       'CANCELLED',
     ];
     const where: Prisma.OrderWhereInput = {
@@ -78,14 +80,24 @@ export const adminRepository = {
       where: { id },
       include: {
         buyer: {
-          select: { fullName: true, studentCode: true, eduEmail: true },
+          select: { id: true, fullName: true, studentCode: true, eduEmail: true },
         },
         seller: {
-          select: { fullName: true, studentCode: true, eduEmail: true },
+          select: { id: true, fullName: true, studentCode: true, eduEmail: true },
         },
         items: { include: { listing: { include: { images: true } } } },
-        payment: { select: { method: true, amount: true, pointsUsed: true } },
+        payment: {
+          select: {
+            method: true,
+            status: true,
+            amount: true,
+            pointsUsed: true,
+            referenceCode: true,
+            paidAt: true,
+          },
+        },
         meetingPoint: true,
+        dispute: true,
       },
     });
   },
@@ -140,7 +152,19 @@ export const adminRepository = {
         skip: (q.page - 1) * PAGE_SIZE,
         take: PAGE_SIZE,
         orderBy: { createdAt: 'desc' },
-        include: { seller: { select: { fullName: true, studentCode: true } } },
+        include: {
+          seller: {
+            select: {
+              id: true,
+              fullName: true,
+              studentCode: true,
+              sellOrders: {
+                where: { status: 'DISPUTED' },
+                select: { id: true, orderCode: true },
+              },
+            },
+          },
+        },
       }),
       prisma.withdrawalRequest.count({ where }),
     ]);
