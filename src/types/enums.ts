@@ -25,11 +25,7 @@ export type OrderStatus =
 
 export type PaymentStatus = 'PENDING' | 'PAID' | 'FAILED' | 'REFUNDED';
 
-export type PaymentMethod =
-  | 'VIETQR'
-  | 'MOMO_SANDBOX'
-  | 'CREDIT_POINTS'
-  | 'DIRECT_SWAP';
+export type PaymentMethod = 'VIETQR' | 'DIRECT_SWAP';
 
 export type ListingType = 'SELL' | 'SWAP' | 'FREE_SHARE';
 

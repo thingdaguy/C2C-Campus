@@ -39,8 +39,6 @@ export const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
 
 export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
   VIETQR: 'Chuyển khoản VietQR',
-  MOMO_SANDBOX: 'Ví MoMo (Demo)',
-  CREDIT_POINTS: 'Điểm tín nhiệm Campus',
   DIRECT_SWAP: 'Đổi trực tiếp',
 };
 

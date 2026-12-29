@@ -22,7 +22,6 @@ export interface OrderItem {
   listingId: string;
   quantity: number;
   unitPrice: number;
-  pointValue: number;
 }
 
 export interface Order {
@@ -41,7 +40,6 @@ export interface Order {
   customLocationLng?: number | null;
   items: OrderItem[];
   totalAmount: number;
-  totalPoints: number;
   status: OrderStatus;
   meetupTime: string;
   meetupNote?: string | null;
@@ -91,7 +89,6 @@ export interface Payment {
   status?: PaymentStatus;
   qrPayload: string;
   amount: number;
-  pointsUsed: number;
   signatureHash: string;
   referenceCode?: string | null;
   paidAt: string | null;

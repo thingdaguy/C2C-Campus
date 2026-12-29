@@ -96,7 +96,6 @@ export const adminRepository = {
             method: true,
             status: true,
             amount: true,
-            pointsUsed: true,
             referenceCode: true,
             paidAt: true,
           },

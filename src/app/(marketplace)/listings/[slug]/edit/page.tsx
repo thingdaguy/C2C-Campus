@@ -57,7 +57,6 @@ export default async function EditListingPage({
             title: listing.title,
             description: listing.description,
             price: listing.price,
-            pointValue: listing.pointValue,
             status: listing.status,
             images: listing.images.map((img) => img.imageUrl),
           }}

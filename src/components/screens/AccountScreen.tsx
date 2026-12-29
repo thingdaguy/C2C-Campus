@@ -59,7 +59,6 @@ interface AccountData {
     eduEmail: string;
     fullName: string;
     faculty: string;
-    creditPoints: number;
     trustScore: number;
     freeListingQuota: number;
     walletBalance: number;
@@ -438,7 +437,7 @@ export default function AccountPage({ tab = 'profile' }: { tab?: string }) {
           </div>
         </div>
 
-        <div className="grid grid-cols-2 divide-y divide-brand-border border-y border-brand-border py-5 sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+        <div className="grid grid-cols-1 divide-y divide-brand-border border-y border-brand-border py-5 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
           <div className="pb-4 sm:pr-6 sm:pb-0">
             <p className="flex items-center gap-1.5 text-xs text-brand-muted">
               <Wallet className="h-3.5 w-3.5 text-brand" />
@@ -448,13 +447,7 @@ export default function AccountPage({ tab = 'profile' }: { tab?: string }) {
               {data.user.walletBalance.toLocaleString('vi-VN')} ₫
             </p>
           </div>
-          <div className="pb-4 sm:px-6 sm:pb-0">
-            <p className="text-xs text-brand-muted">Điểm tín nhiệm</p>
-            <p className="mt-1.5 font-sans text-2xl font-semibold text-brand tabular-nums">
-              {data.user.creditPoints}
-            </p>
-          </div>
-          <div className="pt-4 sm:px-6 sm:pt-0">
+          <div className="py-4 sm:px-6 sm:py-0">
             <p className="text-xs text-brand-muted">Lượt đăng còn lại</p>
             <p className="mt-1.5 font-sans text-2xl font-semibold text-foreground tabular-nums">
               {data.user.freeListingQuota}

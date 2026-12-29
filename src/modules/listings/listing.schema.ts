@@ -52,7 +52,6 @@ export const createListingSchema = z
     title: z.string().trim().min(4).max(160),
     description: z.string().trim().min(10).max(2000),
     price: z.number().int().min(0).max(50_000_000),
-    pointValue: z.number().int().min(0).max(10_000),
     condition: z.enum(['NEW', 'LIKE_NEW', 'GOOD', 'FAIR']),
     listingType: z.enum(['SELL', 'SWAP', 'FREE_SHARE']),
     campusZone: z.enum([
@@ -100,7 +99,6 @@ export const updateListingSchema = z.object({
   title: z.string().trim().min(4).max(160).optional(),
   description: z.string().trim().min(10).max(2000).optional(),
   price: z.number().int().min(0).max(50_000_000).optional(),
-  pointValue: z.number().int().min(0).max(10_000).optional(),
   status: z.enum(['ACTIVE', 'RESERVED', 'SOLD', 'HIDDEN']).optional(),
   images: z.array(z.string().trim().min(1)).max(5).optional(),
 });

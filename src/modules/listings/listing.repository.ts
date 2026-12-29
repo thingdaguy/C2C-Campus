@@ -60,7 +60,6 @@ function toListingDomain(row: ListingRow): Listing {
     title: row.title,
     description: row.description,
     price: row.price,
-    pointValue: row.pointValue,
     condition: row.condition,
     listingType: row.listingType,
     status: row.status,
@@ -185,7 +184,6 @@ export class PrismaListingRepository implements ListingRepository {
         eduEmail: true,
         fullName: true,
         faculty: true,
-        creditPoints: true,
         trustScore: true,
         role: true,
         status: true,
@@ -253,7 +251,6 @@ export class PrismaListingRepository implements ListingRepository {
           title: input.title,
           description: input.description,
           price: input.listingType === 'FREE_SHARE' ? 0 : input.price,
-          pointValue: input.pointValue,
           condition: input.condition,
           listingType: input.listingType,
           campusZone: input.campusZone,
@@ -332,9 +329,6 @@ export class PrismaListingRepository implements ListingRepository {
           ? { description: input.description }
           : {}),
         ...(input.price !== undefined ? { price: input.price } : {}),
-        ...(input.pointValue !== undefined
-          ? { pointValue: input.pointValue }
-          : {}),
         ...(input.status !== undefined ? { status: input.status } : {}),
         ...(normalizedImages !== undefined
           ? {

@@ -21,7 +21,6 @@ export async function seedOrders(tx: Prisma.TransactionClient) {
         sellerId: order.sellerId,
         meetingPointId: order.meetingPointId,
         totalAmount: order.totalAmount,
-        totalPoints: order.totalPoints,
         status: order.status,
         meetupTime: new Date(order.meetupTime),
         createdAt: new Date(order.createdAt),
@@ -33,7 +32,6 @@ export async function seedOrders(tx: Prisma.TransactionClient) {
         sellerId: order.sellerId,
         meetingPointId: order.meetingPointId,
         totalAmount: order.totalAmount,
-        totalPoints: order.totalPoints,
         status: order.status,
         meetupTime: new Date(order.meetupTime),
         createdAt: new Date(order.createdAt),
@@ -48,7 +46,6 @@ export async function seedOrders(tx: Prisma.TransactionClient) {
           listingId: item.listingId,
           quantity: item.quantity,
           unitPrice: item.unitPrice,
-          pointValue: item.pointValue,
         },
         create: {
           id: item.id,
@@ -56,7 +53,6 @@ export async function seedOrders(tx: Prisma.TransactionClient) {
           listingId: item.listingId,
           quantity: item.quantity,
           unitPrice: item.unitPrice,
-          pointValue: item.pointValue,
         },
       });
       itemCount += 1;
@@ -72,7 +68,6 @@ export async function seedOrders(tx: Prisma.TransactionClient) {
         status: 'PAID',
         qrPayload: payment.qrPayload,
         amount: payment.amount,
-        pointsUsed: payment.pointsUsed,
         signatureHash: payment.signatureHash,
         paidAt: payment.paidAt ? new Date(payment.paidAt) : new Date(),
       },
@@ -83,7 +78,6 @@ export async function seedOrders(tx: Prisma.TransactionClient) {
         status: 'PAID',
         qrPayload: payment.qrPayload,
         amount: payment.amount,
-        pointsUsed: payment.pointsUsed,
         signatureHash: payment.signatureHash,
         paidAt: payment.paidAt ? new Date(payment.paidAt) : new Date(),
       },

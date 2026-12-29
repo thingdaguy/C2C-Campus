@@ -4,7 +4,6 @@ import { notFound } from 'next/navigation';
 import {
   ShieldCheck,
   Star,
-  Award,
   BookOpen,
   MessageSquareQuote,
 } from 'lucide-react';
@@ -29,7 +28,7 @@ export async function generateMetadata({
   if (!seller) return { title: `Sinh viên ${studentCode}` };
   return {
     title: `${seller.fullName} (${studentCode})`,
-    description: `Hồ sơ người bán ${seller.fullName} - Khoa ${seller.faculty}, điểm tín nhiệm ${seller.trustScore}/5.0 trên CampusC2C HCMUTE.`,
+    description: `Hồ sơ người bán ${seller.fullName} - Khoa ${seller.faculty}, độ tin cậy ${seller.trustScore}/5.0 trên CampusC2C HCMUTE.`,
   };
 }
 
@@ -55,7 +54,6 @@ export default async function SellerProfilePage({
       eduEmail: true,
       fullName: true,
       faculty: true,
-      creditPoints: true,
       trustScore: true,
       isVerified: true,
       createdAt: true,
@@ -156,7 +154,7 @@ export default async function SellerProfilePage({
               </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-4 border-t border-brand-border pt-4 md:border-l md:border-t-0 md:pl-8 md:pt-0">
+            <div className="grid grid-cols-2 gap-6 border-t border-brand-border pt-4 md:border-l md:border-t-0 md:pl-8 md:pt-0">
               <div>
                 <div className="flex items-center gap-1 text-xs text-brand-muted">
                   <Star
@@ -171,19 +169,6 @@ export default async function SellerProfilePage({
                     {' '}
                     / 5.0
                   </span>
-                </div>
-              </div>
-
-              <div>
-                <div className="flex items-center gap-1 text-xs text-brand-muted">
-                  <Award
-                    className="h-3.5 w-3.5 text-brand"
-                    aria-hidden="true"
-                  />
-                  Tín nhiệm
-                </div>
-                <div className="mt-1 font-sans text-2xl font-semibold text-brand tabular-nums">
-                  {seller.creditPoints.toLocaleString('vi-VN')}
                 </div>
               </div>
 

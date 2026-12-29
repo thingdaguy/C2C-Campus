@@ -15,7 +15,6 @@ interface EditListingFormProps {
     title: string;
     description: string;
     price: number;
-    pointValue: number;
     status: 'ACTIVE' | 'RESERVED' | 'SOLD' | 'HIDDEN';
     images: string[];
   };
@@ -26,7 +25,6 @@ export function EditListingForm({ listing }: EditListingFormProps) {
   const [title, setTitle] = useState(listing.title);
   const [description, setDescription] = useState(listing.description);
   const [price, setPrice] = useState(listing.price);
-  const [pointValue, setPointValue] = useState(listing.pointValue);
   const [status, setStatus] = useState<
     'ACTIVE' | 'RESERVED' | 'SOLD' | 'HIDDEN'
   >(listing.status);
@@ -49,7 +47,6 @@ export function EditListingForm({ listing }: EditListingFormProps) {
           title,
           description,
           price: Number(price),
-          pointValue: Number(pointValue),
           status,
           images: imageUrls,
         }),
@@ -91,7 +88,7 @@ export function EditListingForm({ listing }: EditListingFormProps) {
             />
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className="block text-xs font-semibold text-foreground">
                 Giá bán (VND)
@@ -101,18 +98,6 @@ export function EditListingForm({ listing }: EditListingFormProps) {
                 min={0}
                 value={price}
                 onChange={(e) => setPrice(Number(e.target.value))}
-                className="mt-1.5 font-mono"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-foreground">
-                Điểm tín nhiệm
-              </label>
-              <Input
-                type="number"
-                min={0}
-                value={pointValue}
-                onChange={(e) => setPointValue(Number(e.target.value))}
                 className="mt-1.5 font-mono"
               />
             </div>

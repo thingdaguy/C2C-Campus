@@ -92,7 +92,6 @@ export async function seedFullScaleData(prisma: PrismaClient) {
     bankId: string;
     bankAccountNo: string;
     bankAccountName: string;
-    creditPoints: number;
     trustScore: number;
     role: 'STUDENT';
     status: 'ACTIVE';
@@ -123,7 +122,6 @@ export async function seedFullScaleData(prisma: PrismaClient) {
       bankId: i % 2 === 0 ? 'MB' : 'VCB',
       bankAccountNo: `0901${studentCode}`,
       bankAccountName,
-      creditPoints: Math.round(80 + rand() * 320),
       trustScore: Number((4.4 + rand() * 0.6).toFixed(1)),
       role: 'STUDENT',
       status: 'ACTIVE',
@@ -154,7 +152,6 @@ export async function seedFullScaleData(prisma: PrismaClient) {
     title: string;
     description: string;
     price: number;
-    pointValue: number;
     condition: ItemCondition;
     listingType: ListingType;
     status: ListingStatus;
@@ -183,7 +180,6 @@ export async function seedFullScaleData(prisma: PrismaClient) {
       listingType === 'FREE_SHARE'
         ? 0
         : Math.round((35 + rand() * 320)) * 1000;
-    const pointValue = listingType === 'FREE_SHARE' ? 0 : Math.max(15, Math.round(price / 1000));
     const prefix = ITEM_PREFIXES[i % ITEM_PREFIXES.length];
     const title = `${prefix} ${course.courseName} (${course.courseCode}) #${i}`;
     const slug = `san-pham-${course.courseCode.toLowerCase()}-${i}`;
@@ -202,7 +198,6 @@ export async function seedFullScaleData(prisma: PrismaClient) {
       title,
       description: `${title} do sinh viên khoa ${seller.faculty} chia sẻ lại sau khi hoàn thành môn học. Sách/thiết bị còn sử dụng tốt, hẹn xem trực tiếp tại điểm hẹn trong trường.`,
       price,
-      pointValue,
       condition: CONDITIONS[i % CONDITIONS.length],
       listingType,
       status,
@@ -238,7 +233,7 @@ export async function seedFullScaleData(prisma: PrismaClient) {
   }
 
   const allListings = await prisma.listing.findMany({
-    select: { id: true, sellerId: true, price: true, pointValue: true },
+    select: { id: true, sellerId: true, price: true },
   });
   const existingOrderIds = new Set(
     (await prisma.order.findMany({ select: { id: true } })).map((o) => o.id),
@@ -261,7 +256,6 @@ export async function seedFullScaleData(prisma: PrismaClient) {
     sellerId: string;
     meetingPointId: string;
     totalAmount: number;
-    totalPoints: number;
     status: OrderStatus;
     meetupTime: Date;
     createdAt: Date;
@@ -272,7 +266,6 @@ export async function seedFullScaleData(prisma: PrismaClient) {
     listingId: string;
     quantity: number;
     unitPrice: number;
-    pointValue: number;
   }> = [];
   const newPayments: Array<{
     id: string;
@@ -281,7 +274,6 @@ export async function seedFullScaleData(prisma: PrismaClient) {
     status: 'PAID';
     qrPayload: string;
     amount: number;
-    pointsUsed: number;
     signatureHash: string;
     paidAt: Date;
   }> = [];
@@ -312,7 +304,6 @@ export async function seedFullScaleData(prisma: PrismaClient) {
     const createdAt = new Date(monthBase + dayOffset);
     const meetupTime = new Date(createdAt.getTime() + 86400000);
     const amount = listing.price || Math.round(40 + rand() * 120) * 1000;
-    const points = listing.pointValue || Math.round(amount / 1000);
 
     newOrders.push({
       id,
@@ -321,7 +312,6 @@ export async function seedFullScaleData(prisma: PrismaClient) {
       sellerId: listing.sellerId,
       meetingPointId: pointIds[(i + Math.floor(rand() * 2)) % pointIds.length],
       totalAmount: amount,
-      totalPoints: points,
       status,
       meetupTime,
       createdAt,
@@ -333,19 +323,17 @@ export async function seedFullScaleData(prisma: PrismaClient) {
       listingId: listing.id,
       quantity: 1,
       unitPrice: amount,
-      pointValue: points,
     });
 
     if (status === 'COMPLETED' || status === 'PAID') {
-      const method: PaymentMethod = i % 5 === 0 ? 'CREDIT_POINTS' : 'VIETQR';
+      const method: PaymentMethod = i % 5 === 0 ? 'DIRECT_SWAP' : 'VIETQR';
       newPayments.push({
         id: `pay-${id}`,
         orderId: id,
         method,
         status: 'PAID',
         qrPayload: `VIETQR|${id}|${amount}`,
-        amount: method === 'CREDIT_POINTS' ? 0 : amount,
-        pointsUsed: method === 'CREDIT_POINTS' ? points : 0,
+        amount: method === 'DIRECT_SWAP' ? 0 : amount,
         signatureHash: `hmac_seed_${id}`,
         paidAt: new Date(createdAt.getTime() + 600000),
       });

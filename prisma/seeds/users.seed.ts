@@ -9,7 +9,6 @@ interface RawUser {
   eduEmail: string;
   fullName: string;
   faculty: string;
-  creditPoints: number;
   trustScore: number;
   role: UserRole;
   status: UserStatus;
@@ -36,7 +35,6 @@ export async function seedUsers(tx: Prisma.TransactionClient) {
         eduEmail: user.eduEmail,
         fullName: user.fullName,
         faculty: user.faculty,
-        creditPoints: user.creditPoints,
         trustScore: user.trustScore,
         role: user.role,
         status: user.status,
@@ -54,7 +52,6 @@ export async function seedUsers(tx: Prisma.TransactionClient) {
         eduEmail: user.eduEmail,
         fullName: user.fullName,
         faculty: user.faculty,
-        creditPoints: user.creditPoints,
         trustScore: user.trustScore,
         role: user.role,
         status: user.status,

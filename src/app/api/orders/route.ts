@@ -12,12 +12,7 @@ const createOrderSchema = z.object({
   meetingPointId: z.string().min(1).optional(),
   meetupTime: z.string().min(1),
   meetupNote: z.string().trim().max(300).optional(),
-  paymentMethod: z.enum([
-    'VIETQR',
-    'MOMO_SANDBOX',
-    'CREDIT_POINTS',
-    'DIRECT_SWAP',
-  ]),
+  paymentMethod: z.enum(['VIETQR', 'DIRECT_SWAP']),
   guestName: z.string().trim().min(2).max(80).optional(),
   guestEmail: z.string().trim().email().max(120).optional(),
   guestPhone: z.string().trim().min(8).max(20).optional(),
@@ -110,7 +105,7 @@ export async function POST(req: Request) {
     if (listing.listingType === 'SWAP' && paymentMethod === 'VIETQR') {
       throw new AppError(
         400,
-        'Tin trao đổi sử dụng hình thức Đổi trực tiếp hoặc Điểm tín nhiệm.',
+        'Tin trao đổi sử dụng hình thức Đổi trực tiếp.',
         'INVALID_PAYMENT_METHOD',
       );
     }
@@ -156,12 +151,9 @@ export async function POST(req: Request) {
       const orderCode = `ORD${suffix}`;
       const totalAmount =
         listing.listingType === 'FREE_SHARE' ||
-        paymentMethod === 'CREDIT_POINTS' ||
         paymentMethod === 'DIRECT_SWAP'
           ? 0
           : listing.price;
-      const totalPoints =
-        paymentMethod === 'CREDIT_POINTS' ? listing.pointValue : 0;
       const qrPayload =
         paymentMethod === 'VIETQR'
           ? getPlatformVietQrUrl(orderCode, totalAmount)
@@ -189,19 +181,6 @@ export async function POST(req: Request) {
             }
           }
 
-          if (session && paymentMethod === 'CREDIT_POINTS') {
-            const buyer = await tx.studentUser.findUniqueOrThrow({
-              where: { id: session.userId },
-            });
-            if (buyer.creditPoints < totalPoints) {
-              throw new AppError(
-                400,
-                'Không đủ điểm tín nhiệm để đổi sản phẩm này.',
-                'INSUFFICIENT_POINTS',
-              );
-            }
-          }
-
           const created = await tx.order.create({
             data: {
               orderCode,
@@ -217,7 +196,6 @@ export async function POST(req: Request) {
               customLocationLat: listing.customLocationLat,
               customLocationLng: listing.customLocationLng,
               totalAmount,
-              totalPoints,
               status: 'MEETUP_SET',
               meetupTime: parsedMeetupTime,
               meetupNote: meetupNote || null,
@@ -227,7 +205,6 @@ export async function POST(req: Request) {
                     listingId: listing.id,
                     quantity: 1,
                     unitPrice: listing.price,
-                    pointValue: listing.pointValue,
                   },
                 ],
               },
@@ -237,7 +214,6 @@ export async function POST(req: Request) {
                   status: 'PENDING',
                   qrPayload,
                   amount: totalAmount,
-                  pointsUsed: totalPoints,
                   signatureHash,
                   paidAt: null,
                 },

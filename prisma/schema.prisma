@@ -52,8 +52,6 @@ enum PaymentStatus {
 
 enum PaymentMethod {
   VIETQR
-  MOMO_SANDBOX
-  CREDIT_POINTS
   DIRECT_SWAP
 }
 
@@ -119,7 +117,6 @@ model StudentUser {
   eduEmail         String     @unique
   fullName         String
   faculty          String
-  creditPoints     Int        @default(0)
   trustScore       Float      @default(5.0)
   role             UserRole   @default(STUDENT)
   status           UserStatus @default(ACTIVE)
@@ -182,7 +179,6 @@ model Listing {
   title               String
   description         String
   price               Int
-  pointValue          Int
   condition           ItemCondition
   listingType         ListingType
   status              ListingStatus   @default(ACTIVE)
@@ -252,7 +248,6 @@ model Order {
   customLocationLat   Float?
   customLocationLng   Float?
   totalAmount         Int
-  totalPoints         Int
   status              OrderStatus   @default(PENDING)
   meetupTime          DateTime
   meetupNote          String?
@@ -278,12 +273,11 @@ model Order {
 }
 
 model OrderItem {
-  id         String @id @default(cuid())
-  orderId    String
-  listingId  String
-  quantity   Int
-  unitPrice  Int
-  pointValue Int
+  id        String @id @default(cuid())
+  orderId   String
+  listingId String
+  quantity  Int
+  unitPrice Int
 
   order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
   listing Listing @relation(fields: [listingId], references: [id], onDelete: Restrict)
@@ -299,7 +293,6 @@ model Payment {
   status        PaymentStatus @default(PENDING)
   qrPayload     String
   amount        Int
-  pointsUsed    Int           @default(0)
   signatureHash String
   referenceCode String?
   paidAt        DateTime?

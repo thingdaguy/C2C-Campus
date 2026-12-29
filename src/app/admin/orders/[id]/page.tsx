@@ -28,8 +28,6 @@ export default async function OrderDetail({
 
   const methods: Record<string, string> = {
     VIETQR: 'VietQR',
-    MOMO_SANDBOX: 'MoMo thử nghiệm',
-    CREDIT_POINTS: 'Điểm tín nhiệm',
     DIRECT_SWAP: 'Đổi trực tiếp',
   };
 
@@ -149,9 +147,6 @@ export default async function OrderDetail({
             <h2 className="mb-5 font-semibold">Thanh toán</h2>
             <p className="text-3xl font-semibold tabular-nums">
               {money(order.totalAmount)}
-            </p>
-            <p className="mt-2 text-sm text-brand-muted">
-              {order.totalPoints} điểm tín nhiệm
             </p>
             <p className="mt-5 border-t border-brand-border pt-4 text-sm">
               {order.payment

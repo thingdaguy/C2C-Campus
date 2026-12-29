@@ -235,8 +235,8 @@
     {
       "id": "pay-03",
       "orderId": "ord-03",
-      "method": "MOMO_SANDBOX",
-      "qrPayload": "momo://sandbox/pay?orderCode=UTE-2026-0003&amount=190000",
+      "method": "VIETQR",
+      "qrPayload": "https://img.vietqr.io/image/BIDV-962471010202678-compact2.png?amount=190000&addInfo=CAMPUS%20UTE-2026-0003",
       "amount": 190000,
       "pointsUsed": 0,
       "signatureHash": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -245,7 +245,7 @@
     {
       "id": "pay-04",
       "orderId": "ord-05",
-      "method": "CREDIT_POINTS",
+      "method": "DIRECT_SWAP",
       "qrPayload": "",
       "amount": 0,
       "pointsUsed": 0,
@@ -255,7 +255,7 @@
     {
       "id": "pay-05",
       "orderId": "ord-07",
-      "method": "CREDIT_POINTS",
+      "method": "DIRECT_SWAP",
       "qrPayload": "",
       "amount": 0,
       "pointsUsed": 55,

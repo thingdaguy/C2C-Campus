@@ -194,33 +194,6 @@ export async function transitionOrder(
 
   // 3. Apply side-effects safely now that this transaction owns the state transition.
   if (params.toStatus === 'PAID') {
-    const method = order.payment?.method;
-    if (
-      params.actorRole === 'BUYER' &&
-      method === 'CREDIT_POINTS' &&
-      order.totalPoints > 0 &&
-      order.buyerId
-    ) {
-      const deducted = await tx.studentUser.updateMany({
-        where: {
-          id: order.buyerId,
-          creditPoints: { gte: order.totalPoints },
-        },
-        data: { creditPoints: { decrement: order.totalPoints } },
-      });
-      if (deducted.count !== 1) {
-        throw new AppError(
-          400,
-          'Không đủ điểm tín nhiệm để thanh toán đơn hàng này.',
-          'INSUFFICIENT_POINTS',
-        );
-      }
-      await tx.studentUser.update({
-        where: { id: order.sellerId },
-        data: { creditPoints: { increment: order.totalPoints } },
-      });
-    }
-
     await tx.payment.updateMany({
       where: { orderId: order.id },
       data: {
@@ -328,21 +301,6 @@ export async function transitionOrder(
       where: { orderId: order.id },
       data: { status: 'REFUNDED' },
     });
-
-    if (
-      order.payment?.method === 'CREDIT_POINTS' &&
-      order.totalPoints > 0 &&
-      order.buyerId
-    ) {
-      await tx.studentUser.updateMany({
-        where: { id: order.sellerId, creditPoints: { gte: order.totalPoints } },
-        data: { creditPoints: { decrement: order.totalPoints } },
-      });
-      await tx.studentUser.update({
-        where: { id: order.buyerId },
-        data: { creditPoints: { increment: order.totalPoints } },
-      });
-    }
 
     if (order.dispute) {
       await tx.dispute.update({

@@ -98,7 +98,6 @@ async function main() {
       title: 'Sách Test Nghiệp Vụ Escrow 2026',
       description: 'Mô tả test quy trình Escrow, Guest Checkout và Dispute 3 ngày.',
       price: 120_000,
-      pointValue: 120,
       condition: 'GOOD',
       listingType: 'SELL',
       status: 'ACTIVE',

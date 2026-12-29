@@ -76,9 +76,6 @@ export default async function Orders({
                   </td>
                   <td className="font-semibold tabular-nums">
                     {money(r.totalAmount)}
-                    <p className="mt-1 text-xs font-normal text-brand-muted">
-                      {r.totalPoints} điểm
-                    </p>
                   </td>
                   <td>
                     {r.meetingPoint?.buildingName ??

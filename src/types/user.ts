@@ -6,7 +6,6 @@ export interface StudentUser {
   eduEmail: string;
   fullName: string;
   faculty: string;
-  creditPoints: number;
   trustScore: number;
   role: UserRole;
   status: UserStatus;

@@ -30,7 +30,6 @@ export interface BaseListing {
   title: string;
   description: string;
   price: number;
-  pointValue: number;
   condition: ItemCondition;
   listingType: ListingType;
   status: ListingStatus;

@@ -250,9 +250,6 @@ export default async function ListingDetailPage({
                     {listing.price.toLocaleString('vi-VN')} ₫
                   </span>
                 )}
-                <span className="text-sm font-medium text-brand-muted tabular-nums">
-                  hoặc đổi {listing.pointValue} điểm tín nhiệm
-                </span>
               </div>
 
               <div className="space-y-2.5 pt-1">
@@ -303,7 +300,6 @@ export default async function ListingDetailPage({
                         title: listing.title,
                         courseCode: listing.courseCode,
                         price: listing.price,
-                        pointValue: listing.pointValue,
                       }}
                     />
                     <ListingChatDrawer

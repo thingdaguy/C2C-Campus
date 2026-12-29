@@ -255,7 +255,7 @@ export default async function Overview() {
                 Sổ quỹ VietQR (SePay thực tế)
               </h2>
               <p className="mt-1 text-xs text-brand-muted">
-                Dòng tiền ngân hàng thực tế (không gồm điểm tín nhiệm &amp; MoMo demo).
+                Dòng tiền ngân hàng thực tế đối soát qua SePay Webhook.
               </p>
             </div>
             <span className="shrink-0 whitespace-nowrap rounded-full border border-brand-border bg-surface-subtle px-2.5 py-1 text-[11px] font-medium text-ink-secondary">

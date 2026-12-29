@@ -68,7 +68,6 @@ export default function NewListingPage({
   >('GOOD');
   const [campusZone, setCampusZone] = useState<CampusZone>('LIBRARY');
   const [price, setPrice] = useState(65000);
-  const [pointValue, setPointValue] = useState(65);
   const [description, setDescription] = useState('');
   const [imageUrls, setImageUrls] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -182,7 +181,6 @@ export default function NewListingPage({
           customLocationLng:
             locationScope === 'OUTSIDE_CAMPUS' ? customCoords?.lng ?? null : null,
           price: listingType === 'FREE_SHARE' ? 0 : Number(price),
-          pointValue: Number(pointValue),
           description,
           meetingPointIds:
             locationScope === 'OUTSIDE_CAMPUS' ? [] : selectedPoints,
@@ -395,7 +393,7 @@ export default function NewListingPage({
                 </Select>
               </div>
             </div>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <label className="block text-xs font-medium text-foreground">
                   Giá (VND)
@@ -406,18 +404,6 @@ export default function NewListingPage({
                   disabled={listingType === 'FREE_SHARE'}
                   value={listingType === 'FREE_SHARE' ? 0 : price}
                   onChange={(e) => setPrice(Number(e.target.value))}
-                  className="mt-1.5 font-sans tabular-nums"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-foreground">
-                  Điểm tín nhiệm
-                </label>
-                <Input
-                  type="number"
-                  min={0}
-                  value={pointValue}
-                  onChange={(e) => setPointValue(Number(e.target.value))}
                   className="mt-1.5 font-sans tabular-nums"
                 />
               </div>

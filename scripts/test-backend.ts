@@ -139,7 +139,6 @@ async function runPhase3() {
       title: 'Test Textbook Phase 3',
       description: 'Test listing description for Phase 3 verification.',
       price: 50000,
-      pointValue: 50,
       condition: 'GOOD',
       listingType: 'SELL',
       campusZone: 'LIBRARY',

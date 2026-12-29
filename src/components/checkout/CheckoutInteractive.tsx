@@ -37,7 +37,6 @@ interface CreatedOrderState {
   orderCode: string;
   status: OrderStatus;
   totalAmount: number;
-  totalPoints: number;
   qrCheckinToken?: string | null;
   hmacSignature: string | null;
   vietqrUrl: string | null;
@@ -59,19 +58,9 @@ const ALL_PAYMENT_OPTIONS: Array<{
     desc: 'Quét mã QR và giữ nguyên nội dung chuyển khoản (xác nhận tự động qua SePay).',
   },
   {
-    method: 'CREDIT_POINTS',
-    label: 'Điểm tín nhiệm Campus',
-    desc: 'Dùng điểm tích lũy từ chia sẻ & trao đổi tài liệu.',
-  },
-  {
     method: 'DIRECT_SWAP',
     label: 'Đổi trực tiếp',
     desc: 'Trao đổi ngang giá tại điểm hẹn có kiểm tra QR.',
-  },
-  {
-    method: 'MOMO_SANDBOX',
-    label: 'Ví MoMo (Demo)',
-    desc: 'Thanh toán thử nghiệm, không sử dụng tiền thật.',
   },
 ];
 
@@ -94,8 +83,7 @@ export function CheckoutInteractive({
   const allowedPaymentOptions = ALL_PAYMENT_OPTIONS.filter((opt) => {
     if (!isLoggedIn && opt.method !== 'VIETQR') return false;
     if (listing.listingType === 'SELL') return opt.method !== 'DIRECT_SWAP';
-    if (listing.listingType === 'SWAP') return opt.method !== 'VIETQR';
-    return opt.method === 'DIRECT_SWAP' || opt.method === 'CREDIT_POINTS';
+    return opt.method === 'DIRECT_SWAP';
   });
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
@@ -252,7 +240,6 @@ export function CheckoutInteractive({
         orderCode: created.orderCode,
         status: created.status,
         totalAmount: created.totalAmount,
-        totalPoints: created.totalPoints,
         qrCheckinToken: created.qrCheckinToken,
         hmacSignature: json.data.hmacSignature,
         vietqrUrl: json.data.vietqrUrl,
@@ -423,7 +410,7 @@ export function CheckoutInteractive({
     doc.text(`San pham: ${listing.title}`, 18, 48);
     doc.text(`Ma hoc phan: ${listing.courseCode}`, 18, 56);
     doc.text(
-      `So tien: ${order.totalAmount.toLocaleString('vi-VN')} VND (${order.totalPoints} diem)`,
+      `So tien: ${order.totalAmount.toLocaleString('vi-VN')} VND`,
       18,
       64,
     );
@@ -443,9 +430,7 @@ export function CheckoutInteractive({
   const formattedAmount =
     listing.listingType === 'FREE_SHARE'
       ? 'Miễn phí (0 ₫)'
-      : paymentMethod === 'CREDIT_POINTS'
-        ? `${listing.pointValue.toLocaleString('vi-VN')} điểm`
-        : `${listing.price.toLocaleString('vi-VN')} ₫`;
+      : `${listing.price.toLocaleString('vi-VN')} ₫`;
 
   const selectedPaymentOption =
     allowedPaymentOptions.find((opt) => opt.method === paymentMethod) ??
