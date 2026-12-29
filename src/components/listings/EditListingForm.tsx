@@ -6,7 +6,6 @@ import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import { ListingImagesInput } from '@/components/listings/ListingImagesInput';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import { Input, Select, Textarea } from '@/components/ui/input';
 
 interface EditListingFormProps {
@@ -70,15 +69,14 @@ export function EditListingForm({ listing }: EditListingFormProps) {
   }
 
   return (
-    <Card>
-      <CardContent className="pt-6">
-        {isLocked && (
-          <div className="mb-4 rounded-xl border border-warning-border bg-warning-soft px-4 py-3 text-xs font-medium text-warning">
-            Tin đăng đang ở trạng thái <strong>{listing.status}</strong> (đang có
-            đơn hàng hoặc đã bán), không thể chỉnh sửa nội dung hay mở bán lại.
-          </div>
-        )}
-        <form onSubmit={handleSubmit} className="space-y-4">
+    <div className="border-t border-brand-border pt-6">
+      {isLocked && (
+        <div className="mb-5 rounded-xl border border-warning-border bg-warning-soft px-4 py-3 text-xs font-medium text-warning">
+          Tin đăng đang ở trạng thái <strong>{listing.status}</strong> (đang có
+          đơn hàng hoặc đã bán), không thể chỉnh sửa nội dung hay mở bán lại.
+        </div>
+      )}
+      <form onSubmit={handleSubmit} className="space-y-5">
           <div>
             <label className="block text-xs font-semibold text-foreground">
               Tiêu đề tin đăng
@@ -160,7 +158,7 @@ export function EditListingForm({ listing }: EditListingFormProps) {
 
           {error && <p className="text-xs font-medium text-danger">{error}</p>}
 
-          <div className="flex flex-wrap items-center gap-3 pt-2">
+          <div className="flex flex-wrap items-center gap-3 border-t border-brand-border pt-5">
             <Button
               type="submit"
               variant="nocturne"
@@ -171,14 +169,13 @@ export function EditListingForm({ listing }: EditListingFormProps) {
             </Button>
             <Link
               href={`/listings/${listing.slug}`}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-brand-border px-4 py-2.5 text-xs font-semibold text-ink-secondary hover:text-foreground"
+              className="inline-flex items-center gap-1.5 rounded-full border border-brand-border px-4 py-2.5 text-xs font-semibold text-ink-secondary hover:border-foreground hover:text-foreground"
             >
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
               Quay lại tin đăng
             </Link>
           </div>
         </form>
-      </CardContent>
-    </Card>
+    </div>
   );
 }

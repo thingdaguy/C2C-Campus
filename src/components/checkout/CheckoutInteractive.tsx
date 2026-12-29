@@ -20,7 +20,6 @@ import {
 import { ListingArtwork } from '@/components/catalog/ListingArtwork';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { Input, Select, Textarea } from '@/components/ui/input';
 import { getStoredUtm } from '@/components/telemetry/UtmTracker';
 import { CAMPUS_ZONE_LABELS } from '@/config/campus.config';
@@ -460,10 +459,10 @@ export function CheckoutInteractive({
       : selectedPoint?.buildingName ?? 'Chưa chọn';
 
   return (
-    <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-      {/* Left 7 columns: Interactive 3-Step Flow */}
-      <Card className="p-6 lg:col-span-7">
-        <ol className="grid grid-cols-1 gap-2 border-b border-brand-border/60 pb-5 sm:grid-cols-3">
+    <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
+      {/* Left 7 columns: Clean Airbnb-style flat step flow */}
+      <div className="space-y-6 lg:col-span-7">
+        <ol className="grid grid-cols-1 gap-2 border-b border-brand-border pb-5 sm:grid-cols-3">
           {[
             { num: 1 as const, title: 'Điểm hẹn & Giờ' },
             { num: 2 as const, title: 'Thanh toán VietQR' },
@@ -477,21 +476,21 @@ export function CheckoutInteractive({
                   type="button"
                   onClick={() => setStep(item.num)}
                   aria-current={active ? 'step' : undefined}
-                  className={`flex min-h-[44px] w-full cursor-pointer items-center gap-2.5 border px-3 py-2 text-left text-xs font-semibold transition-colors duration-150 ${
+                  className={`flex min-h-[44px] w-full cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2 text-left text-xs font-medium transition-colors duration-150 ${
                     active
-                      ? 'border-brand bg-brand-soft text-brand'
+                      ? 'border-foreground bg-surface-subtle font-semibold text-foreground'
                       : completed
                         ? 'border-success-border bg-success-soft text-success'
-                        : 'border-brand-border/70 bg-surface-subtle text-ink-secondary hover:bg-surface-muted'
+                        : 'border-brand-border bg-surface text-ink-secondary hover:border-foreground/40'
                   }`}
                 >
                   <span
-                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold tabular-nums ${
+                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold tabular-nums ${
                       active
-                        ? 'bg-brand text-surface'
+                        ? 'bg-foreground text-surface'
                         : completed
                           ? 'bg-success text-surface'
-                          : 'bg-brand-border text-foreground'
+                          : 'bg-surface-muted text-foreground'
                     }`}
                   >
                     {completed ? '✓' : item.num}
@@ -536,7 +535,7 @@ export function CheckoutInteractive({
                 1. Điểm hẹn giao nhận
               </h2>
               {isOutsideCampus ? (
-                <div className="mt-3 rounded-xl border border-brand-border bg-canvas p-4 text-xs">
+                <div className="mt-3 rounded-xl border border-brand-border bg-surface-subtle/50 p-4 text-xs">
                   <p className="font-semibold text-foreground">
                     Địa điểm ngoài trường do người bán chỉ định:
                   </p>
@@ -555,9 +554,9 @@ export function CheckoutInteractive({
                         disabled={!mp.isActive}
                         aria-pressed={selected}
                         onClick={() => setSelectedPointId(mp.id)}
-                        className={`cursor-pointer border p-3.5 text-left transition-colors duration-150 ${
+                        className={`cursor-pointer rounded-xl border p-3.5 text-left transition-colors duration-150 ${
                           selected
-                            ? 'border-brand bg-brand-soft/60 ring-1 ring-brand'
+                            ? 'border-foreground bg-surface-subtle ring-1 ring-foreground'
                             : 'border-brand-border bg-surface hover:border-foreground'
                         } ${!mp.isActive ? 'cursor-not-allowed opacity-50' : ''}`}
                       >
@@ -588,9 +587,9 @@ export function CheckoutInteractive({
                       type="button"
                       aria-pressed={active}
                       onClick={() => setSelectedSlot(slot)}
-                      className={`min-h-[40px] cursor-pointer border px-4 py-2 font-sans text-xs font-semibold tabular-nums transition-colors ${
+                      className={`min-h-[40px] cursor-pointer rounded-full border px-4 py-2 font-sans text-xs font-semibold tabular-nums transition-colors ${
                         active
-                          ? 'border-nocturne bg-nocturne text-surface'
+                          ? 'border-foreground bg-foreground text-surface'
                           : 'border-brand-border bg-surface text-foreground hover:border-foreground'
                       }`}
                     >
@@ -602,7 +601,7 @@ export function CheckoutInteractive({
             </div>
 
             {!isLoggedIn && (
-              <div className="space-y-3 rounded-xl border border-brand-border bg-canvas p-4">
+              <div className="space-y-3 rounded-xl border border-brand-border bg-surface-subtle/50 p-4">
                 <p className="text-xs font-semibold text-foreground">
                   Thông tin liên hệ của bạn (bắt buộc khi chưa đăng nhập)
                 </p>
@@ -686,9 +685,9 @@ export function CheckoutInteractive({
                       disabled={Boolean(order)}
                       aria-pressed={active}
                       onClick={() => setPaymentMethod(opt.method)}
-                      className={`cursor-pointer border p-3.5 text-left transition-colors ${
+                      className={`cursor-pointer rounded-xl border p-3.5 text-left transition-colors ${
                         active
-                          ? 'border-brand bg-brand-soft/60 ring-1 ring-brand'
+                          ? 'border-foreground bg-surface-subtle ring-1 ring-foreground'
                           : 'border-brand-border bg-surface hover:border-foreground'
                       } disabled:cursor-not-allowed disabled:opacity-75`}
                     >
@@ -705,7 +704,7 @@ export function CheckoutInteractive({
             </div>
 
             {!order ? (
-              <div className="space-y-3 border border-brand-border bg-canvas p-5">
+              <div className="space-y-3 border-t border-brand-border pt-5">
                 <p className="text-xs text-ink-secondary">
                   Hệ thống sẽ khởi tạo đơn hàng và tạo mã thanh toán tương ứng.
                 </p>
@@ -726,7 +725,7 @@ export function CheckoutInteractive({
                 </div>
               </div>
             ) : (
-              <div className="space-y-4 border border-brand/30 bg-canvas p-5">
+              <div className="space-y-4 rounded-2xl border border-brand-border p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-brand-border/60 pb-3">
                   <div>
                     <p className="font-sans text-[11px] tracking-normal text-brand">
@@ -821,7 +820,7 @@ export function CheckoutInteractive({
         {step === 3 && (
           <div className="mt-6 space-y-6">
             {!order || !isPaid ? (
-              <div className="space-y-3 border border-brand-border bg-canvas p-6 text-center">
+              <div className="space-y-3 rounded-2xl border border-brand-border p-6 text-center">
                 <p className="text-sm text-ink-secondary">
                   Đơn hàng cần được thanh toán thật qua SePay (hoặc xác nhận ở
                   Bước 2) trước khi nhận mã QR Check-in.
@@ -864,7 +863,7 @@ export function CheckoutInteractive({
               </div>
             ) : (
               <>
-                <div className="grid items-center gap-6 border border-brand-border bg-canvas p-5 sm:grid-cols-12">
+                <div className="grid items-center gap-6 rounded-2xl border border-brand-border p-5 sm:grid-cols-12">
                   <div className="flex flex-col items-center sm:col-span-5">
                     {checkinQrUrl ? (
                       <div className="rounded-xl border border-brand-border bg-surface p-3">
@@ -992,8 +991,8 @@ export function CheckoutInteractive({
                 )}
 
                 {isCompleted && (
-                  <div className="space-y-4 rounded-xl border border-brand-border bg-surface p-5">
-                    <h3 className="font-display text-lg font-semibold text-foreground">
+                  <div className="space-y-4 border-t border-brand-border pt-6">
+                    <h3 className="text-lg font-semibold text-foreground">
                       Đánh giá giao dịch &amp; Cập nhật TrustScore
                     </h3>
                     {reviewed ? (
@@ -1009,10 +1008,10 @@ export function CheckoutInteractive({
                               key={star}
                               type="button"
                               onClick={() => setRating(star)}
-                              className={`cursor-pointer border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                              className={`cursor-pointer rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
                                 rating >= star
-                                  ? 'border-brass bg-brass/20 text-foreground'
-                                  : 'border-brand-border bg-canvas text-ink-secondary'
+                                  ? 'border-foreground bg-surface-subtle text-foreground'
+                                  : 'border-brand-border bg-surface text-ink-secondary'
                               }`}
                             >
                               <Star className="mr-1 inline h-3.5 w-3.5 fill-current" />
@@ -1041,11 +1040,11 @@ export function CheckoutInteractive({
             )}
           </div>
         )}
-      </Card>
+      </div>
 
       {/* Right 5 columns: Sticky Order Summary */}
       <aside className="space-y-4 lg:col-span-5">
-        <Card className="space-y-5 p-6">
+        <div className="space-y-5 rounded-2xl border border-brand-border bg-surface p-6 shadow-[0_6px_16px_rgba(0,0,0,0.06)]">
           <div className="flex items-start gap-4 border-b border-brand-border/60 pb-5">
             <div className="relative aspect-[4/3] w-24 shrink-0 overflow-hidden rounded-xl border border-brand-border bg-surface-subtle">
               <ListingArtwork
@@ -1095,9 +1094,9 @@ export function CheckoutInteractive({
             </div>
           </dl>
 
-          <div className="flex items-start gap-2.5 border border-success-border bg-success-soft/60 p-3.5 text-xs text-success">
+          <div className="flex items-start gap-2.5 rounded-xl bg-surface-subtle p-3.5 text-xs text-ink-secondary">
             <ShieldCheck
-              className="mt-0.5 h-4 w-4 shrink-0"
+              className="mt-0.5 h-4 w-4 shrink-0 text-success"
               aria-hidden="true"
             />
             <p className="leading-relaxed">
@@ -1105,7 +1104,7 @@ export function CheckoutInteractive({
               nhận đúng sản phẩm hoặc hết thời hạn 3 ngày bảo vệ.
             </p>
           </div>
-        </Card>
+        </div>
       </aside>
     </div>
   );
