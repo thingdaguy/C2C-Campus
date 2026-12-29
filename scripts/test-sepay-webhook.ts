@@ -316,6 +316,10 @@ async function runHttpChecks() {
         where: { id: { in: createdOrderIds } },
       });
     }
+    await prisma.listing.update({
+      where: { id: listing.id },
+      data: { status: listing.status },
+    });
     await prisma.securityAuditLog.deleteMany({
       where: { action: 'INVALID_SEPAY_WEBHOOK:INVALID_HMAC_SIGNATURE' },
     });

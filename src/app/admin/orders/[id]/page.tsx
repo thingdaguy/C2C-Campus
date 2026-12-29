@@ -1,6 +1,9 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
-import { DISPUTE_WINDOW_HOURS } from '@/config/campus.config';
+import {
+  getDisputeDeadline,
+  isPastDisputeWindow,
+} from '@/config/order-status.config';
 import { getSessionUser } from '@/lib/auth/session';
 import { adminService } from '@/modules/admin/admin.service';
 import { OrderResolutionPanel } from '@/components/admin/OrderResolutionPanel';
@@ -30,10 +33,8 @@ export default async function OrderDetail({
     DIRECT_SWAP: 'Đổi trực tiếp',
   };
 
-  const deadlineMs =
-    new Date(order.meetupTime).getTime() +
-    DISPUTE_WINDOW_HOURS * 60 * 60 * 1000;
-  const isPastThreeDays = Date.now() >= deadlineMs;
+  const deadlineDate = getDisputeDeadline(order.meetupTime);
+  const isPastThreeDays = isPastDisputeWindow(order.meetupTime);
 
   return (
     <>
@@ -45,7 +46,7 @@ export default async function OrderDetail({
       </Link>
       <PageHeading
         title={order.orderCode}
-        description={`Tạo lúc ${dateTime(order.createdAt)} · Hạn 3 ngày bảo vệ: ${dateTime(new Date(deadlineMs))}`}
+        description={`Tạo lúc ${dateTime(order.createdAt)} · Hạn 3 ngày bảo vệ: ${dateTime(deadlineDate)}`}
       >
         <Status value={order.status} />
       </PageHeading>

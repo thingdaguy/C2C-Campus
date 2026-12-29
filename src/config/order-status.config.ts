@@ -44,6 +44,18 @@ export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
   DIRECT_SWAP: 'Đổi trực tiếp',
 };
 
+import { DISPUTE_WINDOW_HOURS } from '@/config/campus.config';
+
+export function getDisputeDeadline(meetupTime: string | Date): Date {
+  return new Date(
+    new Date(meetupTime).getTime() + DISPUTE_WINDOW_HOURS * 60 * 60 * 1000,
+  );
+}
+
+export function isPastDisputeWindow(meetupTime: string | Date): boolean {
+  return Date.now() >= getDisputeDeadline(meetupTime).getTime();
+}
+
 export const LOCATION_SCOPE_LABELS: Record<LocationScope, string> = {
   CAMPUS_PRESET: 'Điểm hẹn trong trường UTE',
   CAMPUS_CUSTOM: 'Vị trí khác trong trường UTE',

@@ -79,10 +79,7 @@ export default function NewListingPage({
   useEffect(() => {
     if (locationScope !== 'OUTSIDE_CAMPUS') return;
     const q = customLocationLabel.trim();
-    if (q.length < 2 || customCoords) {
-      setSuggestions([]);
-      return;
-    }
+    if (q.length < 2 || customCoords) return;
 
     const timer = setTimeout(async () => {
       setIsSearchingPlaces(true);
@@ -601,8 +598,10 @@ export default function NewListingPage({
                         required
                         value={customLocationLabel}
                         onChange={(e) => {
-                          setCustomLocationLabel(e.target.value);
+                          const val = e.target.value;
+                          setCustomLocationLabel(val);
                           setCustomCoords(null);
+                          if (val.trim().length < 2) setSuggestions([]);
                         }}
                         placeholder="VD: Vincom Thủ Đức, Highlands Võ Văn Ngân..."
                         className="pl-9 pr-9"

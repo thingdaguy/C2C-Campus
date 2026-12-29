@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import type { Prisma } from '@prisma/client';
+import { AppError } from '@/lib/http/api-response';
 import { prisma } from '@/lib/prisma';
 import {
   isAllowedReceivingAccount,
@@ -267,14 +268,32 @@ export async function POST(req: Request) {
         });
       }
 
-      const paidOrder = await transitionOrder(tx, {
-        orderId: order.id,
-        toStatus: 'PAID',
-        actorRole: 'SEPAY_WEBHOOK',
-        referenceCode: payload.referenceCode,
-        paidAt: payload.transactionDate ?? new Date(),
-        ipAddress: 'sepay-webhook',
-      });
+      let paidOrder;
+      try {
+        paidOrder = await transitionOrder(tx, {
+          orderId: order.id,
+          toStatus: 'PAID',
+          actorRole: 'SEPAY_WEBHOOK',
+          referenceCode: payload.referenceCode,
+          paidAt: payload.transactionDate ?? new Date(),
+          ipAddress: 'sepay-webhook',
+        });
+      } catch (err) {
+        if (
+          err instanceof AppError &&
+          (err.code === 'STATE_CONFLICT' ||
+            err.code === 'INVALID_STATE_TRANSITION')
+        ) {
+          return saveOutcome({
+            status: 'unmatched',
+            verdictSuccess: false,
+            reason: 'CONCURRENT_STATE_CHANGED',
+            orderId: order.id,
+            orderCode: order.orderCode,
+          });
+        }
+        throw err;
+      }
 
       await tx.behaviorEvent.create({
         data: {

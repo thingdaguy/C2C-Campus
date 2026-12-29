@@ -49,10 +49,6 @@ export async function transitionOrder(
     throw new AppError(404, 'Không tìm thấy đơn hàng.', 'ORDER_NOT_FOUND');
   }
 
-  if (order.status === params.toStatus) {
-    return order;
-  }
-
   const allowed = ALLOWED_ORDER_TRANSITIONS[order.status] ?? [];
   if (!allowed.includes(params.toStatus)) {
     throw new AppError(
@@ -68,6 +64,7 @@ export async function transitionOrder(
   let qrCheckinToken = order.qrCheckinToken;
   let completedAt = order.completedAt;
 
+  // 1. Validate actor permissions and preconditions BEFORE mutating any rows.
   if (params.toStatus === 'PAID') {
     const method = order.payment?.method;
     if (
@@ -90,65 +87,8 @@ export async function transitionOrder(
           'FORBIDDEN',
         );
       }
-      if (method === 'CREDIT_POINTS' && order.totalPoints > 0) {
-        const deducted = await tx.studentUser.updateMany({
-          where: {
-            id: order.buyerId,
-            creditPoints: { gte: order.totalPoints },
-          },
-          data: { creditPoints: { decrement: order.totalPoints } },
-        });
-        if (deducted.count !== 1) {
-          throw new AppError(
-            400,
-            'Không đủ điểm tín nhiệm để thanh toán đơn hàng này.',
-            'INSUFFICIENT_POINTS',
-          );
-        }
-        await tx.studentUser.update({
-          where: { id: order.sellerId },
-          data: { creditPoints: { increment: order.totalPoints } },
-        });
-      }
     }
-
     qrCheckinToken = qrCheckinToken ?? crypto.randomBytes(12).toString('hex');
-
-    await tx.payment.updateMany({
-      where: { orderId: order.id },
-      data: {
-        status: 'PAID',
-        referenceCode: params.referenceCode ?? order.payment?.referenceCode,
-        paidAt: params.paidAt ?? now,
-      },
-    });
-
-    // If this was a Guest order (listing stayed ACTIVE), reserve the listing atomically now.
-    // If another buyer already took it first, escalate to DISPUTED so Admin refunds cleanly.
-    if (!order.buyerId && listingIds.length > 0) {
-      const reserved = await tx.listing.updateMany({
-        where: { id: { in: listingIds }, status: 'ACTIVE' },
-        data: { status: 'RESERVED' },
-      });
-      if (reserved.count < listingIds.length) {
-        effectiveTargetStatus = 'DISPUTED';
-        await tx.dispute.create({
-          data: {
-            orderId: order.id,
-            openedById: order.sellerId,
-            reason: 'CONCURRENT_PAYMENT_CONFLICT',
-            description:
-              'Sản phẩm đã được người mua khác thanh toán trước thời điểm khách chuyển khoản. Cần Admin hoàn tiền lại cho người mua.',
-            status: 'OPEN',
-          },
-        });
-      }
-    } else if (listingIds.length > 0) {
-      await tx.listing.updateMany({
-        where: { id: { in: listingIds }, status: 'ACTIVE' },
-        data: { status: 'RESERVED' },
-      });
-    }
   } else if (params.toStatus === 'CANCELLED') {
     if (params.actorRole === 'BUYER') {
       if (!order.buyerId || order.buyerId !== params.actorId) {
@@ -161,15 +101,12 @@ export async function transitionOrder(
     } else if (params.actorRole !== 'ADMIN' && params.actorRole !== 'SYSTEM') {
       throw new AppError(403, 'Không có quyền hủy đơn hàng.', 'FORBIDDEN');
     }
-
-    if (order.buyerId && listingIds.length > 0) {
-      await tx.listing.updateMany({
-        where: { id: { in: listingIds }, status: 'RESERVED' },
-        data: { status: 'ACTIVE' },
-      });
-    }
   } else if (params.toStatus === 'DISPUTED') {
-    if (params.actorRole !== 'BUYER' || !order.buyerId || order.buyerId !== params.actorId) {
+    if (
+      params.actorRole !== 'BUYER' ||
+      !order.buyerId ||
+      order.buyerId !== params.actorId
+    ) {
       throw new AppError(
         403,
         'Bạn cần đăng nhập đúng tài khoản người mua để gửi khiếu nại.',
@@ -195,17 +132,6 @@ export async function transitionOrder(
         'DISPUTE_EXISTS',
       );
     }
-
-    await tx.dispute.create({
-      data: {
-        orderId: order.id,
-        openedById: order.buyerId,
-        reason: params.disputePayload.reason,
-        description: params.disputePayload.description,
-        evidenceUrl: params.disputePayload.evidenceUrl ?? null,
-        status: 'OPEN',
-      },
-    });
   } else if (params.toStatus === 'COMPLETED') {
     if (params.actorRole === 'BUYER') {
       if (!order.buyerId || order.buyerId !== params.actorId) {
@@ -237,9 +163,120 @@ export async function transitionOrder(
     } else {
       throw new AppError(403, 'Không có quyền hoàn tất đơn hàng.', 'FORBIDDEN');
     }
-
     completedAt = now;
+  } else if (params.toStatus === 'REFUNDED') {
+    if (params.actorRole !== 'ADMIN') {
+      throw new AppError(
+        403,
+        'Chỉ Quản trị viên mới có quyền hoàn tiền đơn hàng.',
+        'FORBIDDEN',
+      );
+    }
+  }
 
+  // 2. Acquire atomic optimistic row lock on Order BEFORE running side-effects.
+  const locked = await tx.order.updateMany({
+    where: { id: order.id, status: order.status },
+    data: {
+      status: params.toStatus,
+      qrCheckinToken,
+      completedAt,
+    },
+  });
+
+  if (locked.count !== 1) {
+    throw new AppError(
+      409,
+      'Trạng thái đơn hàng vừa thay đổi. Vui lòng tải lại trang.',
+      'STATE_CONFLICT',
+    );
+  }
+
+  // 3. Apply side-effects safely now that this transaction owns the state transition.
+  if (params.toStatus === 'PAID') {
+    const method = order.payment?.method;
+    if (
+      params.actorRole === 'BUYER' &&
+      method === 'CREDIT_POINTS' &&
+      order.totalPoints > 0 &&
+      order.buyerId
+    ) {
+      const deducted = await tx.studentUser.updateMany({
+        where: {
+          id: order.buyerId,
+          creditPoints: { gte: order.totalPoints },
+        },
+        data: { creditPoints: { decrement: order.totalPoints } },
+      });
+      if (deducted.count !== 1) {
+        throw new AppError(
+          400,
+          'Không đủ điểm tín nhiệm để thanh toán đơn hàng này.',
+          'INSUFFICIENT_POINTS',
+        );
+      }
+      await tx.studentUser.update({
+        where: { id: order.sellerId },
+        data: { creditPoints: { increment: order.totalPoints } },
+      });
+    }
+
+    await tx.payment.updateMany({
+      where: { orderId: order.id },
+      data: {
+        status: 'PAID',
+        referenceCode: params.referenceCode ?? order.payment?.referenceCode,
+        paidAt: params.paidAt ?? now,
+      },
+    });
+
+    if (!order.buyerId && listingIds.length > 0) {
+      const reserved = await tx.listing.updateMany({
+        where: { id: { in: listingIds }, status: 'ACTIVE' },
+        data: { status: 'RESERVED' },
+      });
+      if (reserved.count < listingIds.length) {
+        effectiveTargetStatus = 'DISPUTED';
+        await tx.order.update({
+          where: { id: order.id },
+          data: { status: 'DISPUTED' },
+        });
+        await tx.dispute.create({
+          data: {
+            orderId: order.id,
+            openedById: order.sellerId,
+            reason: 'CONCURRENT_PAYMENT_CONFLICT',
+            description:
+              'Sản phẩm đã được người mua khác thanh toán trước thời điểm khách chuyển khoản. Cần Admin hoàn tiền lại cho người mua.',
+            status: 'OPEN',
+          },
+        });
+      }
+    } else if (listingIds.length > 0) {
+      await tx.listing.updateMany({
+        where: { id: { in: listingIds }, status: 'ACTIVE' },
+        data: { status: 'RESERVED' },
+      });
+    }
+  } else if (params.toStatus === 'CANCELLED') {
+    if (order.buyerId && listingIds.length > 0) {
+      await tx.listing.updateMany({
+        where: { id: { in: listingIds }, status: 'RESERVED' },
+        data: { status: 'ACTIVE' },
+      });
+    }
+  } else if (params.toStatus === 'DISPUTED' && params.disputePayload && order.buyerId) {
+    await tx.dispute.create({
+      data: {
+        orderId: order.id,
+        openedById: order.buyerId,
+        reason: params.disputePayload.reason,
+        description: params.disputePayload.description,
+        evidenceUrl: params.disputePayload.evidenceUrl ?? null,
+        status: 'OPEN',
+      },
+    });
+  } else if (params.toStatus === 'COMPLETED') {
     if (listingIds.length > 0) {
       await tx.listing.updateMany({
         where: { id: { in: listingIds } },
@@ -279,14 +316,6 @@ export async function transitionOrder(
       });
     }
   } else if (params.toStatus === 'REFUNDED') {
-    if (params.actorRole !== 'ADMIN') {
-      throw new AppError(
-        403,
-        'Chỉ Quản trị viên mới có quyền hoàn tiền đơn hàng.',
-        'FORBIDDEN',
-      );
-    }
-
     const nextListingStatus = params.listingResolutionStatus ?? 'ACTIVE';
     if (listingIds.length > 0) {
       await tx.listing.updateMany({
@@ -300,7 +329,11 @@ export async function transitionOrder(
       data: { status: 'REFUNDED' },
     });
 
-    if (order.payment?.method === 'CREDIT_POINTS' && order.totalPoints > 0 && order.buyerId) {
+    if (
+      order.payment?.method === 'CREDIT_POINTS' &&
+      order.totalPoints > 0 &&
+      order.buyerId
+    ) {
       await tx.studentUser.updateMany({
         where: { id: order.sellerId, creditPoints: { gte: order.totalPoints } },
         data: { creditPoints: { decrement: order.totalPoints } },
@@ -323,23 +356,6 @@ export async function transitionOrder(
         },
       });
     }
-  }
-
-  const transitioned = await tx.order.updateMany({
-    where: { id: order.id, status: order.status },
-    data: {
-      status: effectiveTargetStatus,
-      qrCheckinToken,
-      completedAt,
-    },
-  });
-
-  if (transitioned.count !== 1) {
-    throw new AppError(
-      409,
-      'Trạng thái đơn hàng vừa thay đổi. Vui lòng tải lại trang.',
-      'STATE_CONFLICT',
-    );
   }
 
   if (
