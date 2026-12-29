@@ -1,4 +1,3 @@
-import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
@@ -8,6 +7,7 @@ import {
   parseSepayPayload,
   verifySepayRequest,
 } from '@/lib/payment/sepay-webhook';
+import { transitionOrder } from '@/modules/orders/order-state-machine';
 
 interface WebhookOutcome {
   status: 'processed' | 'unmatched';
@@ -19,14 +19,9 @@ interface WebhookOutcome {
 
 async function logAuthFailure(ipAddress: string, reason: string) {
   try {
-    const anyAdmin = await prisma.studentUser.findFirst({
-      where: { role: 'ADMIN' },
-      select: { id: true },
-    });
-    if (!anyAdmin) return;
     await prisma.securityAuditLog.create({
       data: {
-        userId: anyAdmin.id,
+        userId: null,
         action: `INVALID_SEPAY_WEBHOOK:${reason}`,
         ipAddress,
         riskLevel: 'HIGH',
@@ -153,6 +148,64 @@ export async function POST(req: Request) {
         });
       }
 
+      // Check listing quota top-up purchases (code prefix QUOTA...)
+      if (payload.code.startsWith('QUOTA')) {
+        const quotaOrder = await tx.listingQuotaPurchase.findFirst({
+          where: {
+            purchaseCode: { equals: payload.code, mode: 'insensitive' },
+          },
+        });
+        if (!quotaOrder) {
+          return saveOutcome({
+            status: 'unmatched',
+            verdictSuccess: false,
+            reason: 'QUOTA_ORDER_NOT_FOUND',
+            orderId: null,
+            orderCode: payload.code,
+          });
+        }
+        if (quotaOrder.status === 'PAID') {
+          return saveOutcome({
+            status: 'unmatched',
+            verdictSuccess: false,
+            reason: 'QUOTA_ALREADY_PAID',
+            orderId: null,
+            orderCode: quotaOrder.purchaseCode,
+          });
+        }
+        if (payload.transferAmount !== quotaOrder.amount) {
+          return saveOutcome({
+            status: 'unmatched',
+            verdictSuccess: false,
+            reason: 'AMOUNT_MISMATCH',
+            orderId: null,
+            orderCode: quotaOrder.purchaseCode,
+          });
+        }
+
+        const updatedQuota = await tx.listingQuotaPurchase.updateMany({
+          where: { id: quotaOrder.id, status: 'PENDING' },
+          data: {
+            status: 'PAID',
+            referenceCode: payload.referenceCode,
+            paidAt: payload.transactionDate ?? new Date(),
+          },
+        });
+        if (updatedQuota.count === 1) {
+          await tx.studentUser.update({
+            where: { id: quotaOrder.userId },
+            data: { freeListingQuota: { increment: quotaOrder.slots } },
+          });
+        }
+        return saveOutcome({
+          status: 'processed',
+          verdictSuccess: true,
+          reason: null,
+          orderId: null,
+          orderCode: quotaOrder.purchaseCode,
+        });
+      }
+
       const order = await tx.order.findFirst({
         where: { orderCode: { equals: payload.code, mode: 'insensitive' } },
         include: {
@@ -170,7 +223,7 @@ export async function POST(req: Request) {
         });
       }
 
-      if (order.status === 'CANCELLED') {
+      if (order.status === 'CANCELLED' || order.status === 'REFUNDED') {
         return saveOutcome({
           status: 'unmatched',
           verdictSuccess: false,
@@ -180,7 +233,11 @@ export async function POST(req: Request) {
         });
       }
 
-      if (order.status === 'PAID' || order.status === 'COMPLETED') {
+      if (
+        order.status === 'PAID' ||
+        order.status === 'DISPUTED' ||
+        order.status === 'COMPLETED'
+      ) {
         return saveOutcome({
           status: 'unmatched',
           verdictSuccess: false,
@@ -193,9 +250,9 @@ export async function POST(req: Request) {
       if (payload.transferAmount !== order.totalAmount) {
         await tx.securityAuditLog.create({
           data: {
-            userId: order.buyerId,
+            userId: order.buyerId ?? order.sellerId,
             action: `AMOUNT_MISMATCH_SEPAY:${order.orderCode}:${payload.transferAmount}`,
-            targetType: 'Order',
+            targetType: 'ORDER',
             targetId: order.id,
             ipAddress: 'sepay-webhook',
             riskLevel: 'MEDIUM',
@@ -210,41 +267,19 @@ export async function POST(req: Request) {
         });
       }
 
-      const qrCheckinToken = crypto.randomBytes(12).toString('hex');
-      const transitioned = await tx.order.updateMany({
-        where: {
-          id: order.id,
-          status: { in: ['PENDING', 'MEETUP_SET'] },
-          totalAmount: payload.transferAmount,
-        },
-        data: {
-          status: 'PAID',
-          qrCheckinToken,
-        },
-      });
-
-      if (transitioned.count === 0) {
-        return saveOutcome({
-          status: 'unmatched',
-          verdictSuccess: false,
-          reason: 'CONCURRENT_STATE_CHANGED',
-          orderId: order.id,
-          orderCode: order.orderCode,
-        });
-      }
-
-      await tx.payment.updateMany({
-        where: { orderId: order.id },
-        data: {
-          referenceCode: payload.referenceCode,
-          paidAt: payload.transactionDate ?? new Date(),
-        },
+      const paidOrder = await transitionOrder(tx, {
+        orderId: order.id,
+        toStatus: 'PAID',
+        actorRole: 'SEPAY_WEBHOOK',
+        referenceCode: payload.referenceCode,
+        paidAt: payload.transactionDate ?? new Date(),
+        ipAddress: 'sepay-webhook',
       });
 
       await tx.behaviorEvent.create({
         data: {
           userId: order.buyerId,
-          sessionId: `sepay_${order.orderCode}`,
+          sessionId: order.guestSessionId ?? `sepay_${order.orderCode}`,
           eventType: 'purchase',
           courseCode: order.items[0]?.listing.courseCode ?? 'GENERAL',
           utmSource: 'vietqr_sepay',
@@ -256,7 +291,8 @@ export async function POST(req: Request) {
       return saveOutcome({
         status: 'processed',
         verdictSuccess: true,
-        reason: null,
+        reason:
+          paidOrder.status === 'DISPUTED' ? 'CONCURRENT_PAYMENT_CONFLICT' : null,
         orderId: order.id,
         orderCode: order.orderCode,
       });

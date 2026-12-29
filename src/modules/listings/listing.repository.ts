@@ -66,6 +66,10 @@ function toListingDomain(row: ListingRow): Listing {
     status: row.status,
     meetingPointIds: row.meetingPointIds,
     campusZone: row.campusZone,
+    locationScope: row.locationScope,
+    customLocationLabel: row.customLocationLabel,
+    customLocationLat: row.customLocationLat,
+    customLocationLng: row.customLocationLng,
     images,
     viewCount: row.viewCount,
     createdAt: row.createdAt.toISOString(),
@@ -228,18 +232,17 @@ export class PrismaListingRepository implements ListingRepository {
           'COURSE_NOT_FOUND',
         );
       }
-      if (seller.freeListingQuota <= 0) {
+      const quotaUpdated = await tx.studentUser.updateMany({
+        where: { id: sellerId, freeListingQuota: { gte: 1 } },
+        data: { freeListingQuota: { decrement: 1 } },
+      });
+      if (quotaUpdated.count !== 1) {
         throw new AppError(
           403,
-          'Bạn đã hết lượt đăng tin miễn phí. Hãy mời bạn cùng khoa để nhận thêm lượt.',
+          'Bạn đã hết lượt đăng tin miễn phí. Hãy mua thêm lượt (5.000đ/lượt) hoặc mời bạn cùng khoa để nhận thêm lượt.',
           'QUOTA_EXCEEDED',
         );
       }
-
-      await tx.studentUser.update({
-        where: { id: sellerId },
-        data: { freeListingQuota: { decrement: 1 } },
-      });
 
       return tx.listing.create({
         data: {
@@ -254,6 +257,10 @@ export class PrismaListingRepository implements ListingRepository {
           condition: input.condition,
           listingType: input.listingType,
           campusZone: input.campusZone,
+          locationScope: input.locationScope ?? 'CAMPUS_PRESET',
+          customLocationLabel: input.customLocationLabel ?? null,
+          customLocationLat: input.customLocationLat ?? null,
+          customLocationLng: input.customLocationLng ?? null,
           meetingPointIds: input.meetingPointIds,
           status: 'ACTIVE',
           images: {
@@ -285,6 +292,30 @@ export class PrismaListingRepository implements ListingRepository {
         403,
         'Bạn không có quyền chỉnh sửa tin của người khác.',
         'FORBIDDEN',
+      );
+    }
+
+    if (
+      !isAdminOrMod &&
+      (existing.status === 'RESERVED' || existing.status === 'SOLD')
+    ) {
+      throw new AppError(
+        409,
+        'Tin đăng đang có giao dịch hoặc đã bán, không thể chỉnh sửa nội dung hay trạng thái.',
+        'LISTING_LOCKED',
+      );
+    }
+
+    if (
+      !isAdminOrMod &&
+      input.status !== undefined &&
+      input.status !== 'ACTIVE' &&
+      input.status !== 'HIDDEN'
+    ) {
+      throw new AppError(
+        400,
+        'Người bán chỉ có thể chuyển trạng thái giữa Đang mở bán và Ẩn tin.',
+        'INVALID_LISTING_STATUS',
       );
     }
 

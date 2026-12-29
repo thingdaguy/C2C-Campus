@@ -1,6 +1,18 @@
 import { z } from 'zod';
 
-export const createThreadSchema = z.object({
+export const createThreadSchema = z.discriminatedUnion('type', [
+  z.object({
+    type: z.literal('LISTING'),
+    listingId: z.string().trim().min(1, 'Thiếu mã tin đăng.'),
+  }),
+  z.object({
+    type: z.literal('SUPPORT'),
+    orderId: z.string().trim().min(1).optional(),
+    targetUserId: z.string().trim().min(1).optional(),
+  }),
+]);
+
+export const legacyListingThreadSchema = z.object({
   listingId: z.string().trim().min(1, 'Thiếu mã tin đăng.'),
 });
 

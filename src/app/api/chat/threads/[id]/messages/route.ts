@@ -9,7 +9,11 @@ export async function GET(_req: Request, { params }: { params: Params }) {
   try {
     const session = await requireAuth();
     const { id } = await params;
-    const data = await chatService.getThreadMessages(id, session.userId);
+    const data = await chatService.getThreadMessages(
+      id,
+      session.userId,
+      session.role,
+    );
     return ok(data);
   } catch (err) {
     return handleApiError(err);
@@ -33,6 +37,7 @@ export async function POST(req: Request, { params }: { params: Params }) {
       id,
       session.userId,
       parsed.data.content,
+      session.role,
     );
     return ok({ message }, 201);
   } catch (err) {

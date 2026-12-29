@@ -1,9 +1,9 @@
-import crypto from 'node:crypto';
 import { z } from 'zod';
 import { requireAuth } from '@/lib/auth/session';
 import { AppError, handleApiError, ok } from '@/lib/http/api-response';
 import { verifyHmacSignature } from '@/lib/payment/vietqr';
 import { prisma } from '@/lib/prisma';
+import { transitionOrder } from '@/modules/orders/order-state-machine';
 
 const confirmSchema = z.object({
   orderId: z.string().min(1),
@@ -31,6 +31,22 @@ export async function POST(req: Request) {
       throw new AppError(404, 'Không tìm thấy đơn hàng.', 'ORDER_NOT_FOUND');
     }
 
+    if (order.buyerId !== session.userId) {
+      throw new AppError(
+        403,
+        'Chỉ người mua của đơn hàng mới có thể xác nhận.',
+        'FORBIDDEN',
+      );
+    }
+
+    if (order.payment.method === 'VIETQR') {
+      throw new AppError(
+        403,
+        'Đơn VietQR chỉ được xác nhận tự động khi hệ thống nhận được chuyển khoản qua SePay.',
+        'VIETQR_REQUIRES_WEBHOOK',
+      );
+    }
+
     const validSig = verifyHmacSignature(
       order.orderCode,
       order.payment.amount,
@@ -43,6 +59,8 @@ export async function POST(req: Request) {
         data: {
           userId: session.userId,
           action: `INVALID_PAYMENT_SIGNATURE:${order.orderCode}`,
+          targetType: 'ORDER',
+          targetId: order.id,
           ipAddress:
             req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
             '127.0.0.1',
@@ -56,22 +74,16 @@ export async function POST(req: Request) {
       );
     }
 
-    const qrCheckinToken = crypto.randomBytes(12).toString('hex');
-    const updated = await prisma.$transaction(async (tx) => {
-      if (order.payment!.method === 'CREDIT_POINTS' && order.totalPoints > 0 && order.buyerId) {
-        await tx.studentUser.update({
-          where: { id: order.buyerId },
-          data: { creditPoints: { decrement: order.totalPoints } },
-        });
-        await tx.studentUser.update({
-          where: { id: order.sellerId },
-          data: { creditPoints: { increment: order.totalPoints } },
-        });
-      }
+    const ipAddress =
+      req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || '127.0.0.1';
 
-      const paid = await tx.order.update({
-        where: { id: order.id },
-        data: { status: 'PAID', qrCheckinToken },
+    const updated = await prisma.$transaction(async (tx) => {
+      const paid = await transitionOrder(tx, {
+        orderId: order.id,
+        toStatus: 'PAID',
+        actorRole: 'BUYER',
+        actorId: session.userId,
+        ipAddress,
       });
 
       await tx.behaviorEvent.create({

@@ -12,57 +12,97 @@ const bankSchema = z.object({
 export async function GET() {
   try {
     const session = await requireAuth();
-    const [user, listings, buyOrders, sellOrders, withdrawals] =
-      await Promise.all([
-        prisma.studentUser.findUniqueOrThrow({
-          where: { id: session.userId },
-          select: {
-            id: true,
-            studentCode: true,
-            eduEmail: true,
-            fullName: true,
-            faculty: true,
-            creditPoints: true,
-            trustScore: true,
-            role: true,
-            freeListingQuota: true,
-            walletBalance: true,
-            bankId: true,
-            bankAccountNo: true,
-            bankAccountName: true,
+    const [
+      user,
+      listings,
+      buyOrders,
+      sellOrders,
+      withdrawals,
+      walletTransactions,
+      quotaPurchases,
+    ] = await Promise.all([
+      prisma.studentUser.findUniqueOrThrow({
+        where: { id: session.userId },
+        select: {
+          id: true,
+          studentCode: true,
+          eduEmail: true,
+          fullName: true,
+          faculty: true,
+          creditPoints: true,
+          trustScore: true,
+          role: true,
+          freeListingQuota: true,
+          walletBalance: true,
+          bankId: true,
+          bankAccountNo: true,
+          bankAccountName: true,
+        },
+      }),
+      prisma.listing.findMany({
+        where: { sellerId: session.userId },
+        orderBy: { createdAt: 'desc' },
+        select: {
+          id: true,
+          slug: true,
+          title: true,
+          courseCode: true,
+          price: true,
+          pointValue: true,
+          status: true,
+          createdAt: true,
+        },
+      }),
+      prisma.order.findMany({
+        where: { buyerId: session.userId },
+        orderBy: { createdAt: 'desc' },
+        include: {
+          meetingPoint: true,
+          items: { include: { listing: { select: { id: true, title: true, slug: true } } } },
+          payment: { select: { method: true, status: true, qrPayload: true } },
+          dispute: true,
+          reviews: {
+            where: { reviewerId: session.userId },
+            select: { id: true, rating: true },
           },
-        }),
-        prisma.listing.findMany({
-          where: { sellerId: session.userId },
-          orderBy: { createdAt: 'desc' },
-          select: {
-            id: true,
-            slug: true,
-            title: true,
-            courseCode: true,
-            price: true,
-            pointValue: true,
-            status: true,
-            createdAt: true,
-          },
-        }),
-        prisma.order.findMany({
-          where: { buyerId: session.userId },
-          orderBy: { createdAt: 'desc' },
-          include: { meetingPoint: true, items: true },
-        }),
-        prisma.order.findMany({
-          where: { sellerId: session.userId },
-          orderBy: { createdAt: 'desc' },
-          include: { meetingPoint: true, items: true },
-        }),
-        prisma.withdrawalRequest.findMany({
-          where: { sellerId: session.userId },
-          orderBy: { createdAt: 'desc' },
-        }),
-      ]);
+        },
+      }),
+      prisma.order.findMany({
+        where: { sellerId: session.userId },
+        orderBy: { createdAt: 'desc' },
+        include: {
+          meetingPoint: true,
+          buyer: { select: { fullName: true, studentCode: true } },
+          items: { include: { listing: { select: { id: true, title: true, slug: true } } } },
+          payment: { select: { method: true, status: true } },
+          dispute: true,
+        },
+      }),
+      prisma.withdrawalRequest.findMany({
+        where: { sellerId: session.userId },
+        orderBy: { createdAt: 'desc' },
+      }),
+      prisma.walletTransaction.findMany({
+        where: { userId: session.userId },
+        orderBy: { createdAt: 'desc' },
+        take: 25,
+      }),
+      prisma.listingQuotaPurchase.findMany({
+        where: { userId: session.userId },
+        orderBy: { createdAt: 'desc' },
+        take: 10,
+      }),
+    ]);
 
-    return ok({ user, listings, buyOrders, sellOrders, withdrawals });
+    return ok({
+      user,
+      listings,
+      buyOrders,
+      sellOrders,
+      withdrawals,
+      walletTransactions,
+      quotaPurchases,
+    });
   } catch (err) {
     return handleApiError(err);
   }
