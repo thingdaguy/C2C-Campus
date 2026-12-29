@@ -45,32 +45,60 @@ export interface ListingRepository {
   ): Promise<Listing>;
 }
 
-export const createListingSchema = z.object({
-  courseCode: z.string().trim().min(2).max(20),
-  category: z.enum(['TEXTBOOK', 'STUDY_DEVICE', 'LAB_KIT']),
-  title: z.string().trim().min(4).max(160),
-  description: z.string().trim().min(10).max(2000),
-  price: z.number().int().min(0).max(50_000_000),
-  pointValue: z.number().int().min(0).max(10_000),
-  condition: z.enum(['NEW', 'LIKE_NEW', 'GOOD', 'FAIR']),
-  listingType: z.enum(['SELL', 'SWAP', 'FREE_SHARE']),
-  campusZone: z.enum([
-    'MAIN_CAMPUS',
-    'DORM_A',
-    'DORM_B',
-    'LIBRARY',
-    'LAB_AREA',
-  ]),
-  meetingPointIds: z.array(z.string().min(1)).min(1),
-  imageUrl: z.string().trim().optional(),
-  images: z.array(z.string().trim().min(1)).max(5).optional(),
-});
+export const createListingSchema = z
+  .object({
+    courseCode: z.string().trim().min(2).max(20),
+    category: z.enum(['TEXTBOOK', 'STUDY_DEVICE', 'LAB_KIT']),
+    title: z.string().trim().min(4).max(160),
+    description: z.string().trim().min(10).max(2000),
+    price: z.number().int().min(0).max(50_000_000),
+    condition: z.enum(['NEW', 'LIKE_NEW', 'GOOD', 'FAIR']),
+    listingType: z.enum(['SELL', 'SWAP', 'FREE_SHARE']),
+    campusZone: z.enum([
+      'MAIN_CAMPUS',
+      'DORM_A',
+      'DORM_B',
+      'LIBRARY',
+      'LAB_AREA',
+    ]),
+    locationScope: z
+      .enum(['CAMPUS_PRESET', 'CAMPUS_CUSTOM', 'OUTSIDE_CAMPUS'])
+      .default('CAMPUS_PRESET'),
+    customLocationLabel: z.string().trim().max(240).optional().nullable(),
+    customLocationLat: z.number().min(-90).max(90).optional().nullable(),
+    customLocationLng: z.number().min(-180).max(180).optional().nullable(),
+    meetingPointIds: z.array(z.string().min(1)).default([]),
+    imageUrl: z.string().trim().optional(),
+    images: z.array(z.string().trim().min(1)).max(5).optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (
+      data.locationScope === 'CAMPUS_PRESET' &&
+      data.meetingPointIds.length === 0
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['meetingPointIds'],
+        message: 'Vui lòng chọn ít nhất 1 điểm hẹn trong trường.',
+      });
+    }
+    if (
+      (data.locationScope === 'CAMPUS_CUSTOM' ||
+        data.locationScope === 'OUTSIDE_CAMPUS') &&
+      (!data.customLocationLabel || data.customLocationLabel.trim().length < 3)
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['customLocationLabel'],
+        message: 'Vui lòng nhập địa điểm cụ thể (tối thiểu 3 ký tự).',
+      });
+    }
+  });
 
 export const updateListingSchema = z.object({
   title: z.string().trim().min(4).max(160).optional(),
   description: z.string().trim().min(10).max(2000).optional(),
   price: z.number().int().min(0).max(50_000_000).optional(),
-  pointValue: z.number().int().min(0).max(10_000).optional(),
   status: z.enum(['ACTIVE', 'RESERVED', 'SOLD', 'HIDDEN']).optional(),
   images: z.array(z.string().trim().min(1)).max(5).optional(),
 });

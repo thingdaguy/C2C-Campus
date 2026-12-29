@@ -12,6 +12,8 @@ type Props = {
   amount?: number;
   qrUrl?: string;
   bank?: string;
+  disableApprove?: boolean;
+  disableApproveReason?: string;
 };
 export function ActionDialog({
   id,
@@ -21,6 +23,8 @@ export function ActionDialog({
   amount,
   qrUrl,
   bank,
+  disableApprove = false,
+  disableApproveReason,
 }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const router = useRouter();
@@ -90,8 +94,13 @@ export function ActionDialog({
           ) : null
         ) : status === 'PENDING' ? (
           <>
-            <Button size="sm" onClick={() => open('PAID')}>
-              Xử lý
+            <Button
+              size="sm"
+              disabled={disableApprove}
+              title={disableApprove ? disableApproveReason : undefined}
+              onClick={() => open('PAID')}
+            >
+              {disableApprove ? 'Tạm khóa chi' : 'Xử lý'}
             </Button>
             <Button size="sm" variant="ghost" onClick={() => open('REJECTED')}>
               Từ chối

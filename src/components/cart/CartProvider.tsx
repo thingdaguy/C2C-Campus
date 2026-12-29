@@ -10,7 +10,6 @@ export interface CartItem {
   title: string;
   courseCode: string;
   price: number;
-  pointValue: number;
   imageUrl?: string;
 }
 

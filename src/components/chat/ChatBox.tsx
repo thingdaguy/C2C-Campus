@@ -132,12 +132,22 @@ export function ChatBox({
             {partner.faculty} · MSSV {partner.studentCode}
           </p>
         </div>
-        <Link
-          href={`/listings/${thread.listing.slug}`}
-          className="max-w-48 truncate rounded-lg border border-brand-border bg-surface px-2.5 py-1.5 text-xs font-medium text-brand hover:bg-brand-soft"
-        >
-          {thread.listing.title}
-        </Link>
+        {thread.listing ? (
+          <Link
+            href={`/listings/${thread.listing.slug}`}
+            className="max-w-48 truncate rounded-lg border border-brand-border bg-surface px-2.5 py-1.5 text-xs font-medium text-brand hover:bg-brand-soft"
+          >
+            {thread.listing.title}
+          </Link>
+        ) : thread.order ? (
+          <span className="max-w-48 truncate rounded-lg border border-brand-border bg-surface px-2.5 py-1.5 font-mono text-xs font-medium text-brand">
+            Đơn {thread.order.orderCode}
+          </span>
+        ) : (
+          <span className="rounded-lg border border-brand-border bg-surface px-2.5 py-1.5 text-xs font-medium text-brand">
+            Hỗ trợ CampusC2C
+          </span>
+        )}
       </div>
 
       <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto p-4">

@@ -15,7 +15,6 @@ export async function seedListings(tx: Prisma.TransactionClient) {
       title: item.title,
       description: item.description,
       price: item.price,
-      pointValue: item.pointValue,
       condition: item.condition,
       listingType: item.listingType,
       status: item.status,

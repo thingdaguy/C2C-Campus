@@ -4,7 +4,6 @@ import { notFound } from 'next/navigation';
 import {
   ShieldCheck,
   Star,
-  Award,
   BookOpen,
   MessageSquareQuote,
 } from 'lucide-react';
@@ -29,7 +28,7 @@ export async function generateMetadata({
   if (!seller) return { title: `Sinh viên ${studentCode}` };
   return {
     title: `${seller.fullName} (${studentCode})`,
-    description: `Hồ sơ người bán ${seller.fullName} - Khoa ${seller.faculty}, điểm tín nhiệm ${seller.trustScore}/5.0 trên CampusC2C HCMUTE.`,
+    description: `Hồ sơ người bán ${seller.fullName} - Khoa ${seller.faculty}, độ tin cậy ${seller.trustScore}/5.0 trên CampusC2C HCMUTE.`,
   };
 }
 
@@ -55,7 +54,6 @@ export default async function SellerProfilePage({
       eduEmail: true,
       fullName: true,
       faculty: true,
-      creditPoints: true,
       trustScore: true,
       isVerified: true,
       createdAt: true,
@@ -78,6 +76,18 @@ export default async function SellerProfilePage({
             fullName: true,
             studentCode: true,
             faculty: true,
+          },
+        },
+        order: {
+          select: {
+            items: {
+              take: 1,
+              include: {
+                listing: {
+                  select: { title: true, slug: true },
+                },
+              },
+            },
           },
         },
       },
@@ -144,7 +154,7 @@ export default async function SellerProfilePage({
               </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-4 border-t border-brand-border pt-4 md:border-l md:border-t-0 md:pl-8 md:pt-0">
+            <div className="grid grid-cols-2 gap-6 border-t border-brand-border pt-4 md:border-l md:border-t-0 md:pl-8 md:pt-0">
               <div>
                 <div className="flex items-center gap-1 text-xs text-brand-muted">
                   <Star
@@ -159,19 +169,6 @@ export default async function SellerProfilePage({
                     {' '}
                     / 5.0
                   </span>
-                </div>
-              </div>
-
-              <div>
-                <div className="flex items-center gap-1 text-xs text-brand-muted">
-                  <Award
-                    className="h-3.5 w-3.5 text-brand"
-                    aria-hidden="true"
-                  />
-                  Tín nhiệm
-                </div>
-                <div className="mt-1 font-sans text-2xl font-semibold text-brand tabular-nums">
-                  {seller.creditPoints.toLocaleString('vi-VN')}
                 </div>
               </div>
 
@@ -222,36 +219,47 @@ export default async function SellerProfilePage({
             </div>
           ) : (
             <ul className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              {reviews.map((review) => (
-                <li
-                  key={review.id}
-                  className="rounded-xl border border-brand-border bg-surface p-5"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <div>
-                      <div className="text-sm font-semibold text-foreground">
-                        {review.reviewer.fullName}
+              {reviews.map((review) => {
+                const boughtItem = review.order?.items[0]?.listing;
+                return (
+                  <li
+                    key={review.id}
+                    className="rounded-xl border border-brand-border bg-surface p-5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <div className="text-sm font-semibold text-foreground">
+                          {review.reviewer.fullName}
+                        </div>
+                        <div className="font-sans text-[11px] text-brand-muted">
+                          {review.reviewer.studentCode} ·{' '}
+                          {review.reviewer.faculty}
+                        </div>
                       </div>
-                      <div className="font-sans text-[11px] text-brand-muted">
-                        {review.reviewer.studentCode} ·{' '}
-                        {review.reviewer.faculty}
+                      <div className="inline-flex items-center gap-1 border border-warning/30 bg-warning/10 px-2.5 py-0.5 font-sans text-xs font-semibold text-foreground tabular-nums">
+                        <span className="text-warning" aria-hidden="true">
+                          ★
+                        </span>
+                        {review.rating}.0
                       </div>
                     </div>
-                    <div className="inline-flex items-center gap-1 border border-warning/30 bg-warning/10 px-2.5 py-0.5 font-sans text-xs font-semibold text-foreground tabular-nums">
-                      <span className="text-warning" aria-hidden="true">
-                        ★
-                      </span>
-                      {review.rating}.0
+                    {boughtItem && (
+                      <Link
+                        href={`/listings/${boughtItem.slug}`}
+                        className="mt-2.5 inline-block text-xs font-medium text-brand hover:underline"
+                      >
+                        Đã mua: {boughtItem.title}
+                      </Link>
+                    )}
+                    <p className="mt-2 text-sm leading-relaxed text-ink-secondary">
+                      {review.comment}
+                    </p>
+                    <div className="mt-3 font-sans text-[11px] text-brand-muted">
+                      {new Date(review.createdAt).toLocaleDateString('vi-VN')}
                     </div>
-                  </div>
-                  <p className="mt-3 text-sm leading-relaxed text-ink-secondary">
-                    {review.comment}
-                  </p>
-                  <div className="mt-3 font-sans text-[11px] text-brand-muted">
-                    {new Date(review.createdAt).toLocaleDateString('vi-VN')}
-                  </div>
-                </li>
-              ))}
+                  </li>
+                );
+              })}
             </ul>
           )}
         </section>

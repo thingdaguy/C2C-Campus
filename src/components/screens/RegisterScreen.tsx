@@ -1,25 +1,23 @@
 'use client';
 
-import { Suspense, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import Navbar from '@/components/layout/Navbar';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
+import { Input, Select } from '@/components/ui/input';
+import { CANONICAL_FACULTIES } from '@/config/campus.config';
 
-function RegisterForm() {
+export default function RegisterPage() {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const initialRef = searchParams.get('ref') ?? '';
 
   const [step, setStep] = useState<'register' | 'verify'>('register');
   const [eduEmail, setEduEmail] = useState('');
   const [studentCode, setStudentCode] = useState('');
   const [fullName, setFullName] = useState('');
-  const [faculty, setFaculty] = useState('Công nghệ thông tin');
+  const [faculty, setFaculty] = useState<string>(CANONICAL_FACULTIES[0]);
   const [password, setPassword] = useState('');
-  const [referralCode, setReferralCode] = useState(initialRef);
   const [otp, setOtp] = useState('');
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -40,7 +38,6 @@ function RegisterForm() {
           fullName,
           faculty,
           password,
-          referralCode: referralCode || undefined,
         }),
       });
       const json = await res.json();
@@ -68,7 +65,6 @@ function RegisterForm() {
         body: JSON.stringify({
           eduEmail,
           otp,
-          referralCode: referralCode || undefined,
         }),
       });
       const json = await res.json();
@@ -156,13 +152,18 @@ function RegisterForm() {
                     <label className="block text-xs font-semibold text-foreground">
                       Khoa
                     </label>
-                    <Input
-                      type="text"
+                    <Select
                       required
                       value={faculty}
                       onChange={(e) => setFaculty(e.target.value)}
                       className="mt-1"
-                    />
+                    >
+                      {CANONICAL_FACULTIES.map((f) => (
+                        <option key={f} value={f}>
+                          {f}
+                        </option>
+                      ))}
+                    </Select>
                   </div>
                 </div>
                 <div>
@@ -178,34 +179,20 @@ function RegisterForm() {
                     className="mt-1"
                   />
                 </div>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <div>
-                    <label className="block text-xs font-semibold text-foreground">
-                      Mật khẩu (tối thiểu 6 ký tự)
-                    </label>
-                    <Input
-                      type="password"
-                      autoComplete="new-password"
-                      name="password"
-                      required
-                      minLength={6}
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      className="mt-1"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-foreground">
-                      Mã giới thiệu (nếu có)
-                    </label>
-                    <Input
-                      type="text"
-                      value={referralCode}
-                      onChange={(e) => setReferralCode(e.target.value)}
-                      placeholder="MSSV bạn bè"
-                      className="mt-1"
-                    />
-                  </div>
+                <div>
+                  <label className="block text-xs font-semibold text-foreground">
+                    Mật khẩu (tối thiểu 8 ký tự)
+                  </label>
+                  <Input
+                    type="password"
+                    autoComplete="new-password"
+                    name="password"
+                    required
+                    minLength={8}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="mt-1"
+                  />
                 </div>
                 {error && (
                   <p role="alert" className="text-sm font-medium text-danger">
@@ -271,17 +258,5 @@ function RegisterForm() {
         </section>
       </main>
     </div>
-  );
-}
-
-export default function RegisterPage() {
-  return (
-    <Suspense
-      fallback={
-        <div className="p-8 text-sm text-ink-secondary">Đang tải...</div>
-      }
-    >
-      <RegisterForm />
-    </Suspense>
   );
 }

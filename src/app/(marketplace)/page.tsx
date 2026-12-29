@@ -64,14 +64,6 @@ export default async function HomePage({
         tabIndex={-1}
         className="mx-auto w-full max-w-[1440px] flex-1 px-5 pb-16 sm:px-8 lg:px-12"
       >
-        {sp.referral === '1' && (
-          <p
-            role="status"
-            className="mt-5 rounded-xl bg-success-soft p-4 text-sm text-success"
-          >
-            Đã ghi nhận lời mời của bạn. Cùng khám phá sàn nhé!
-          </p>
-        )}
         {showHero && (
           <section className="my-7 grid overflow-hidden rounded-3xl bg-brand-soft md:grid-cols-[1.3fr_1fr]">
             <div className="flex flex-col justify-center p-7 sm:p-10">

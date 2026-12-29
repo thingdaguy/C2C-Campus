@@ -8,6 +8,12 @@ import {
   setSessionCookie,
   signSessionToken,
 } from '@/lib/auth/session';
+import { prisma } from '@/lib/prisma';
+import {
+  clearGuestSessionCookie,
+  getGuestSessionId,
+  mergeGuestOrdersToUser,
+} from '@/modules/orders/guest-session';
 import { authRepository } from './auth.repository';
 import type { LoginInput, RegisterInput, VerifyOtpInput } from './auth.schema';
 
@@ -91,12 +97,16 @@ export class AuthService {
       throw new AppError(400, 'Mã OTP không chính xác.', 'INVALID_OTP');
     }
 
-    const { user: verifiedUser, referralRedeemed } =
-      await authRepository.verifyUserAndRedeemReferral({
-        userId: user.id,
-        eduEmail: user.eduEmail,
-        referralCode: input.referralCode,
-      });
+    const verifiedUser = await authRepository.verifyUser(user.id);
+
+    const guestId = await getGuestSessionId();
+    let mergedGuestOrders = 0;
+    if (guestId) {
+      mergedGuestOrders = await prisma.$transaction((tx) =>
+        mergeGuestOrdersToUser(tx, guestId, verifiedUser.id),
+      );
+      await clearGuestSessionCookie();
+    }
 
     const token = await signSessionToken({
       userId: verifiedUser.id,
@@ -118,7 +128,7 @@ export class AuthService {
         freeListingQuota: verifiedUser.freeListingQuota,
         walletBalance: verifiedUser.walletBalance,
       },
-      referralRedeemed,
+      mergedGuestOrders,
     };
   }
 
@@ -167,6 +177,15 @@ export class AuthService {
       throw new AppError(403, 'Tài khoản đang bị tạm khóa.', 'ACCOUNT_LOCKED');
     }
 
+    const guestId = await getGuestSessionId();
+    let mergedGuestOrders = 0;
+    if (guestId) {
+      mergedGuestOrders = await prisma.$transaction((tx) =>
+        mergeGuestOrdersToUser(tx, guestId, user.id),
+      );
+      await clearGuestSessionCookie();
+    }
+
     const token = await signSessionToken({
       userId: user.id,
       eduEmail: user.eduEmail,
@@ -182,10 +201,10 @@ export class AuthService {
       fullName: user.fullName,
       faculty: user.faculty,
       role: user.role,
-      creditPoints: user.creditPoints,
       trustScore: user.trustScore,
       freeListingQuota: user.freeListingQuota,
       walletBalance: user.walletBalance,
+      mergedGuestOrders,
     };
   }
 
@@ -206,7 +225,6 @@ export class AuthService {
       fullName: user.fullName,
       faculty: user.faculty,
       role: user.role,
-      creditPoints: user.creditPoints,
       trustScore: user.trustScore,
       isVerified: user.isVerified,
       freeListingQuota: user.freeListingQuota,

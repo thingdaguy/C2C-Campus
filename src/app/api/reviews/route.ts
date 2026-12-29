@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { requireAuth } from '@/lib/auth/session';
 import { AppError, handleApiError, ok } from '@/lib/http/api-response';
@@ -30,37 +31,58 @@ export async function POST(req: Request) {
     if (order.buyerId !== session.userId) {
       throw new AppError(
         403,
-        'Chỉ người mua mới có thể đánh giá đơn này.',
+        'Chỉ người mua của đơn hàng mới có thể đánh giá.',
         'FORBIDDEN',
       );
     }
+    if (order.status !== 'COMPLETED') {
+      throw new AppError(
+        409,
+        'Chỉ được đánh giá sau khi đơn hàng đã hoàn tất nhận hàng.',
+        'ORDER_NOT_COMPLETED',
+      );
+    }
 
-    const result = await prisma.$transaction(async (tx) => {
-      const review = await tx.transactionReview.create({
-        data: {
-          orderId: order.id,
-          reviewerId: session.userId,
-          targetUserId: order.sellerId,
-          rating: parsed.data.rating,
-          comment: parsed.data.comment,
-        },
+    try {
+      const result = await prisma.$transaction(async (tx) => {
+        const review = await tx.transactionReview.create({
+          data: {
+            orderId: order.id,
+            reviewerId: session.userId,
+            targetUserId: order.sellerId,
+            rating: parsed.data.rating,
+            comment: parsed.data.comment,
+          },
+        });
+
+        const agg = await tx.transactionReview.aggregate({
+          where: { targetUserId: order.sellerId },
+          _avg: { rating: true },
+        });
+
+        const newTrust = Number((agg._avg.rating ?? 5.0).toFixed(2));
+        await tx.studentUser.update({
+          where: { id: order.sellerId },
+          data: { trustScore: newTrust },
+        });
+
+        return { review, trustScore: newTrust };
       });
 
-      const agg = await tx.transactionReview.aggregate({
-        where: { targetUserId: order.sellerId },
-        _avg: { rating: true },
-      });
-
-      const newTrust = Number((agg._avg.rating ?? 5.0).toFixed(2));
-      await tx.studentUser.update({
-        where: { id: order.sellerId },
-        data: { trustScore: newTrust },
-      });
-
-      return { review, trustScore: newTrust };
-    });
-
-    return ok(result, 201);
+      return ok(result, 201);
+    } catch (err) {
+      if (
+        err instanceof Prisma.PrismaClientKnownRequestError &&
+        err.code === 'P2002'
+      ) {
+        throw new AppError(
+          409,
+          'Bạn đã đánh giá đơn hàng này rồi.',
+          'ALREADY_REVIEWED',
+        );
+      }
+      throw err;
+    }
   } catch (err) {
     return handleApiError(err);
   }

@@ -59,22 +59,14 @@ export function SellerTrustCard({ seller }: SellerTrustCardProps) {
         </div>
       </div>
 
-      <div className="mt-4 grid grid-cols-2 gap-3 border-t border-brand-border/50 pt-4 text-[13px]">
-        <div>
-          <span className="block text-xs text-brand-muted">Độ tin cậy</span>
-          <span className="mt-0.5 inline-flex items-center gap-1 font-semibold text-foreground tabular-nums">
-            <span className="text-warning" aria-hidden="true">
-              ★
-            </span>
-            {seller.trustScore.toFixed(1)} / 5.0
+      <div className="mt-4 border-t border-brand-border/50 pt-4 text-[13px]">
+        <span className="block text-xs text-brand-muted">Độ tin cậy</span>
+        <span className="mt-0.5 inline-flex items-center gap-1 font-semibold text-foreground tabular-nums">
+          <span className="text-warning" aria-hidden="true">
+            ★
           </span>
-        </div>
-        <div>
-          <span className="block text-xs text-brand-muted">Điểm tín nhiệm</span>
-          <span className="mt-0.5 block font-semibold text-brand tabular-nums">
-            {seller.creditPoints.toLocaleString('vi-VN')} điểm
-          </span>
-        </div>
+          {seller.trustScore.toFixed(1)} / 5.0
+        </span>
       </div>
 
       <div className="mt-4 border-t border-brand-border/50 pt-3">

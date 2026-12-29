@@ -6,7 +6,6 @@ export interface StudentUser {
   eduEmail: string;
   fullName: string;
   faculty: string;
-  creditPoints: number;
   trustScore: number;
   role: UserRole;
   status: UserStatus;
@@ -16,16 +15,6 @@ export interface StudentUser {
   bankId?: string | null;
   bankAccountNo?: string | null;
   bankAccountName?: string | null;
-}
-
-export interface ReferralInvite {
-  id: string;
-  inviterId: string;
-  inviteeEmail: string;
-  referralCode: string;
-  bonusListings: number;
-  isRedeemed: boolean;
-  createdAt: string;
 }
 
 export interface TransactionReview {

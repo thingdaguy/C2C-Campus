@@ -7,26 +7,15 @@ import type { CampusZone, MeetingPoint } from '@/types';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Bản đồ điểm hẹn trong trường',
+  title: 'Điểm hẹn giao nhận',
   description:
-    'Xem 5 điểm hẹn giao nhận an toàn trong khuôn viên HCMUTE và KTX, lọc tin đăng theo từng điểm hẹn.',
+    'Chọn điểm hẹn trong khuôn viên ĐH Sư phạm Kỹ thuật TP.HCM (HCMUTE) hoặc tìm địa điểm bên ngoài trên Google Maps.',
 };
 
 export default async function CampusMapPage() {
-  const [rawPoints, activeListings] = await Promise.all([
-    prisma.meetingPoint.findMany({ orderBy: { id: 'asc' } }),
-    prisma.listing.findMany({
-      where: { status: 'ACTIVE' },
-      select: { meetingPointIds: true },
-    }),
-  ]);
-
-  const pointCounts: Record<string, number> = {};
-  for (const p of rawPoints) {
-    pointCounts[p.id] = activeListings.filter((l) =>
-      l.meetingPointIds.includes(p.id),
-    ).length;
-  }
+  const rawPoints = await prisma.meetingPoint.findMany({
+    orderBy: { id: 'asc' },
+  });
 
   const meetingPoints: MeetingPoint[] = rawPoints.map((p) => ({
     id: p.id,
@@ -45,13 +34,13 @@ export default async function CampusMapPage() {
         className="mx-auto w-full max-w-7xl flex-1 px-5 py-9 sm:px-8"
       >
         <header className="mb-8">
-          <h1 className="page-heading">Hẹn gặp ngay trong trường.</h1>
+          <h1 className="page-heading">Điểm hẹn giao nhận.</h1>
           <p className="mt-3 max-w-xl text-sm leading-6 text-ink-secondary">
-            Chọn địa điểm thuận tiện, xem tin đăng gần bạn và thống nhất thời
-            gian trước khi gặp.
+            Chọn nhanh khu vực trong khuôn viên HCMUTE hoặc nhập địa điểm gặp
+            mặt bên ngoài để xem trực tiếp trên Google Maps.
           </p>
         </header>
-        <MapExplorer points={meetingPoints} counts={pointCounts} />
+        <MapExplorer points={meetingPoints} />
       </main>
     </>
   );

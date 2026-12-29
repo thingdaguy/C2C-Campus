@@ -11,7 +11,18 @@ const THREAD_INCLUDE = {
       title: true,
       price: true,
       listingType: true,
-      images: { orderBy: { sortOrder: 'asc' }, take: 1, select: { imageUrl: true } },
+      images: {
+        orderBy: { sortOrder: 'asc' },
+        take: 1,
+        select: { imageUrl: true },
+      },
+    },
+  },
+  order: {
+    select: {
+      id: true,
+      orderCode: true,
+      status: true,
     },
   },
   buyer: {
@@ -33,18 +44,29 @@ function toThreadSummary(row: ThreadRow): ChatThreadSummary {
   const last = row.messages[0] ?? null;
   return {
     id: row.id,
+    type: row.type,
     listingId: row.listingId,
+    orderId: row.orderId,
     buyerId: row.buyerId,
     sellerId: row.sellerId,
     lastMessageAt: row.lastMessageAt.toISOString(),
-    listing: {
-      id: row.listing.id,
-      slug: row.listing.slug,
-      title: row.listing.title,
-      price: row.listing.price,
-      listingType: row.listing.listingType,
-      imageUrl: row.listing.images[0]?.imageUrl ?? null,
-    },
+    listing: row.listing
+      ? {
+          id: row.listing.id,
+          slug: row.listing.slug,
+          title: row.listing.title,
+          price: row.listing.price,
+          listingType: row.listing.listingType,
+          imageUrl: row.listing.images[0]?.imageUrl ?? null,
+        }
+      : null,
+    order: row.order
+      ? {
+          id: row.order.id,
+          orderCode: row.order.orderCode,
+          status: row.order.status,
+        }
+      : null,
     buyer: row.buyer,
     seller: row.seller,
     lastMessage: last
@@ -59,11 +81,21 @@ function toThreadSummary(row: ThreadRow): ChatThreadSummary {
 }
 
 export const chatRepository = {
-  async listThreads(userId: string): Promise<ChatThreadSummary[]> {
+  async listThreads(
+    userId: string,
+    role?: string,
+  ): Promise<ChatThreadSummary[]> {
+    const isAdmin = role === 'ADMIN';
     const rows = await prisma.chatThread.findMany({
-      where: { OR: [{ buyerId: userId }, { sellerId: userId }] },
+      where: {
+        OR: [
+          { buyerId: userId },
+          { sellerId: userId },
+          ...(isAdmin ? [{ type: 'SUPPORT' as const }] : []),
+        ],
+      },
       orderBy: { lastMessageAt: 'desc' },
-      take: 50,
+      take: 60,
       include: THREAD_INCLUDE,
     });
     return rows.map(toThreadSummary);
@@ -92,6 +124,7 @@ export const chatRepository = {
       where: { listingId_buyerId: { listingId, buyerId } },
       update: {},
       create: {
+        type: 'LISTING',
         listingId,
         buyerId,
         sellerId: listing.sellerId,
@@ -101,9 +134,118 @@ export const chatRepository = {
     return toThreadSummary(row);
   },
 
+  async openOrCreateSupportThread(params: {
+    actorId: string;
+    actorRole: string;
+    orderId?: string;
+    targetUserId?: string;
+  }): Promise<ChatThreadSummary> {
+    const isAdmin = params.actorRole === 'ADMIN';
+
+    let userId: string;
+    let adminId: string;
+
+    if (isAdmin) {
+      if (!params.targetUserId) {
+        throw new AppError(
+          400,
+          'Vui lòng chọn người dùng cần nhắn tin.',
+          'VALIDATION_ERROR',
+        );
+      }
+      if (params.targetUserId === params.actorId) {
+        throw new AppError(
+          400,
+          'Không thể tạo hội thoại hỗ trợ với chính mình.',
+          'SELF_CHAT_FORBIDDEN',
+        );
+      }
+      userId = params.targetUserId;
+      adminId = params.actorId;
+    } else {
+      const admin = await prisma.studentUser.findFirst({
+        where: { role: 'ADMIN', status: 'ACTIVE' },
+        orderBy: { createdAt: 'asc' },
+        select: { id: true },
+      });
+      if (!admin) {
+        throw new AppError(
+          503,
+          'Hiện chưa có Quản trị viên trực tuyến.',
+          'ADMIN_UNAVAILABLE',
+        );
+      }
+      userId = params.actorId;
+      adminId = admin.id;
+    }
+
+    if (params.orderId) {
+      const order = await prisma.order.findUnique({
+        where: { id: params.orderId },
+        select: { id: true, buyerId: true, sellerId: true },
+      });
+      if (!order) {
+        throw new AppError(404, 'Không tìm thấy đơn hàng.', 'ORDER_NOT_FOUND');
+      }
+      if (
+        !isAdmin &&
+        order.buyerId !== userId &&
+        order.sellerId !== userId
+      ) {
+        throw new AppError(
+          403,
+          'Bạn không thuộc đơn hàng này.',
+          'FORBIDDEN',
+        );
+      }
+
+      const existing = await prisma.chatThread.findFirst({
+        where: {
+          type: 'SUPPORT',
+          orderId: order.id,
+          buyerId: userId,
+        },
+        include: THREAD_INCLUDE,
+      });
+      if (existing) return toThreadSummary(existing);
+
+      const created = await prisma.chatThread.create({
+        data: {
+          type: 'SUPPORT',
+          orderId: order.id,
+          buyerId: userId,
+          sellerId: adminId,
+        },
+        include: THREAD_INCLUDE,
+      });
+      return toThreadSummary(created);
+    }
+
+    const existingGeneral = await prisma.chatThread.findFirst({
+      where: {
+        type: 'SUPPORT',
+        orderId: null,
+        buyerId: userId,
+      },
+      include: THREAD_INCLUDE,
+    });
+    if (existingGeneral) return toThreadSummary(existingGeneral);
+
+    const createdGeneral = await prisma.chatThread.create({
+      data: {
+        type: 'SUPPORT',
+        buyerId: userId,
+        sellerId: adminId,
+      },
+      include: THREAD_INCLUDE,
+    });
+    return toThreadSummary(createdGeneral);
+  },
+
   async getThreadMessages(
     threadId: string,
     userId: string,
+    role?: string,
   ): Promise<{ thread: ChatThreadSummary; messages: ChatMessageItem[] }> {
     const row = await prisma.chatThread.findUnique({
       where: { id: threadId },
@@ -112,7 +254,8 @@ export const chatRepository = {
     if (!row) {
       throw new AppError(404, 'Không tìm thấy hội thoại.', 'THREAD_NOT_FOUND');
     }
-    if (row.buyerId !== userId && row.sellerId !== userId) {
+    const isAdminSupport = role === 'ADMIN' && row.type === 'SUPPORT';
+    if (row.buyerId !== userId && row.sellerId !== userId && !isAdminSupport) {
       throw new AppError(
         403,
         'Bạn không có quyền xem hội thoại này.',
@@ -146,15 +289,21 @@ export const chatRepository = {
     threadId: string,
     senderId: string,
     content: string,
+    role?: string,
   ): Promise<ChatMessageItem> {
     const thread = await prisma.chatThread.findUnique({
       where: { id: threadId },
-      select: { id: true, buyerId: true, sellerId: true },
+      select: { id: true, type: true, buyerId: true, sellerId: true },
     });
     if (!thread) {
       throw new AppError(404, 'Không tìm thấy hội thoại.', 'THREAD_NOT_FOUND');
     }
-    if (thread.buyerId !== senderId && thread.sellerId !== senderId) {
+    const isAdminSupport = role === 'ADMIN' && thread.type === 'SUPPORT';
+    if (
+      thread.buyerId !== senderId &&
+      thread.sellerId !== senderId &&
+      !isAdminSupport
+    ) {
       throw new AppError(
         403,
         'Bạn không có quyền gửi tin nhắn vào hội thoại này.',

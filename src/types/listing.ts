@@ -3,6 +3,7 @@ import type {
   ItemCondition,
   ListingStatus,
   ListingType,
+  LocationScope,
 } from './enums';
 
 export interface Course {
@@ -29,12 +30,15 @@ export interface BaseListing {
   title: string;
   description: string;
   price: number;
-  pointValue: number;
   condition: ItemCondition;
   listingType: ListingType;
   status: ListingStatus;
   meetingPointIds: string[];
   campusZone: CampusZone;
+  locationScope?: LocationScope;
+  customLocationLabel?: string | null;
+  customLocationLat?: number | null;
+  customLocationLng?: number | null;
   images: ListingImage[];
   viewCount: number;
   createdAt: string;

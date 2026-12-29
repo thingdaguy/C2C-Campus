@@ -32,7 +32,7 @@ export async function getAnalytics(filter: AnalyticsFilter = {}) {
     (o) =>
       inRange(o.createdAt) &&
       (!filter.faculty ||
-        o.buyer.faculty === filter.faculty ||
+        o.buyer?.faculty === filter.faculty ||
         o.seller.faculty === filter.faculty) &&
       (!filter.courseCode ||
         o.items.some((i) => i.listing.courseCode === filter.courseCode)) &&
@@ -74,30 +74,35 @@ export async function getAnalytics(filter: AnalyticsFilter = {}) {
   >();
 
   for (const o of orders) {
+    const isSettledOrHeld =
+      o.status === 'PAID' ||
+      o.status === 'DISPUTED' ||
+      o.status === 'COMPLETED';
     const month = o.createdAt.toISOString().slice(0, 7);
     const m = monthly.get(month) ?? { month, orders: 0, amount: 0 };
     m.orders++;
-    if (o.status !== 'CANCELLED') m.amount += o.totalAmount;
+    if (isSettledOrHeld) m.amount += o.totalAmount;
     monthly.set(month, m);
 
+    const buyerFaculty = o.buyer?.faculty ?? 'Khách';
     facultyVolume.set(
-      o.buyer.faculty,
-      (facultyVolume.get(o.buyer.faculty) ?? 0) + 1,
+      buyerFaculty,
+      (facultyVolume.get(buyerFaculty) ?? 0) + 1,
     );
     facultyVolume.set(
       o.seller.faculty,
       (facultyVolume.get(o.seller.faculty) ?? 0) + 1,
     );
 
-    const key = o.buyer.faculty + '|' + o.seller.faculty;
+    const key = buyerFaculty + '|' + o.seller.faculty;
     const n = network.get(key) ?? {
-      source: o.buyer.faculty,
+      source: buyerFaculty,
       target: o.seller.faculty,
       value: 0,
       amount: 0,
     };
     n.value++;
-    if (o.status !== 'CANCELLED') n.amount += o.totalAmount;
+    if (isSettledOrHeld) n.amount += o.totalAmount;
     network.set(key, n);
   }
 
@@ -111,7 +116,9 @@ export async function getAnalytics(filter: AnalyticsFilter = {}) {
 
   const allFaculties = new Set<string>([
     ...data.courses.map((c) => c.faculty),
-    ...data.orders.flatMap((o) => [o.buyer.faculty, o.seller.faculty]),
+    ...data.orders.flatMap((o) =>
+      o.buyer ? [o.buyer.faculty, o.seller.faculty] : [o.seller.faculty],
+    ),
   ]);
 
   return {
@@ -131,8 +138,20 @@ export async function getAnalytics(filter: AnalyticsFilter = {}) {
       orders: orders.length,
       completed: orders.filter((o) => o.status === 'COMPLETED').length,
       amount: orders
-        .filter((o) => o.status !== 'CANCELLED')
+        .filter(
+          (o) =>
+            o.status === 'PAID' ||
+            o.status === 'DISPUTED' ||
+            o.status === 'COMPLETED',
+        )
         .reduce((n, o) => n + o.totalAmount, 0),
+      vietqrAmount: orders
+        .filter(
+          (o) =>
+            o.payment?.method === 'VIETQR' && o.payment?.status === 'PAID',
+        )
+        .reduce((n, o) => n + (o.payment?.amount ?? 0), 0),
+      platformRevenue: data.quotaPurchases.reduce((n, q) => n + q.amount, 0),
       events: events.length,
     },
     demand: [...demand.values()],

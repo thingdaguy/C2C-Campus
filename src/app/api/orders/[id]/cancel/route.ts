@@ -1,0 +1,43 @@
+import { z } from 'zod';
+import { requireAuth } from '@/lib/auth/session';
+import { AppError, handleApiError, ok } from '@/lib/http/api-response';
+import { prisma } from '@/lib/prisma';
+import { transitionOrder } from '@/modules/orders/order-state-machine';
+
+type Params = Promise<{ id: string }>;
+
+const cancelSchema = z
+  .object({
+    reason: z.string().trim().max(300).optional(),
+  })
+  .optional();
+
+export async function POST(req: Request, { params }: { params: Params }) {
+  try {
+    const session = await requireAuth();
+    const { id } = await params;
+    const body = await req.json().catch(() => ({}));
+    const parsed = cancelSchema.safeParse(body);
+    if (!parsed.success) {
+      throw new AppError(400, 'Lý do hủy đơn không hợp lệ.', 'VALIDATION_ERROR');
+    }
+
+    const ipAddress =
+      req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || '127.0.0.1';
+
+    const updated = await prisma.$transaction((tx) =>
+      transitionOrder(tx, {
+        orderId: id,
+        toStatus: 'CANCELLED',
+        actorRole: session.role === 'ADMIN' ? 'ADMIN' : 'BUYER',
+        actorId: session.userId,
+        reason: parsed.data?.reason ?? 'Người mua hủy đơn hàng trước khi thanh toán',
+        ipAddress,
+      }),
+    );
+
+    return ok({ order: updated });
+  } catch (err) {
+    return handleApiError(err);
+  }
+}
