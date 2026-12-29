@@ -68,7 +68,7 @@ export default async function Audit({
                   <td className="whitespace-nowrap text-xs">
                     {dateTime(r.createdAt)}
                   </td>
-                  <td>{r.user.fullName}</td>
+                  <td>{r.user?.fullName ?? 'Hệ thống / Khách'}</td>
                   <td className="max-w-72">
                     <p className="font-medium text-foreground">
                       {actionLabels[r.action] ?? r.action}

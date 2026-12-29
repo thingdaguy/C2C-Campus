@@ -14,8 +14,13 @@ export interface SessionPayload {
 }
 
 function getJwtSecret(): Uint8Array {
-  const secret =
-    process.env.JWT_SECRET || 'campus-c2c-jwt-dev-secret-2026-hcmute';
+  const secret = process.env.JWT_SECRET?.trim();
+  if (!secret) {
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error('JWT_SECRET environment variable must be configured.');
+    }
+    return new TextEncoder().encode('campus-c2c-jwt-dev-secret-2026-hcmute');
+  }
   return new TextEncoder().encode(secret);
 }
 

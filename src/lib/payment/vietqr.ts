@@ -40,9 +40,16 @@ export function getPlatformVietQrUrl(
 }
 
 function getHmacSecret(): string {
-  return (
-    process.env.PAYMENT_HMAC_SECRET || 'campus-c2c-hmac-dev-secret-2026-hcmute'
-  );
+  const secret = process.env.PAYMENT_HMAC_SECRET?.trim();
+  if (!secret) {
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error(
+        'PAYMENT_HMAC_SECRET environment variable must be configured.',
+      );
+    }
+    return 'campus-c2c-hmac-dev-secret-2026-hcmute';
+  }
+  return secret;
 }
 
 export function signOrderPayload(

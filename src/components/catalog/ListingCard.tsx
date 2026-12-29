@@ -88,9 +88,6 @@ export default function ListingCard({ listing, courseName }: ListingCardProps) {
               {formatVnd(listing.price)}
             </span>
           )}
-          <span className="font-sans text-xs text-brand-muted tabular-nums">
-            {listing.pointValue} điểm
-          </span>
         </div>
       </div>
     </article>

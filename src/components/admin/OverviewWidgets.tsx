@@ -51,11 +51,11 @@ export function SegmentedArcGauge({
           textAnchor="middle"
           fill="#111318"
           fontSize="36"
-          fontWeight="400"
+          fontWeight="600"
           style={{
-            fontFamily: 'var(--font-admin-num), sans-serif',
+            fontFamily: 'var(--font-admin-sans), sans-serif',
             fontVariantNumeric: 'tabular-nums',
-            letterSpacing: '-0.03em',
+            letterSpacing: '-0.025em',
           }}
         >
           {rate}%

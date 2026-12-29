@@ -1,26 +1,26 @@
 @import 'tailwindcss';
 
 :root {
-  --background: #f6f9fb;
+  --background: #ffffff;
   --surface: #ffffff;
-  --surface-subtle: #eef3f6;
-  --surface-muted: #dce4ea;
-  --mineral: #eaf2f5;
+  --surface-subtle: #f7f7f8;
+  --surface-muted: #ebebee;
+  --mineral: #f5f7f9;
 
   --nocturne: #152530;
   --nocturne-soft: #1e3240;
   --brass: #d9eef7;
   --brass-hover: #bedfeb;
 
-  --foreground: #182329;
-  --ink-secondary: #48545c;
-  --brand-muted: #526570;
+  --foreground: #222222;
+  --ink-secondary: #5e636e;
+  --brand-muted: #717680;
 
   --brand: #166088;
   --brand-hover: #0e4666;
   --brand-secondary: #3b6d8c;
-  --brand-border: #dce4ea;
-  --brand-soft: #e1ebf0;
+  --brand-border: #ebebeb;
+  --brand-soft: #eef5f9;
 
   --success: #166649;
   --success-soft: #e3f0ea;
@@ -153,21 +153,21 @@ main {
   min-width: 0;
 }
 .admin-workspace {
-  --background: #f5f6f8;
+  --background: #fbfbfc;
   --surface: #ffffff;
-  --surface-subtle: #f1f3f6;
-  --surface-muted: #e5e8ef;
-  --mineral: #f7f8fa;
+  --surface-subtle: #f4f5f7;
+  --surface-muted: #e8eaef;
+  --mineral: #f8f9fb;
 
-  --foreground: #111318;
-  --ink-secondary: #4b5162;
-  --brand-muted: #767c8e;
+  --foreground: #181a20;
+  --ink-secondary: #545968;
+  --brand-muted: #7c8191;
 
   --brand: #5b46f6;
   --brand-hover: #4834d4;
   --brand-secondary: #0ea5e9;
-  --brand-border: #e6e8ee;
-  --brand-soft: #f0eeff;
+  --brand-border: #ebebef;
+  --brand-soft: #f3f1ff;
 
   --success: #15803d;
   --success-soft: #ecfdf3;
@@ -201,27 +201,25 @@ main {
   line-height: 1.2;
 }
 .admin-workspace .metric-num {
-  font-family: var(--font-admin-num), var(--font-admin-sans), sans-serif;
-  font-weight: 400;
+  font-family: var(--font-admin-sans), var(--font-sans-ui), sans-serif;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.025em;
 }
 .panel {
   border: 1px solid var(--brand-border);
-  border-radius: 18px;
+  border-radius: 16px;
   background: var(--surface);
 }
 .admin-workspace .panel {
   background: #ffffff;
-  border-color: rgba(17, 19, 24, 0.08);
-  box-shadow:
-    0 1px 2px rgba(17, 19, 24, 0.03),
-    0 8px 24px rgba(17, 19, 24, 0.035);
+  border-color: #ebebef;
+  box-shadow: 0 1px 2px rgba(17, 19, 24, 0.025);
 }
 .admin-workspace .panel-well {
-  background: #f6f7fa;
-  border: 1px solid #eceef3;
-  border-radius: 14px;
+  background: #f8f9fb;
+  border: 1px solid #efefef;
+  border-radius: 12px;
 }
 .admin-workspace .hatch-surface {
   background-color: #f3f4f8;

@@ -1,6 +1,18 @@
 import { z } from 'zod';
 
-export const createThreadSchema = z.object({
+export const createThreadSchema = z.discriminatedUnion('type', [
+  z.object({
+    type: z.literal('LISTING'),
+    listingId: z.string().trim().min(1, 'Thiếu mã tin đăng.'),
+  }),
+  z.object({
+    type: z.literal('SUPPORT'),
+    orderId: z.string().trim().min(1).optional(),
+    targetUserId: z.string().trim().min(1).optional(),
+  }),
+]);
+
+export const legacyListingThreadSchema = z.object({
   listingId: z.string().trim().min(1, 'Thiếu mã tin đăng.'),
 });
 
@@ -21,7 +33,9 @@ export interface ChatUserSummary {
 
 export interface ChatThreadSummary {
   id: string;
-  listingId: string;
+  type: 'LISTING' | 'SUPPORT';
+  listingId: string | null;
+  orderId: string | null;
   buyerId: string;
   sellerId: string;
   lastMessageAt: string;
@@ -32,7 +46,12 @@ export interface ChatThreadSummary {
     price: number;
     listingType: string;
     imageUrl: string | null;
-  };
+  } | null;
+  order?: {
+    id: string;
+    orderCode: string;
+    status: string;
+  } | null;
   buyer: ChatUserSummary;
   seller: ChatUserSummary;
   lastMessage: {

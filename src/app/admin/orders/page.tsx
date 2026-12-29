@@ -31,7 +31,15 @@ export default async function Orders({
       />
       <TableFilters
         query={query}
-        statuses={['PENDING', 'MEETUP_SET', 'PAID', 'COMPLETED', 'CANCELLED']}
+        statuses={[
+          'PENDING',
+          'MEETUP_SET',
+          'PAID',
+          'DISPUTED',
+          'COMPLETED',
+          'REFUNDED',
+          'CANCELLED',
+        ]}
         placeholder="Tìm mã đơn, người mua hoặc người bán…"
       />
       <div className="panel overflow-x-auto">
@@ -61,18 +69,19 @@ export default async function Orders({
                     </p>
                   </td>
                   <td>
-                    <p>{r.buyer.fullName}</p>
+                    <p>{r.buyer?.fullName ?? r.guestName ?? 'Khách chưa đăng nhập'}</p>
                     <p className="mt-1 text-xs text-brand-muted">
                       Bán: {r.seller.fullName}
                     </p>
                   </td>
                   <td className="font-semibold tabular-nums">
                     {money(r.totalAmount)}
-                    <p className="mt-1 text-xs font-normal text-brand-muted">
-                      {r.totalPoints} điểm
-                    </p>
                   </td>
-                  <td>{r.meetingPoint.buildingName}</td>
+                  <td>
+                    {r.meetingPoint?.buildingName ??
+                      r.customLocationLabel ??
+                      'Ngoài trường'}
+                  </td>
                   <td>
                     <Status value={r.status} />
                   </td>

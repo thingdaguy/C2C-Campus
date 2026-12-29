@@ -50,54 +50,14 @@ export class PrismaAuthRepository {
     });
   }
 
-  async verifyUserAndRedeemReferral(params: {
-    userId: string;
-    eduEmail: string;
-    referralCode?: string;
-  }) {
-    return prisma.$transaction(async (tx) => {
-      const user = await tx.studentUser.update({
-        where: { id: params.userId },
-        data: {
-          isVerified: true,
-          otpCodeHash: null,
-          otpExpiresAt: null,
-        },
-      });
-
-      let referralRedeemed = false;
-      const code = params.referralCode?.trim();
-
-      if (code) {
-        const inviter = await tx.studentUser.findFirst({
-          where: {
-            OR: [{ studentCode: code }, { id: code }],
-            NOT: { id: user.id },
-          },
-        });
-
-        if (inviter) {
-          const uniqueCode = `${code}-${user.studentCode}-${Date.now().toString(36)}`;
-          await tx.referralInvite.create({
-            data: {
-              inviterId: inviter.id,
-              inviteeEmail: params.eduEmail,
-              referralCode: uniqueCode,
-              bonusListings: 1,
-              isRedeemed: true,
-            },
-          });
-
-          await tx.studentUser.update({
-            where: { id: inviter.id },
-            data: { freeListingQuota: { increment: 1 } },
-          });
-
-          referralRedeemed = true;
-        }
-      }
-
-      return { user, referralRedeemed };
+  verifyUser(userId: string) {
+    return prisma.studentUser.update({
+      where: { id: userId },
+      data: {
+        isVerified: true,
+        otpCodeHash: null,
+        otpExpiresAt: null,
+      },
     });
   }
 

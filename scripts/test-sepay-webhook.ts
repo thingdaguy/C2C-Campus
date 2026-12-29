@@ -94,7 +94,6 @@ async function runHttpChecks() {
         sellerId: listing.sellerId,
         meetingPointId: meetingPoint.id,
         totalAmount: listing.price,
-        totalPoints: 0,
         status,
         meetupTime: new Date(Date.now() + 86_400_000),
         items: {
@@ -103,7 +102,6 @@ async function runHttpChecks() {
               listingId: listing.id,
               quantity: 1,
               unitPrice: listing.price,
-              pointValue: listing.pointValue,
             },
           ],
         },
@@ -112,7 +110,6 @@ async function runHttpChecks() {
             method: 'VIETQR',
             qrPayload: `https://img.vietqr.io/test/${orderCode}.png`,
             amount: listing.price,
-            pointsUsed: 0,
             signatureHash: `test-sig-${orderCode}`,
           },
         },
@@ -316,6 +313,10 @@ async function runHttpChecks() {
         where: { id: { in: createdOrderIds } },
       });
     }
+    await prisma.listing.update({
+      where: { id: listing.id },
+      data: { status: listing.status },
+    });
     await prisma.securityAuditLog.deleteMany({
       where: { action: 'INVALID_SEPAY_WEBHOOK:INVALID_HMAC_SIGNATURE' },
     });

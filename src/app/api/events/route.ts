@@ -31,20 +31,10 @@ export async function POST(req: Request) {
     }
 
     const session = await getSessionUser();
-    let userId = session?.userId;
-    if (!userId) {
-      const fallbackUser = await prisma.studentUser.findFirst({
-        select: { id: true },
-      });
-      if (!fallbackUser) {
-        return ok({ recorded: false, reason: 'NO_SEED_USER' });
-      }
-      userId = fallbackUser.id;
-    }
 
     const event = await prisma.behaviorEvent.create({
       data: {
-        userId,
+        userId: session?.userId ?? null,
         sessionId: parsed.data.sessionId,
         eventType: parsed.data.eventType,
         courseCode: parsed.data.courseCode,

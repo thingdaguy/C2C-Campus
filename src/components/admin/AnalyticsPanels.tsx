@@ -25,16 +25,16 @@ export function AnalyticsPanels({ data }: { data: AnalyticsData }) {
 
   const cards = [
     {
-      label: 'Giá trị giao dịch',
+      label: 'GMV đã thanh toán',
       value: money(data.kpis.amount),
-      pill: 'Doanh số hợp lệ',
+      pill: `VietQR: ${money(data.kpis.vietqrAmount)}`,
       pillTone: 'border-[#ddd8fe] bg-[#f3f1ff] text-[#5b46f6]',
       icon: Wallet,
     },
     {
-      label: 'Đơn hàng trong phạm vi',
-      value: data.kpis.orders.toLocaleString('vi-VN'),
-      pill: `${data.facultyNodes.length} khoa`,
+      label: 'Doanh thu sàn (Lượt đăng)',
+      value: money(data.kpis.platformRevenue),
+      pill: `${data.kpis.orders.toLocaleString('vi-VN')} đơn trong phạm vi`,
       pillTone: 'border-brand-border bg-[#fafbfc] text-ink-secondary',
       icon: ShoppingBag,
     },
