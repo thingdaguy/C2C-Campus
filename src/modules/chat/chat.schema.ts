@@ -21,7 +21,9 @@ export interface ChatUserSummary {
 
 export interface ChatThreadSummary {
   id: string;
-  listingId: string;
+  type: 'LISTING' | 'SUPPORT';
+  listingId: string | null;
+  orderId: string | null;
   buyerId: string;
   sellerId: string;
   lastMessageAt: string;
@@ -32,7 +34,12 @@ export interface ChatThreadSummary {
     price: number;
     listingType: string;
     imageUrl: string | null;
-  };
+  } | null;
+  order?: {
+    id: string;
+    orderCode: string;
+    status: string;
+  } | null;
   buyer: ChatUserSummary;
   seller: ChatUserSummary;
   lastMessage: {

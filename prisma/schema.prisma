@@ -27,12 +27,27 @@ enum CampusZone {
   LAB_AREA
 }
 
+enum LocationScope {
+  CAMPUS_PRESET
+  CAMPUS_CUSTOM
+  OUTSIDE_CAMPUS
+}
+
 enum OrderStatus {
   PENDING
   MEETUP_SET
   PAID
+  DISPUTED
   COMPLETED
+  REFUNDED
   CANCELLED
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
 }
 
 enum PaymentMethod {
@@ -80,14 +95,32 @@ enum WithdrawalStatus {
   REJECTED
 }
 
+enum DisputeStatus {
+  OPEN
+  RESOLVED_SELLER
+  RESOLVED_BUYER
+}
+
+enum WalletTxType {
+  ORDER_ESCROW_RELEASE
+  WITHDRAWAL_HOLD
+  WITHDRAWAL_REFUND
+  QUOTA_PURCHASE
+}
+
+enum ChatThreadType {
+  LISTING
+  SUPPORT
+}
+
 model StudentUser {
-  id           String     @id @default(cuid())
-  studentCode  String     @unique
-  eduEmail     String     @unique
-  fullName     String
-  faculty      String
-  creditPoints Int        @default(0)
-  trustScore   Float      @default(5.0)
+  id               String     @id @default(cuid())
+  studentCode      String     @unique
+  eduEmail         String     @unique
+  fullName         String
+  faculty          String
+  creditPoints     Int        @default(0)
+  trustScore       Float      @default(5.0)
   role             UserRole   @default(STUDENT)
   status           UserStatus @default(ACTIVE)
   passwordHash     String     @default("")
@@ -101,18 +134,22 @@ model StudentUser {
   bankAccountName  String?
   createdAt        DateTime   @default(now())
 
-  listings          Listing[]
-  buyOrders         Order[]             @relation("OrderBuyer")
-  sellOrders        Order[]             @relation("OrderSeller")
-  referralsSent     ReferralInvite[]    @relation("ReferralInviter")
-  reviewsGiven      TransactionReview[] @relation("ReviewAuthor")
-  reviewsReceived   TransactionReview[] @relation("ReviewTarget")
-  behaviorEvents    BehaviorEvent[]
-  securityAuditLogs SecurityAuditLog[]
-  withdrawals       WithdrawalRequest[] @relation("SellerWithdrawals")
-  buyChats          ChatThread[]        @relation("ChatBuyer")
-  sellChats         ChatThread[]        @relation("ChatSeller")
-  chatMessages      ChatMessage[]       @relation("ChatSender")
+  listings           Listing[]
+  buyOrders          Order[]                @relation("OrderBuyer")
+  sellOrders         Order[]                @relation("OrderSeller")
+  referralsSent      ReferralInvite[]       @relation("ReferralInviter")
+  reviewsGiven       TransactionReview[]    @relation("ReviewAuthor")
+  reviewsReceived    TransactionReview[]    @relation("ReviewTarget")
+  behaviorEvents     BehaviorEvent[]
+  securityAuditLogs  SecurityAuditLog[]
+  withdrawals        WithdrawalRequest[]    @relation("SellerWithdrawals")
+  buyChats           ChatThread[]           @relation("ChatBuyer")
+  sellChats          ChatThread[]           @relation("ChatSeller")
+  chatMessages       ChatMessage[]          @relation("ChatSender")
+  disputesOpened     Dispute[]              @relation("DisputeOpener")
+  disputesResolved   Dispute[]              @relation("DisputeResolver")
+  walletTransactions WalletTransaction[]
+  quotaPurchases     ListingQuotaPurchase[]
 }
 
 model ReferralInvite {
@@ -152,22 +189,26 @@ model MeetingPoint {
 }
 
 model Listing {
-  id              String          @id @default(cuid())
-  slug            String          @unique
-  sellerId        String
-  courseCode      String
-  category        ListingCategory
-  title           String
-  description     String
-  price           Int
-  pointValue      Int
-  condition       ItemCondition
-  listingType     ListingType
-  status          ListingStatus   @default(ACTIVE)
-  meetingPointIds String[]
-  campusZone      CampusZone
-  viewCount       Int             @default(0)
-  createdAt       DateTime        @default(now())
+  id                  String          @id @default(cuid())
+  slug                String          @unique
+  sellerId            String
+  courseCode          String
+  category            ListingCategory
+  title               String
+  description         String
+  price               Int
+  pointValue          Int
+  condition           ItemCondition
+  listingType         ListingType
+  status              ListingStatus   @default(ACTIVE)
+  meetingPointIds     String[]
+  campusZone          CampusZone
+  locationScope       LocationScope   @default(CAMPUS_PRESET)
+  customLocationLabel String?
+  customLocationLat   Float?
+  customLocationLng   Float?
+  viewCount           Int             @default(0)
+  createdAt           DateTime        @default(now())
 
   // Textbook fields
   isbn        String?
@@ -187,8 +228,8 @@ model Listing {
   componentList String[]
   safetyChecked Boolean?
 
-  seller     StudentUser    @relation(fields: [sellerId], references: [id], onDelete: Cascade)
-  course     Course         @relation(fields: [courseCode], references: [courseCode], onDelete: Restrict)
+  seller      StudentUser    @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  course      Course         @relation(fields: [courseCode], references: [courseCode], onDelete: Restrict)
   images      ListingImage[]
   orderItems  OrderItem[]
   chatThreads ChatThread[]
@@ -196,6 +237,7 @@ model Listing {
   @@index([courseCode])
   @@index([sellerId])
   @@index([category, status])
+  @@index([status, createdAt])
 }
 
 model ListingImage {
@@ -211,29 +253,43 @@ model ListingImage {
 }
 
 model Order {
-  id             String      @id @default(cuid())
-  orderCode      String      @unique
-  buyerId        String
-  sellerId       String
-  meetingPointId String
-  totalAmount    Int
-  totalPoints    Int
-  status         OrderStatus @default(PENDING)
-  meetupTime     DateTime
-  meetupNote     String?
-  qrCheckinToken String?
-  createdAt      DateTime    @default(now())
+  id                  String        @id @default(cuid())
+  orderCode           String        @unique
+  buyerId             String?
+  guestSessionId      String?
+  guestName           String?
+  guestEmail          String?
+  guestPhone          String?
+  sellerId            String
+  meetingPointId      String?
+  locationScope       LocationScope @default(CAMPUS_PRESET)
+  customLocationLabel String?
+  customLocationLat   Float?
+  customLocationLng   Float?
+  totalAmount         Int
+  totalPoints         Int
+  status              OrderStatus   @default(PENDING)
+  meetupTime          DateTime
+  meetupNote          String?
+  qrCheckinToken      String?
+  completedAt         DateTime?
+  createdAt           DateTime      @default(now())
 
-  buyer        StudentUser         @relation("OrderBuyer", fields: [buyerId], references: [id], onDelete: Restrict)
-  seller       StudentUser         @relation("OrderSeller", fields: [sellerId], references: [id], onDelete: Restrict)
-  meetingPoint MeetingPoint        @relation(fields: [meetingPointId], references: [id], onDelete: Restrict)
-  items        OrderItem[]
-  payment      Payment?
-  reviews      TransactionReview[]
+  buyer              StudentUser?        @relation("OrderBuyer", fields: [buyerId], references: [id], onDelete: Restrict)
+  seller             StudentUser         @relation("OrderSeller", fields: [sellerId], references: [id], onDelete: Restrict)
+  meetingPoint       MeetingPoint?       @relation(fields: [meetingPointId], references: [id], onDelete: Restrict)
+  items              OrderItem[]
+  payment            Payment?
+  reviews            TransactionReview[]
+  dispute            Dispute?
+  chatThreads        ChatThread[]
+  walletTransactions WalletTransaction[]
 
   @@index([buyerId])
+  @@index([guestSessionId])
   @@index([sellerId])
   @@index([meetingPointId])
+  @@index([status, createdAt])
 }
 
 model OrderItem {
@@ -255,14 +311,71 @@ model Payment {
   id            String        @id @default(cuid())
   orderId       String        @unique
   method        PaymentMethod
+  status        PaymentStatus @default(PENDING)
   qrPayload     String
   amount        Int
   pointsUsed    Int           @default(0)
   signatureHash String
   referenceCode String?
-  paidAt        DateTime      @default(now())
+  paidAt        DateTime?
 
   order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+}
+
+model Dispute {
+  id             String        @id @default(cuid())
+  orderId        String        @unique
+  openedById     String
+  reason         String
+  description    String
+  evidenceUrl    String?
+  status         DisputeStatus @default(OPEN)
+  resolvedById   String?
+  resolutionNote String?
+  resolvedAt     DateTime?
+  createdAt      DateTime      @default(now())
+
+  order      Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  openedBy   StudentUser  @relation("DisputeOpener", fields: [openedById], references: [id], onDelete: Restrict)
+  resolvedBy StudentUser? @relation("DisputeResolver", fields: [resolvedById], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+}
+
+model WalletTransaction {
+  id           String       @id @default(cuid())
+  userId       String
+  orderId      String?
+  withdrawalId String?
+  type         WalletTxType
+  amount       Int
+  balanceAfter Int
+  note         String?
+  createdAt    DateTime     @default(now())
+
+  user       StudentUser        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  order      Order?             @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  withdrawal WithdrawalRequest? @relation(fields: [withdrawalId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+}
+
+model ListingQuotaPurchase {
+  id            String        @id @default(cuid())
+  purchaseCode  String        @unique
+  userId        String
+  slots         Int
+  amount        Int
+  paymentMethod PaymentMethod
+  status        PaymentStatus @default(PENDING)
+  qrUrl         String?
+  referenceCode String?
+  paidAt        DateTime?
+  createdAt     DateTime      @default(now())
+
+  user StudentUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
 }
 
 model SepayWebhookEvent {
@@ -301,13 +414,14 @@ model TransactionReview {
   reviewer   StudentUser @relation("ReviewAuthor", fields: [reviewerId], references: [id], onDelete: Restrict)
   targetUser StudentUser @relation("ReviewTarget", fields: [targetUserId], references: [id], onDelete: Restrict)
 
+  @@unique([orderId, reviewerId])
   @@index([orderId])
   @@index([targetUserId])
 }
 
 model BehaviorEvent {
   id          String   @id @default(cuid())
-  userId      String
+  userId      String?
   sessionId   String
   eventType   String
   courseCode  String
@@ -316,26 +430,28 @@ model BehaviorEvent {
   deviceType  String
   createdAt   DateTime @default(now())
 
-  user StudentUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user StudentUser? @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@index([courseCode])
+  @@index([createdAt, eventType])
+  @@index([sessionId])
 }
 
 model SecurityAuditLog {
-  targetType String?
-  targetId String?
-  reason String?
+  id           String    @id @default(cuid())
+  userId       String?
+  action       String
+  targetType   String?
+  targetId     String?
+  reason       String?
   beforeStatus String?
-  afterStatus String?
-  id        String    @id @default(cuid())
-  userId    String
-  action    String
-  ipAddress String
-  riskLevel RiskLevel
-  createdAt DateTime  @default(now())
+  afterStatus  String?
+  ipAddress    String
+  riskLevel    RiskLevel
+  createdAt    DateTime  @default(now())
 
-  user StudentUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user StudentUser? @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@index([riskLevel])
@@ -343,8 +459,6 @@ model SecurityAuditLog {
 }
 
 model WithdrawalRequest {
-  rejectionReason String?
-  processedAt DateTime?
   id              String           @id @default(cuid())
   withdrawalCode  String           @unique
   sellerId        String
@@ -356,28 +470,35 @@ model WithdrawalRequest {
   status          WithdrawalStatus @default(PENDING)
   bankRefCode     String?
   processedBy     String?
-  createdAt       DateTime         @default(now())
+  rejectionReason String?
+  processedAt     DateTime?
   paidAt          DateTime?
+  createdAt       DateTime         @default(now())
 
-  seller StudentUser @relation("SellerWithdrawals", fields: [sellerId], references: [id], onDelete: Restrict)
+  seller             StudentUser         @relation("SellerWithdrawals", fields: [sellerId], references: [id], onDelete: Restrict)
+  walletTransactions WalletTransaction[]
 
   @@index([sellerId, status])
 }
 
 model ChatThread {
-  id            String        @id @default(cuid())
-  listingId     String
+  id            String         @id @default(cuid())
+  type          ChatThreadType @default(LISTING)
+  listingId     String?
+  orderId       String?
   buyerId       String
   sellerId      String
-  lastMessageAt DateTime      @default(now())
-  createdAt     DateTime      @default(now())
+  lastMessageAt DateTime       @default(now())
+  createdAt     DateTime       @default(now())
 
-  listing  Listing       @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  listing  Listing?      @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  order    Order?        @relation(fields: [orderId], references: [id], onDelete: Cascade)
   buyer    StudentUser   @relation("ChatBuyer", fields: [buyerId], references: [id], onDelete: Cascade)
   seller   StudentUser   @relation("ChatSeller", fields: [sellerId], references: [id], onDelete: Cascade)
   messages ChatMessage[]
 
   @@unique([listingId, buyerId])
+  @@unique([orderId, buyerId, sellerId])
   @@index([buyerId, lastMessageAt])
   @@index([sellerId, lastMessageAt])
 }

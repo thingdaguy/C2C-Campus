@@ -32,7 +32,8 @@ export function MessagesInbox({
     const partner = t.buyerId === currentUserId ? t.seller : t.buyer;
     return (
       partner.fullName.toLowerCase().includes(q) ||
-      t.listing.title.toLowerCase().includes(q)
+      (t.listing?.title ?? '').toLowerCase().includes(q) ||
+      (t.order?.orderCode ?? '').toLowerCase().includes(q)
     );
   });
 
@@ -113,7 +114,7 @@ export function MessagesInbox({
                   isActive ? 'bg-brand-soft/60' : 'hover:bg-canvas'
                 }`}
               >
-                {t.listing.imageUrl && (
+                {t.listing?.imageUrl && (
                   /* eslint-disable-next-line @next/next/no-img-element */
                   <img
                     src={t.listing.imageUrl}
@@ -133,7 +134,10 @@ export function MessagesInbox({
                     </span>
                   </div>
                   <p className="mt-0.5 truncate text-xs font-medium text-brand">
-                    {t.listing.title}
+                    {t.listing?.title ??
+                      (t.order
+                        ? `Hỗ trợ đơn ${t.order.orderCode}`
+                        : 'Hỗ trợ CampusC2C')}
                   </p>
                   <p className="mt-1 truncate text-xs text-ink-secondary">
                     {t.lastMessage

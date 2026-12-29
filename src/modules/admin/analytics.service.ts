@@ -32,7 +32,7 @@ export async function getAnalytics(filter: AnalyticsFilter = {}) {
     (o) =>
       inRange(o.createdAt) &&
       (!filter.faculty ||
-        o.buyer.faculty === filter.faculty ||
+        o.buyer?.faculty === filter.faculty ||
         o.seller.faculty === filter.faculty) &&
       (!filter.courseCode ||
         o.items.some((i) => i.listing.courseCode === filter.courseCode)) &&
@@ -80,18 +80,19 @@ export async function getAnalytics(filter: AnalyticsFilter = {}) {
     if (o.status !== 'CANCELLED') m.amount += o.totalAmount;
     monthly.set(month, m);
 
+    const buyerFaculty = o.buyer?.faculty ?? 'Khách';
     facultyVolume.set(
-      o.buyer.faculty,
-      (facultyVolume.get(o.buyer.faculty) ?? 0) + 1,
+      buyerFaculty,
+      (facultyVolume.get(buyerFaculty) ?? 0) + 1,
     );
     facultyVolume.set(
       o.seller.faculty,
       (facultyVolume.get(o.seller.faculty) ?? 0) + 1,
     );
 
-    const key = o.buyer.faculty + '|' + o.seller.faculty;
+    const key = buyerFaculty + '|' + o.seller.faculty;
     const n = network.get(key) ?? {
-      source: o.buyer.faculty,
+      source: buyerFaculty,
       target: o.seller.faculty,
       value: 0,
       amount: 0,
@@ -111,7 +112,9 @@ export async function getAnalytics(filter: AnalyticsFilter = {}) {
 
   const allFaculties = new Set<string>([
     ...data.courses.map((c) => c.faculty),
-    ...data.orders.flatMap((o) => [o.buyer.faculty, o.seller.faculty]),
+    ...data.orders.flatMap((o) =>
+      o.buyer ? [o.buyer.faculty, o.seller.faculty] : [o.seller.faculty],
+    ),
   ]);
 
   return {

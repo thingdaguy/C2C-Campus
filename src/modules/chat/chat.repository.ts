@@ -14,6 +14,13 @@ const THREAD_INCLUDE = {
       images: { orderBy: { sortOrder: 'asc' }, take: 1, select: { imageUrl: true } },
     },
   },
+  order: {
+    select: {
+      id: true,
+      orderCode: true,
+      status: true,
+    },
+  },
   buyer: {
     select: { id: true, fullName: true, studentCode: true, faculty: true },
   },
@@ -33,18 +40,29 @@ function toThreadSummary(row: ThreadRow): ChatThreadSummary {
   const last = row.messages[0] ?? null;
   return {
     id: row.id,
+    type: row.type,
     listingId: row.listingId,
+    orderId: row.orderId,
     buyerId: row.buyerId,
     sellerId: row.sellerId,
     lastMessageAt: row.lastMessageAt.toISOString(),
-    listing: {
-      id: row.listing.id,
-      slug: row.listing.slug,
-      title: row.listing.title,
-      price: row.listing.price,
-      listingType: row.listing.listingType,
-      imageUrl: row.listing.images[0]?.imageUrl ?? null,
-    },
+    listing: row.listing
+      ? {
+          id: row.listing.id,
+          slug: row.listing.slug,
+          title: row.listing.title,
+          price: row.listing.price,
+          listingType: row.listing.listingType,
+          imageUrl: row.listing.images[0]?.imageUrl ?? null,
+        }
+      : null,
+    order: row.order
+      ? {
+          id: row.order.id,
+          orderCode: row.order.orderCode,
+          status: row.order.status,
+        }
+      : null,
     buyer: row.buyer,
     seller: row.seller,
     lastMessage: last

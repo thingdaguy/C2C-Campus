@@ -6,7 +6,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Navbar from '@/components/layout/Navbar';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
+import { Input, Select } from '@/components/ui/input';
+import { CANONICAL_FACULTIES } from '@/config/campus.config';
 
 function RegisterForm() {
   const router = useRouter();
@@ -17,7 +18,7 @@ function RegisterForm() {
   const [eduEmail, setEduEmail] = useState('');
   const [studentCode, setStudentCode] = useState('');
   const [fullName, setFullName] = useState('');
-  const [faculty, setFaculty] = useState('Công nghệ thông tin');
+  const [faculty, setFaculty] = useState<string>(CANONICAL_FACULTIES[0]);
   const [password, setPassword] = useState('');
   const [referralCode, setReferralCode] = useState(initialRef);
   const [otp, setOtp] = useState('');
@@ -156,13 +157,18 @@ function RegisterForm() {
                     <label className="block text-xs font-semibold text-foreground">
                       Khoa
                     </label>
-                    <Input
-                      type="text"
+                    <Select
                       required
                       value={faculty}
                       onChange={(e) => setFaculty(e.target.value)}
                       className="mt-1"
-                    />
+                    >
+                      {CANONICAL_FACULTIES.map((f) => (
+                        <option key={f} value={f}>
+                          {f}
+                        </option>
+                      ))}
+                    </Select>
                   </div>
                 </div>
                 <div>
@@ -181,14 +187,14 @@ function RegisterForm() {
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
                     <label className="block text-xs font-semibold text-foreground">
-                      Mật khẩu (tối thiểu 6 ký tự)
+                      Mật khẩu (tối thiểu 8 ký tự)
                     </label>
                     <Input
                       type="password"
                       autoComplete="new-password"
                       name="password"
                       required
-                      minLength={6}
+                      minLength={8}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       className="mt-1"

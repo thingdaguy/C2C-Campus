@@ -278,6 +278,7 @@ export async function seedFullScaleData(prisma: PrismaClient) {
     id: string;
     orderId: string;
     method: PaymentMethod;
+    status: 'PAID';
     qrPayload: string;
     amount: number;
     pointsUsed: number;
@@ -341,6 +342,7 @@ export async function seedFullScaleData(prisma: PrismaClient) {
         id: `pay-${id}`,
         orderId: id,
         method,
+        status: 'PAID',
         qrPayload: `VIETQR|${id}|${amount}`,
         amount: method === 'CREDIT_POINTS' ? 0 : amount,
         pointsUsed: method === 'CREDIT_POINTS' ? points : 0,

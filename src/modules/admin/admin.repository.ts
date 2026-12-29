@@ -247,7 +247,7 @@ export const adminRepository = {
     let crossFacultyCount = 0;
 
     for (const o of allOrders) {
-      if (o.buyer.faculty !== o.seller.faculty) crossFacultyCount += 1;
+      if (o.buyer && o.buyer.faculty !== o.seller.faculty) crossFacultyCount += 1;
       const month = o.createdAt.toISOString().slice(0, 7);
       const m = monthMap.get(month) ?? { month, orders: 0, amount: 0 };
       m.orders += 1;

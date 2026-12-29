@@ -61,7 +61,7 @@ export default async function Orders({
                     </p>
                   </td>
                   <td>
-                    <p>{r.buyer.fullName}</p>
+                    <p>{r.buyer?.fullName ?? r.guestName ?? 'Khách chưa đăng nhập'}</p>
                     <p className="mt-1 text-xs text-brand-muted">
                       Bán: {r.seller.fullName}
                     </p>
@@ -72,7 +72,11 @@ export default async function Orders({
                       {r.totalPoints} điểm
                     </p>
                   </td>
-                  <td>{r.meetingPoint.buildingName}</td>
+                  <td>
+                    {r.meetingPoint?.buildingName ??
+                      r.customLocationLabel ??
+                      'Ngoài trường'}
+                  </td>
                   <td>
                     <Status value={r.status} />
                   </td>

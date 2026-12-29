@@ -69,21 +69,23 @@ export async function seedOrders(tx: Prisma.TransactionClient) {
       update: {
         orderId: payment.orderId,
         method: payment.method,
+        status: 'PAID',
         qrPayload: payment.qrPayload,
         amount: payment.amount,
         pointsUsed: payment.pointsUsed,
         signatureHash: payment.signatureHash,
-        paidAt: new Date(payment.paidAt),
+        paidAt: payment.paidAt ? new Date(payment.paidAt) : new Date(),
       },
       create: {
         id: payment.id,
         orderId: payment.orderId,
         method: payment.method,
+        status: 'PAID',
         qrPayload: payment.qrPayload,
         amount: payment.amount,
         pointsUsed: payment.pointsUsed,
         signatureHash: payment.signatureHash,
-        paidAt: new Date(payment.paidAt),
+        paidAt: payment.paidAt ? new Date(payment.paidAt) : new Date(),
       },
     });
   }

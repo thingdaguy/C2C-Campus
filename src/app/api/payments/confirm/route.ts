@@ -58,7 +58,7 @@ export async function POST(req: Request) {
 
     const qrCheckinToken = crypto.randomBytes(12).toString('hex');
     const updated = await prisma.$transaction(async (tx) => {
-      if (order.payment!.method === 'CREDIT_POINTS' && order.totalPoints > 0) {
+      if (order.payment!.method === 'CREDIT_POINTS' && order.totalPoints > 0 && order.buyerId) {
         await tx.studentUser.update({
           where: { id: order.buyerId },
           data: { creditPoints: { decrement: order.totalPoints } },

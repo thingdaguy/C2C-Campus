@@ -77,7 +77,11 @@ export default async function OrderDetail({
           </section>
           <section className="panel p-6">
             <h2 className="mb-4 font-semibold">Điểm hẹn giao nhận</h2>
-            <p>{order.meetingPoint.buildingName}</p>
+            <p>
+              {order.meetingPoint?.buildingName ??
+                order.customLocationLabel ??
+                'Địa điểm tùy chọn'}
+            </p>
             <p className="mt-2 text-sm text-ink-secondary">
               {dateTime(order.meetupTime)}
             </p>
@@ -101,24 +105,46 @@ export default async function OrderDetail({
                 : 'Chưa ghi nhận thanh toán'}
             </p>
           </section>
-          {[
-            ['Người mua', order.buyer],
-            ['Người bán', order.seller],
-          ].map(([label, person]) => {
-            const p = person as typeof order.buyer;
-            return (
-              <section key={String(label)} className="panel p-6">
-                <h2 className="mb-3 text-sm text-brand-muted">
-                  {String(label)}
-                </h2>
-                <p className="font-semibold">{p.fullName}</p>
-                <p className="mt-2 font-mono text-xs text-ink-secondary">{p.studentCode}</p>
-                <p className="mt-1 break-all text-xs text-brand-muted">
-                  {p.eduEmail}
+          <section className="panel p-6">
+            <h2 className="mb-3 text-sm text-brand-muted">Người mua</h2>
+            {order.buyer ? (
+              <>
+                <p className="font-semibold">{order.buyer.fullName}</p>
+                <p className="mt-2 font-mono text-xs text-ink-secondary">
+                  {order.buyer.studentCode}
                 </p>
-              </section>
-            );
-          })}
+                <p className="mt-1 break-all text-xs text-brand-muted">
+                  {order.buyer.eduEmail}
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="font-semibold">
+                  {order.guestName || 'Khách chưa đăng nhập'}
+                </p>
+                {order.guestPhone && (
+                  <p className="mt-2 font-mono text-xs text-ink-secondary">
+                    {order.guestPhone}
+                  </p>
+                )}
+                {order.guestEmail && (
+                  <p className="mt-1 break-all text-xs text-brand-muted">
+                    {order.guestEmail}
+                  </p>
+                )}
+              </>
+            )}
+          </section>
+          <section className="panel p-6">
+            <h2 className="mb-3 text-sm text-brand-muted">Người bán</h2>
+            <p className="font-semibold">{order.seller.fullName}</p>
+            <p className="mt-2 font-mono text-xs text-ink-secondary">
+              {order.seller.studentCode}
+            </p>
+            <p className="mt-1 break-all text-xs text-brand-muted">
+              {order.seller.eduEmail}
+            </p>
+          </section>
         </div>
       </div>
     </>

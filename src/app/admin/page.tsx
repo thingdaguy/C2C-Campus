@@ -289,14 +289,16 @@ export default async function Overview() {
                     </td>
                     <td>
                       <p className="font-medium text-foreground">
-                        {r.buyer.fullName}
+                        {r.buyer?.fullName ?? r.guestName ?? 'Khách'}
                       </p>
                       <p className="mt-0.5 text-[11px] text-brand-muted">
-                        {r.buyer.faculty}
+                        {r.buyer?.faculty ?? 'Chưa gộp phiên'}
                       </p>
                     </td>
                     <td className="max-w-44 truncate text-xs text-ink-secondary">
-                      {r.meetingPoint.buildingName}
+                      {r.meetingPoint?.buildingName ??
+                        r.customLocationLabel ??
+                        'Ngoài trường'}
                     </td>
                     <td className="whitespace-nowrap font-medium tabular-nums text-foreground">
                       {money(r.totalAmount)}
