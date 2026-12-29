@@ -6,7 +6,9 @@ export const statusLabels: Record<string, string> = {
   PENDING: 'Chờ xử lý',
   MEETUP_SET: 'Đã hẹn',
   PAID: 'Đã thanh toán',
+  DISPUTED: 'Đang khiếu nại',
   COMPLETED: 'Hoàn tất',
+  REFUNDED: 'Đã hoàn tiền',
   CANCELLED: 'Đã hủy',
   REJECTED: 'Từ chối',
   ACTIVE: 'Đang đăng',
@@ -23,6 +25,10 @@ export const actionLabels: Record<string, string> = {
   LISTING_RESTORED: 'Khôi phục tin',
   WITHDRAWAL_PAID: 'Xác nhận đã chi',
   WITHDRAWAL_REJECTED: 'Từ chối rút tiền',
+  ORDER_DISPUTED: 'Người mua khiếu nại đơn',
+  ORDER_REFUNDED: 'Admin hoàn tiền đơn hàng',
+  ORDER_COMPLETED: 'Admin giải ngân hoàn tất đơn',
+  ORDER_CANCELLED: 'Hủy đơn hàng',
   'UNAUTHORIZED_ROLE_ACCESS:MODERATOR': 'Truy cập vượt quyền (Kiểm duyệt viên)',
   'UNAUTHORIZED_ROLE_ACCESS:STUDENT': 'Truy cập trái phép khu quản trị (Sinh viên)',
   VIETQR_SIGNATURE_MISMATCH_RETRY: 'Sai chữ ký xác thực VietQR',
@@ -46,7 +52,14 @@ export const dateTime = (value: string | Date) =>
 
 export function Status({ value }: { value: string }) {
   const isSuccess = ['COMPLETED', 'PAID', 'ACTIVE', 'LOW'].includes(value);
-  const isDanger = ['REJECTED', 'CANCELLED', 'HIDDEN', 'HIGH'].includes(value);
+  const isDanger = [
+    'REJECTED',
+    'CANCELLED',
+    'HIDDEN',
+    'HIGH',
+    'DISPUTED',
+    'REFUNDED',
+  ].includes(value);
   const pillClass = isSuccess
     ? 'border-success-border bg-success-soft text-success'
     : isDanger

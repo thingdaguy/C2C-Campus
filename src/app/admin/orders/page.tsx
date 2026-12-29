@@ -31,7 +31,15 @@ export default async function Orders({
       />
       <TableFilters
         query={query}
-        statuses={['PENDING', 'MEETUP_SET', 'PAID', 'COMPLETED', 'CANCELLED']}
+        statuses={[
+          'PENDING',
+          'MEETUP_SET',
+          'PAID',
+          'DISPUTED',
+          'COMPLETED',
+          'REFUNDED',
+          'CANCELLED',
+        ]}
         placeholder="Tìm mã đơn, người mua hoặc người bán…"
       />
       <div className="panel overflow-x-auto">

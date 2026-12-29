@@ -9,6 +9,7 @@ import {
   ShieldCheck,
   Wallet,
   History,
+  MessageSquare,
   ArrowUpRight,
   Menu,
   X,
@@ -21,6 +22,7 @@ const items = [
   { href: '/admin/orders', label: 'Đơn hàng', icon: ShoppingBag },
   { href: '/admin/moderation', label: 'Kiểm duyệt', icon: ShieldCheck },
   { href: '/admin/withdrawals', label: 'Giải ngân', icon: Wallet },
+  { href: '/admin/messages', label: 'Tin nhắn', icon: MessageSquare },
   { href: '/admin/audit', label: 'Nhật ký', icon: History },
 ];
 
