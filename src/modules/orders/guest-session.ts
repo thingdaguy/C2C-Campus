@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { cookies } from 'next/headers';
 import type { Prisma } from '@prisma/client';
+import { shouldUseSecureCookie } from '@/lib/auth/session';
 
 export const GUEST_SESSION_COOKIE_NAME = 'campus_guest_id';
 
@@ -21,7 +22,7 @@ export async function getOrCreateGuestSessionId(): Promise<string> {
     sameSite: 'lax',
     path: '/',
     maxAge: 60 * 60 * 24 * 30,
-    secure: process.env.NODE_ENV === 'production',
+    secure: await shouldUseSecureCookie(),
   });
   return created;
 }

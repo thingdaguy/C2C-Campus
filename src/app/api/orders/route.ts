@@ -112,7 +112,10 @@ export async function POST(req: Request) {
 
     // Validate location & meeting point
     let resolvedMeetingPointId: string | null = null;
-    if (listing.locationScope !== 'OUTSIDE_CAMPUS') {
+    const isCustomCampusOnly =
+      listing.locationScope === 'CAMPUS_CUSTOM' &&
+      listing.meetingPointIds.length === 0;
+    if (listing.locationScope !== 'OUTSIDE_CAMPUS' && !isCustomCampusOnly) {
       const candidatePointId = meetingPointId || listing.meetingPointIds[0];
       if (!candidatePointId) {
         throw new AppError(

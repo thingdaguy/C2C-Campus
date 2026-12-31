@@ -11,7 +11,8 @@
     "db:push": "prisma db push",
     "db:seed": "tsx prisma/seed.ts",
     "db:seed:full": "tsx prisma/seed.ts --full",
-    "db:setup": "tsx scripts/setup-db.ts"
+    "db:setup": "tsx scripts/setup-db.ts",
+    "test:e2e": "tsx scripts/test-e2e-browser.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

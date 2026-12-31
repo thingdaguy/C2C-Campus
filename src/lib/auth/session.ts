@@ -1,5 +1,5 @@
 import { SignJWT, jwtVerify } from 'jose';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { prisma } from '@/lib/prisma';
 import { AppError } from '@/lib/http/api-response';
 import type { UserRole } from '@/types/enums';
@@ -58,6 +58,23 @@ export async function verifySessionToken(
   }
 }
 
+export async function shouldUseSecureCookie(): Promise<boolean> {
+  try {
+    const h = await headers();
+    const proto = h
+      .get('x-forwarded-proto')
+      ?.split(',')[0]
+      ?.trim()
+      .toLowerCase();
+    if (proto) return proto === 'https';
+    const origin = h.get('origin') ?? '';
+    if (origin.startsWith('https://')) return true;
+  } catch {
+    // Fallback outside request context
+  }
+  return process.env.VERCEL === '1';
+}
+
 export async function setSessionCookie(token: string): Promise<void> {
   const cookieStore = await cookies();
   cookieStore.set(SESSION_COOKIE_NAME, token, {
@@ -65,7 +82,7 @@ export async function setSessionCookie(token: string): Promise<void> {
     sameSite: 'lax',
     path: '/',
     maxAge: 60 * 60 * 24 * 7,
-    secure: process.env.NODE_ENV === 'production',
+    secure: await shouldUseSecureCookie(),
   });
 }
 

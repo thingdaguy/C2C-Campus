@@ -20,8 +20,8 @@ export default async function CheckoutPage({ params }: { params: Params }) {
     redirect(`/listings/${listing.slug}`);
   }
 
-  const points = allMeetingPoints.filter((mp) =>
-    listing.meetingPointIds.includes(mp.id),
+  const points = allMeetingPoints.filter(
+    (mp) => mp.isActive && listing.meetingPointIds.includes(mp.id),
   );
 
   return (
@@ -55,7 +55,7 @@ export default async function CheckoutPage({ params }: { params: Params }) {
 
         <CheckoutInteractive
           listing={listing}
-          meetingPoints={points.length > 0 ? points : allMeetingPoints}
+          meetingPoints={points}
           isLoggedIn={Boolean(session)}
         />
       </main>

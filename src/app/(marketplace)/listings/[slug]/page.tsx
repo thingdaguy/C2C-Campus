@@ -322,8 +322,10 @@ export default async function ListingDetailPage({
 
             <SellerTrustCard seller={seller} />
             <MeetupMapBox
-              meetingPoints={
-                listingPoints.length > 0 ? listingPoints : allMeetingPoints
+              meetingPoints={listingPoints}
+              hidePointGrid={
+                listing.locationScope === 'OUTSIDE_CAMPUS' ||
+                listingPoints.length === 0
               }
               title={
                 listing.locationScope === 'OUTSIDE_CAMPUS'

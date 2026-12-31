@@ -2,56 +2,71 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import Navbar from '@/components/layout/Navbar';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 
 export default function LoginPage() {
-  const router = useRouter();
   const [eduEmail, setEduEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
+  async function performLogin(emailValue: string, passwordValue: string) {
     setError(null);
     setLoading(true);
     try {
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ eduEmail, password }),
+        body: JSON.stringify({
+          eduEmail: emailValue.trim(),
+          password: passwordValue,
+        }),
       });
-      const json = await res.json();
-      if (!res.ok || !json.ok) {
-        setError(json.error?.message ?? 'Đăng nhập thất bại.');
+      const json = (await res.json().catch(() => null)) as {
+        ok?: boolean;
+        error?: { message?: string };
+        data?: { user?: { role?: string } };
+      } | null;
+
+      if (!res.ok || !json?.ok) {
+        setError(
+          json?.error?.message ??
+            `Đăng nhập thất bại (HTTP ${res.status}). Vui lòng kiểm tra lại.`,
+        );
+        setLoading(false);
         return;
       }
+
       const next = new URLSearchParams(window.location.search).get('next');
-      router.push(
+      const target =
         next &&
-          next.startsWith('/') &&
-          !next.startsWith('//') &&
-          !next.includes('\\')
+        next.startsWith('/') &&
+        !next.startsWith('//') &&
+        !next.includes('\\')
           ? next
           : json.data?.user?.role === 'ADMIN'
             ? '/admin'
-            : '/',
-      );
-      router.refresh();
+            : '/';
+
+      window.location.assign(target);
     } catch {
       setError('Không thể kết nối máy chủ.');
-    } finally {
       setLoading(false);
     }
   }
 
-  function fillDemo(email: string) {
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    await performLogin(eduEmail, password);
+  }
+
+  async function loginDemo(email: string) {
     setEduEmail(email);
     setPassword('Campus@2026');
+    await performLogin(email, 'Campus@2026');
   }
 
   return (
@@ -145,14 +160,15 @@ export default function LoginPage() {
 
             <div className="mt-6 border-t border-brand-border/60 pt-4">
               <p className="text-xs font-semibold text-ink-secondary">
-                Điền nhanh tài khoản Demo:
+                Đăng nhập nhanh tài khoản Demo (1 chạm):
               </p>
               <div className="mt-2.5 flex flex-wrap gap-2">
                 <Button
                   type="button"
                   size="sm"
                   variant="outline"
-                  onClick={() => fillDemo('23145032@student.hcmute.edu.vn')}
+                  disabled={loading}
+                  onClick={() => void loginDemo('23145032@student.hcmute.edu.vn')}
                 >
                   Sinh viên Demo
                 </Button>
@@ -160,7 +176,8 @@ export default function LoginPage() {
                   type="button"
                   size="sm"
                   variant="outline"
-                  onClick={() => fillDemo('22110101@student.hcmute.edu.vn')}
+                  disabled={loading}
+                  onClick={() => void loginDemo('22110101@student.hcmute.edu.vn')}
                 >
                   Admin Demo
                 </Button>

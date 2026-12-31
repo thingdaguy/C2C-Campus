@@ -29,7 +29,7 @@ export default function Navbar({
   );
   useEffect(() => {
     let live = true;
-    fetch('/api/auth/me')
+    fetch('/api/auth/me', { cache: 'no-store' })
       .then((r) => r.json())
       .then((j) => {
         if (live) setUser(j.data?.user ?? null);
