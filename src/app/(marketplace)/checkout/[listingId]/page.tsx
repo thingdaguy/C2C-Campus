@@ -3,6 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 import Navbar from '@/components/layout/Navbar';
 import { CheckoutInteractive } from '@/components/checkout/CheckoutInteractive';
 import { LISTING_STATUS_LABELS } from '@/config/order-status.config';
+import { canTradeOnMarketplace } from '@/lib/auth/rbac';
 import { getSessionUser } from '@/lib/auth/session';
 import { listingService } from '@/modules/listings/listing.service';
 
@@ -21,6 +22,7 @@ export default async function CheckoutPage({ params }: { params: Params }) {
     redirect(`/listings/${listing.slug}`);
   }
 
+  const adminBlocked = !canTradeOnMarketplace(session?.role);
   const unavailableForPurchase = listing.status !== 'ACTIVE';
   const requiresLoginForNonSale = !session && listing.listingType !== 'SELL';
 
@@ -57,7 +59,23 @@ export default async function CheckoutPage({ params }: { params: Params }) {
           </span>
         </div>
 
-        {unavailableForPurchase ? (
+        {adminBlocked ? (
+          <div className="max-w-xl space-y-4 rounded-2xl border border-brand-border bg-surface-subtle p-6">
+            <h2 className="text-base font-semibold text-foreground">
+              Tài khoản Quản trị viên không tham gia đặt mua
+            </h2>
+            <p className="text-sm text-ink-secondary">
+              Vai trò Quản trị viên chỉ dùng để điều hành đơn hàng, giải ngân và
+              kiểm duyệt trên sàn.
+            </p>
+            <Link
+              href="/admin"
+              className="inline-block rounded-xl bg-nocturne px-4 py-2 text-xs font-semibold text-surface hover:bg-brand"
+            >
+              Về trang Quản trị
+            </Link>
+          </div>
+        ) : unavailableForPurchase ? (
           <div className="max-w-xl space-y-4 rounded-2xl border border-warning-border bg-warning-soft/40 p-6">
             <h2 className="text-base font-semibold text-foreground">
               Tin đăng này hiện không thể đặt hẹn

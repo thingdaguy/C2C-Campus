@@ -40,11 +40,12 @@ export async function seedUsers(tx: Prisma.TransactionClient) {
         status: user.status,
         passwordHash: defaultPasswordHash,
         isVerified: true,
-        freeListingQuota: 5,
-        walletBalance: user.role === 'STUDENT' ? 150000 : 0,
-        bankId: 'MB',
-        bankAccountNo: `0900${user.studentCode.slice(-6)}`,
-        bankAccountName,
+        freeListingQuota: user.role === 'ADMIN' ? 0 : 5,
+        walletBalance: user.role === 'ADMIN' ? 0 : 150000,
+        bankId: user.role === 'ADMIN' ? null : 'MB',
+        bankAccountNo:
+          user.role === 'ADMIN' ? null : `0900${user.studentCode.slice(-6)}`,
+        bankAccountName: user.role === 'ADMIN' ? null : bankAccountName,
       },
       create: {
         id: user.id,
@@ -57,11 +58,12 @@ export async function seedUsers(tx: Prisma.TransactionClient) {
         status: user.status,
         passwordHash: defaultPasswordHash,
         isVerified: true,
-        freeListingQuota: 5,
-        walletBalance: user.role === 'STUDENT' ? 150000 : 0,
-        bankId: 'MB',
-        bankAccountNo: `0900${user.studentCode.slice(-6)}`,
-        bankAccountName,
+        freeListingQuota: user.role === 'ADMIN' ? 0 : 5,
+        walletBalance: user.role === 'ADMIN' ? 0 : 150000,
+        bankId: user.role === 'ADMIN' ? null : 'MB',
+        bankAccountNo:
+          user.role === 'ADMIN' ? null : `0900${user.studentCode.slice(-6)}`,
+        bankAccountName: user.role === 'ADMIN' ? null : bankAccountName,
       },
     });
   }

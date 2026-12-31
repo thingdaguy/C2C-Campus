@@ -12,6 +12,7 @@ import ListingGrid from '@/components/catalog/ListingGrid';
 import { prisma } from '@/lib/prisma';
 import { courseService } from '@/modules/courses/course.service';
 import { listingService } from '@/modules/listings/listing.service';
+import { isAdminRole } from '@/lib/auth/rbac';
 
 export const dynamic = 'force-dynamic';
 
@@ -54,13 +55,14 @@ export default async function SellerProfilePage({
       eduEmail: true,
       fullName: true,
       faculty: true,
+      role: true,
       trustScore: true,
       isVerified: true,
       createdAt: true,
     },
   });
 
-  if (!seller) {
+  if (!seller || isAdminRole(seller.role)) {
     notFound();
   }
 

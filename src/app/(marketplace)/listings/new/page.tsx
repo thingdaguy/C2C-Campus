@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
 import NewListingScreen from '@/components/screens/NewListingScreen';
+import { hasPermission } from '@/lib/auth/rbac';
 import { getSessionUser } from '@/lib/auth/session';
 import { prisma } from '@/lib/prisma';
 import { courseService } from '@/modules/courses/course.service';
@@ -11,6 +12,9 @@ export default async function Page() {
   const session = await getSessionUser();
   if (!session) {
     redirect('/login?next=/listings/new');
+  }
+  if (!hasPermission(session.role, 'marketplace:trade')) {
+    redirect('/admin');
   }
 
   const [points, courses, user] = await Promise.all([

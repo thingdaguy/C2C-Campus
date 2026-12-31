@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import { redirect } from 'next/navigation';
 import {
   ArrowUpRight,
   Wallet,
@@ -8,7 +7,7 @@ import {
   ShoppingBag,
   ShieldAlert,
 } from 'lucide-react';
-import { getSessionUser } from '@/lib/auth/session';
+import { requireAdminPage } from '@/lib/auth/session';
 import { adminService } from '@/modules/admin/admin.service';
 import {
   PageHeading,
@@ -31,8 +30,7 @@ import {
 export const dynamic = 'force-dynamic';
 
 export default async function Overview() {
-  const user = await getSessionUser();
-  if (user?.role !== 'ADMIN') redirect('/admin/moderation');
+  await requireAdminPage();
 
   const d = await adminService.overview();
   const totalOrders = d.orders.reduce((n, x) => n + x._count, 0);

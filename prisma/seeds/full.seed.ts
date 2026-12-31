@@ -133,6 +133,7 @@ export async function seedFullScaleData(prisma: PrismaClient) {
   }
 
   const allUsers = await prisma.studentUser.findMany({
+    where: { role: { in: ['STUDENT', 'MODERATOR'] } },
     select: { id: true, faculty: true, studentCode: true, fullName: true, bankId: true, bankAccountNo: true, bankAccountName: true },
   });
   const allCourses = await prisma.course.findMany();

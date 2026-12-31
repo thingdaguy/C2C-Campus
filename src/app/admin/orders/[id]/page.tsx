@@ -1,10 +1,10 @@
 import Link from 'next/link';
-import { notFound, redirect } from 'next/navigation';
+import { notFound } from 'next/navigation';
 import {
   getDisputeDeadline,
   isPastDisputeWindow,
 } from '@/config/order-status.config';
-import { getSessionUser } from '@/lib/auth/session';
+import { requireAdminPage } from '@/lib/auth/session';
 import { adminService } from '@/modules/admin/admin.service';
 import { OrderResolutionPanel } from '@/components/admin/OrderResolutionPanel';
 import {
@@ -21,8 +21,7 @@ export default async function OrderDetail({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const user = await getSessionUser();
-  if (user?.role !== 'ADMIN') redirect('/admin/moderation');
+  await requireAdminPage();
   const order = await adminService.order((await params).id);
   if (!order) notFound();
 

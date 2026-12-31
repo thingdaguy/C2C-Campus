@@ -1,8 +1,10 @@
 import { SignJWT, jwtVerify } from 'jose';
 import { cookies, headers } from 'next/headers';
-import { prisma } from '@/lib/prisma';
+import { redirect } from 'next/navigation';
 import { AppError } from '@/lib/http/api-response';
+import { prisma } from '@/lib/prisma';
 import type { UserRole } from '@/types/enums';
+import { hasPermission, isAdminRole, type Permission } from './rbac';
 
 export const SESSION_COOKIE_NAME = 'campus_session';
 
@@ -129,6 +131,38 @@ export async function requireRole(
       'Bạn không có quyền thực hiện thao tác này.',
       'FORBIDDEN',
     );
+  }
+  return user;
+}
+
+export async function requirePermission(
+  permission: Permission,
+  ipAddress = '127.0.0.1',
+  errorMessage?: string,
+): Promise<SessionPayload> {
+  const user = await requireAuth();
+  if (!hasPermission(user.role, permission)) {
+    await prisma.securityAuditLog.create({
+      data: {
+        userId: user.userId,
+        action: `FORBIDDEN_PERMISSION:${permission}:${user.role}`,
+        ipAddress,
+        riskLevel: permission.startsWith('admin:') ? 'HIGH' : 'LOW',
+      },
+    });
+    throw new AppError(
+      403,
+      errorMessage ?? 'Bạn không có quyền thực hiện thao tác này.',
+      'FORBIDDEN',
+    );
+  }
+  return user;
+}
+
+export async function requireAdminPage(): Promise<SessionPayload> {
+  const user = await getSessionUser();
+  if (!user || !isAdminRole(user.role)) {
+    redirect('/admin/moderation');
   }
   return user;
 }

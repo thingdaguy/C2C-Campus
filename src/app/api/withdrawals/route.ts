@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { MIN_WITHDRAWAL_AMOUNT } from '@/config/campus.config';
-import { requireAuth } from '@/lib/auth/session';
+import { requirePermission } from '@/lib/auth/session';
 import { AppError, handleApiError, ok } from '@/lib/http/api-response';
 import { createWithdrawalRequest } from '@/modules/withdrawals/withdrawal.service';
 
@@ -19,7 +19,11 @@ const withdrawalSchema = z.object({
 
 export async function POST(req: Request) {
   try {
-    const session = await requireAuth();
+    const session = await requirePermission(
+      'marketplace:trade',
+      req.headers.get('x-forwarded-for')?.split(',')[0] || '127.0.0.1',
+      'Quản trị viên không thực hiện rút tiền người bán.',
+    );
     const body = await req.json();
     const parsed = withdrawalSchema.safeParse(body);
     if (!parsed.success) {

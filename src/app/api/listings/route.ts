@@ -1,4 +1,4 @@
-import { requireAuth } from '@/lib/auth/session';
+import { requirePermission } from '@/lib/auth/session';
 import { AppError, handleApiError, ok } from '@/lib/http/api-response';
 import {
   CATALOG_PAGE_SIZE,
@@ -30,7 +30,11 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   try {
-    const session = await requireAuth();
+    const session = await requirePermission(
+      'marketplace:trade',
+      req.headers.get('x-forwarded-for')?.split(',')[0] || '127.0.0.1',
+      'Tài khoản Quản trị viên chỉ điều hành sàn, không đăng bán sản phẩm.',
+    );
     const body = await req.json();
     const parsed = createListingSchema.safeParse(body);
     if (!parsed.success) {

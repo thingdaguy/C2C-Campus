@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
+import { hasPermission } from '@/lib/auth/rbac';
 import { getSessionUser } from '@/lib/auth/session';
 import { AppError, handleApiError, ok } from '@/lib/http/api-response';
 import { getPlatformVietQrUrl, signOrderPayload } from '@/lib/payment/vietqr';
@@ -23,6 +24,13 @@ const createOrderSchema = z.object({
 export async function POST(req: Request) {
   try {
     const session = await getSessionUser();
+    if (session && !hasPermission(session.role, 'marketplace:trade')) {
+      throw new AppError(
+        403,
+        'Tài khoản Quản trị viên không tham gia đặt mua sản phẩm trên sàn.',
+        'FORBIDDEN',
+      );
+    }
     const body = await req.json();
     const parsed = createOrderSchema.safeParse(body);
     if (!parsed.success) {

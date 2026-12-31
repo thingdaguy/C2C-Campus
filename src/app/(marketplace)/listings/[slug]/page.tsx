@@ -14,6 +14,10 @@ import {
   HCMUTE_CAMPUS_ADDRESS,
 } from '@/config/campus.config';
 import { LISTING_STATUS_LABELS } from '@/config/order-status.config';
+import {
+  canModerateListings,
+  canTradeOnMarketplace,
+} from '@/lib/auth/rbac';
 import type { ItemCondition, ListingType } from '@/types/enums';
 
 type Params = Promise<{ slug: string }>;
@@ -67,8 +71,8 @@ export default async function ListingDetailPage({
     getSessionUser(),
   ]);
   const isOwner = session?.userId === listing.sellerId;
-  const isModeratorOrAdmin =
-    session?.role === 'ADMIN' || session?.role === 'MODERATOR';
+  const isModeratorOrAdmin = canModerateListings(session?.role);
+  const canTrade = canTradeOnMarketplace(session?.role);
 
   const listingPoints = allMeetingPoints.filter((mp) =>
     listing.meetingPointIds.includes(mp.id),
@@ -280,33 +284,46 @@ export default async function ListingDetailPage({
                   </>
                 ) : (
                   <>
-                    {listing.status === 'ACTIVE' ? (
-                      <Link
-                        href={`/checkout/${listing.id}`}
-                        className="block w-full rounded-xl bg-nocturne px-4 py-3 text-center text-sm font-semibold text-surface transition-colors duration-150 hover:bg-brand"
-                      >
-                        Đặt hẹn và thanh toán
-                      </Link>
-                    ) : (
-                      <div className="rounded-xl border border-warning-border bg-warning-soft px-4 py-3 text-center text-xs font-semibold text-warning">
-                        Sản phẩm hiện ở trạng thái:{' '}
-                        {LISTING_STATUS_LABELS[listing.status] ?? listing.status}
+                    {!canTrade ? (
+                      <div className="rounded-xl border border-brand-border bg-surface-subtle p-4 text-xs leading-relaxed text-ink-secondary">
+                        Bạn đang đăng nhập bằng tài khoản{' '}
+                        <strong className="text-foreground">
+                          Quản trị viên
+                        </strong>{' '}
+                        (chỉ điều hành sàn, không tham gia mua/bán).
                       </div>
+                    ) : (
+                      <>
+                        {listing.status === 'ACTIVE' ? (
+                          <Link
+                            href={`/checkout/${listing.id}`}
+                            className="block w-full rounded-xl bg-nocturne px-4 py-3 text-center text-sm font-semibold text-surface transition-colors duration-150 hover:bg-brand"
+                          >
+                            Đặt hẹn và thanh toán
+                          </Link>
+                        ) : (
+                          <div className="rounded-xl border border-warning-border bg-warning-soft px-4 py-3 text-center text-xs font-semibold text-warning">
+                            Sản phẩm hiện ở trạng thái:{' '}
+                            {LISTING_STATUS_LABELS[listing.status] ??
+                              listing.status}
+                          </div>
+                        )}
+                        <AddToCartButton
+                          item={{
+                            listingId: listing.id,
+                            slug: listing.slug,
+                            title: listing.title,
+                            courseCode: listing.courseCode,
+                            price: listing.price,
+                          }}
+                        />
+                        <ListingChatDrawer
+                          listingId={listing.id}
+                          listingSlug={listing.slug}
+                          currentUserId={session?.userId ?? null}
+                        />
+                      </>
                     )}
-                    <AddToCartButton
-                      item={{
-                        listingId: listing.id,
-                        slug: listing.slug,
-                        title: listing.title,
-                        courseCode: listing.courseCode,
-                        price: listing.price,
-                      }}
-                    />
-                    <ListingChatDrawer
-                      listingId={listing.id}
-                      listingSlug={listing.slug}
-                      currentUserId={session?.userId ?? null}
-                    />
                     {isModeratorOrAdmin && (
                       <Link
                         href="/admin/moderation"

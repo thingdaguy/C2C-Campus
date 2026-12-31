@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { requireAuth } from '@/lib/auth/session';
+import { isAdminRole } from '@/lib/auth/rbac';
+import { requireAuth, requirePermission } from '@/lib/auth/session';
 import { AppError, handleApiError, ok } from '@/lib/http/api-response';
 import { prisma } from '@/lib/prisma';
 
@@ -12,8 +13,37 @@ const bankSchema = z.object({
 export async function GET() {
   try {
     const session = await requireAuth();
+    const user = await prisma.studentUser.findUniqueOrThrow({
+      where: { id: session.userId },
+      select: {
+        id: true,
+        studentCode: true,
+        eduEmail: true,
+        fullName: true,
+        faculty: true,
+        trustScore: true,
+        role: true,
+        freeListingQuota: true,
+        walletBalance: true,
+        bankId: true,
+        bankAccountNo: true,
+        bankAccountName: true,
+      },
+    });
+
+    if (isAdminRole(user.role)) {
+      return ok({
+        user,
+        listings: [],
+        buyOrders: [],
+        sellOrders: [],
+        withdrawals: [],
+        walletTransactions: [],
+        quotaPurchases: [],
+      });
+    }
+
     const [
-      user,
       listings,
       buyOrders,
       sellOrders,
@@ -21,23 +51,6 @@ export async function GET() {
       walletTransactions,
       quotaPurchases,
     ] = await Promise.all([
-      prisma.studentUser.findUniqueOrThrow({
-        where: { id: session.userId },
-        select: {
-          id: true,
-          studentCode: true,
-          eduEmail: true,
-          fullName: true,
-          faculty: true,
-          trustScore: true,
-          role: true,
-          freeListingQuota: true,
-          walletBalance: true,
-          bankId: true,
-          bankAccountNo: true,
-          bankAccountName: true,
-        },
-      }),
       prisma.listing.findMany({
         where: { sellerId: session.userId },
         orderBy: { createdAt: 'desc' },
@@ -108,7 +121,11 @@ export async function GET() {
 
 export async function PATCH(req: Request) {
   try {
-    const session = await requireAuth();
+    const session = await requirePermission(
+      'marketplace:trade',
+      req.headers.get('x-forwarded-for')?.split(',')[0] || '127.0.0.1',
+      'Quản trị viên không thiết lập tài khoản ngân hàng người bán.',
+    );
     const body = await req.json();
     const parsed = bankSchema.safeParse(body);
     if (!parsed.success) {

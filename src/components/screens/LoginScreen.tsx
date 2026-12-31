@@ -6,6 +6,7 @@ import Navbar from '@/components/layout/Navbar';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { getDefaultLandingPath } from '@/lib/auth/rbac';
 
 export default function LoginPage() {
   const [eduEmail, setEduEmail] = useState('');
@@ -49,9 +50,7 @@ export default function LoginPage() {
         !next.startsWith('//') &&
         !next.includes('\\')
           ? next
-          : json.data?.user?.role === 'ADMIN'
-            ? '/admin'
-            : '/';
+          : getDefaultLandingPath(json.data?.user?.role);
 
       window.location.assign(target);
     } catch {

@@ -25,7 +25,7 @@
       "id": "ord-02",
       "orderCode": "UTE-2026-0002",
       "buyerId": "usr-03",
-      "sellerId": "usr-01",
+      "sellerId": "usr-04",
       "meetingPointId": "mp-dorm-a",
       "items": [
         {
@@ -88,7 +88,7 @@
       "id": "ord-05",
       "orderCode": "UTE-2026-0005",
       "buyerId": "usr-03",
-      "sellerId": "usr-01",
+      "sellerId": "usr-04",
       "meetingPointId": "mp-library",
       "items": [
         {
@@ -108,7 +108,7 @@
     {
       "id": "ord-06",
       "orderCode": "UTE-2026-0006",
-      "buyerId": "usr-01",
+      "buyerId": "usr-04",
       "sellerId": "usr-05",
       "meetingPointId": "mp-dorm-b",
       "items": [
@@ -192,7 +192,7 @@
     {
       "id": "ord-10",
       "orderCode": "UTE-2026-0010",
-      "buyerId": "usr-01",
+      "buyerId": "usr-04",
       "sellerId": "usr-05",
       "meetingPointId": "mp-dorm-a",
       "items": [
@@ -287,7 +287,7 @@
       "id": "rev-02",
       "orderId": "ord-02",
       "reviewerId": "usr-03",
-      "targetUserId": "usr-01",
+      "targetUserId": "usr-04",
       "rating": 5,
       "comment": "Trao đổi nhanh gọn tại KTX Khu A, ghi chú môn Học máy rất dễ hiểu.",
       "createdAt": "2026-03-03T15:10:00.000Z"
@@ -296,7 +296,7 @@
       "id": "rev-03",
       "orderId": "ord-05",
       "reviewerId": "usr-03",
-      "targetUserId": "usr-01",
+      "targetUserId": "usr-04",
       "rating": 5,
       "comment": "Cảm ơn bạn đã chia sẻ tài liệu lab AWS miễn phí cho sinh viên khóa sau!",
       "createdAt": "2026-03-06T12:00:00.000Z"

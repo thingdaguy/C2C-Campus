@@ -1,3 +1,4 @@
+import { hasPermission } from '@/lib/auth/rbac';
 import { requireAuth } from '@/lib/auth/session';
 import { AppError, handleApiError, ok } from '@/lib/http/api-response';
 import {
@@ -25,6 +26,13 @@ export async function POST(req: Request) {
     const parsedDiscriminated = createThreadSchema.safeParse(body);
     if (parsedDiscriminated.success) {
       if (parsedDiscriminated.data.type === 'LISTING') {
+        if (!hasPermission(session.role, 'marketplace:trade')) {
+          throw new AppError(
+            403,
+            'Quản trị viên vui lòng nhắn hỗ trợ qua trang Quản trị.',
+            'FORBIDDEN',
+          );
+        }
         const thread = await chatService.openOrCreateThread(
           parsedDiscriminated.data.listingId,
           session.userId,
@@ -47,6 +55,14 @@ export async function POST(req: Request) {
         400,
         parsedDiscriminated.error.issues[0]?.message ?? 'Dữ liệu không hợp lệ.',
         'VALIDATION_ERROR',
+      );
+    }
+
+    if (!hasPermission(session.role, 'marketplace:trade')) {
+      throw new AppError(
+        403,
+        'Quản trị viên vui lòng nhắn hỗ trợ qua trang Quản trị.',
+        'FORBIDDEN',
       );
     }
 

@@ -33,7 +33,7 @@
   {
     "id": "lst-02",
     "slug": "giao-trinh-hoc-may-co-ban-va-nang-cao-male431984",
-    "sellerId": "usr-01",
+    "sellerId": "usr-04",
     "courseCode": "MALE431984",
     "category": "TEXTBOOK",
     "title": "Giáo trình Học máy & Deep Learning cơ bản (MALE431984)",
@@ -128,7 +128,7 @@
   {
     "id": "lst-05",
     "slug": "tai-lieu-lab-aws-va-docker-clco332779-free",
-    "sellerId": "usr-01",
+    "sellerId": "usr-04",
     "courseCode": "CLCO332779",
     "category": "TEXTBOOK",
     "title": "Tập bài giảng & Lab AWS/Docker Điện toán đám mây (Tặng miễn phí)",

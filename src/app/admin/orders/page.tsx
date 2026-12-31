@@ -1,6 +1,5 @@
 import Link from 'next/link';
-import { redirect } from 'next/navigation';
-import { getSessionUser } from '@/lib/auth/session';
+import { requireAdminPage } from '@/lib/auth/session';
 import { adminService } from '@/modules/admin/admin.service';
 import { adminQuerySchema } from '@/modules/admin/admin.schema';
 import {
@@ -19,8 +18,7 @@ export default async function Orders({
 }: {
   searchParams: Promise<Record<string, string>>;
 }) {
-  const user = await getSessionUser();
-  if (user?.role !== 'ADMIN') redirect('/admin/moderation');
+  await requireAdminPage();
   const query = adminQuerySchema.parse(await searchParams);
   const { rows, total } = await adminService.orders(query);
   return (

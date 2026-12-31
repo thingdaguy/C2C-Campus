@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import { z } from 'zod';
 import { LISTING_QUOTA_PRICE_VND } from '@/config/campus.config';
-import { requireAuth } from '@/lib/auth/session';
+import { requirePermission } from '@/lib/auth/session';
 import { AppError, handleApiError, ok } from '@/lib/http/api-response';
 import { getPlatformVietQrUrl } from '@/lib/payment/vietqr';
 import { prisma } from '@/lib/prisma';
@@ -13,7 +13,11 @@ const quotaPurchaseSchema = z.object({
 
 export async function GET() {
   try {
-    const session = await requireAuth();
+    const session = await requirePermission(
+      'marketplace:trade',
+      '127.0.0.1',
+      'Quản trị viên không mua lượt đăng bài.',
+    );
     const [user, purchases] = await Promise.all([
       prisma.studentUser.findUniqueOrThrow({
         where: { id: session.userId },
@@ -38,7 +42,11 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
-    const session = await requireAuth();
+    const session = await requirePermission(
+      'marketplace:trade',
+      req.headers.get('x-forwarded-for')?.split(',')[0] || '127.0.0.1',
+      'Quản trị viên không mua lượt đăng bài.',
+    );
     const body = await req.json();
     const parsed = quotaPurchaseSchema.safeParse(body);
     if (!parsed.success) {
