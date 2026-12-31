@@ -27,6 +27,7 @@ export default async function AdminMessagesPage({
         initialThreads={threads}
         currentUserId={user.userId}
         initialThreadId={sp.threadId}
+        mode="ADMIN"
       />
     </>
   );

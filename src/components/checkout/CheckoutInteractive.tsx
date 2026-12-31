@@ -47,23 +47,6 @@ interface CreatedOrderState {
 const TIME_SLOTS = ['09:30', '14:30', '17:00'] as const;
 type TimeSlot = (typeof TIME_SLOTS)[number];
 
-const ALL_PAYMENT_OPTIONS: Array<{
-  method: PaymentMethod;
-  label: string;
-  desc: string;
-}> = [
-  {
-    method: 'VIETQR',
-    label: 'Chuyển khoản VietQR',
-    desc: 'Quét mã QR và giữ nguyên nội dung chuyển khoản (xác nhận tự động qua SePay).',
-  },
-  {
-    method: 'DIRECT_SWAP',
-    label: 'Đổi trực tiếp',
-    desc: 'Trao đổi ngang giá tại điểm hẹn có kiểm tra QR.',
-  },
-];
-
 function buildMeetupIso(slot: TimeSlot): string {
   const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000);
   const [hh, mm] = slot.split(':').map(Number);
@@ -85,7 +68,26 @@ export function CheckoutInteractive({
   const defaultPoint =
     meetingPoints.find((mp) => mp.isActive) ?? meetingPoints[0] ?? null;
 
-  const allowedPaymentOptions = ALL_PAYMENT_OPTIONS.filter((opt) => {
+  const paymentOptions = [
+    {
+      method: 'VIETQR' as PaymentMethod,
+      label: 'Chuyển khoản VietQR',
+      desc: 'Quét mã QR và giữ nguyên nội dung chuyển khoản (xác nhận tự động qua SePay).',
+    },
+    {
+      method: 'DIRECT_SWAP' as PaymentMethod,
+      label:
+        listing.listingType === 'FREE_SHARE'
+          ? 'Nhận tặng miễn phí tại điểm hẹn'
+          : 'Đổi trực tiếp',
+      desc:
+        listing.listingType === 'FREE_SHARE'
+          ? 'Xác nhận lịch hẹn nhận đồ miễn phí (0 ₫) và lấy mã QR Check-in.'
+          : 'Trao đổi ngang giá tại điểm hẹn có kiểm tra QR.',
+    },
+  ];
+
+  const allowedPaymentOptions = paymentOptions.filter((opt) => {
     if (!isLoggedIn && opt.method !== 'VIETQR') return false;
     if (listing.listingType === 'SELL') return opt.method !== 'DIRECT_SWAP';
     return opt.method === 'DIRECT_SWAP';
@@ -443,7 +445,7 @@ export function CheckoutInteractive({
 
   const selectedPaymentOption =
     allowedPaymentOptions.find((opt) => opt.method === paymentMethod) ??
-    ALL_PAYMENT_OPTIONS[0];
+    paymentOptions[0];
   const hasNotes = listing.category === 'TEXTBOOK' ? listing.hasNotes : false;
 
   const locationSummary = isOutsideCampus
@@ -459,7 +461,13 @@ export function CheckoutInteractive({
         <ol className="grid grid-cols-1 gap-2 border-b border-brand-border pb-5 sm:grid-cols-3">
           {[
             { num: 1 as const, title: 'Điểm hẹn & Giờ' },
-            { num: 2 as const, title: 'Thanh toán VietQR' },
+            {
+              num: 2 as const,
+              title:
+                listing.listingType === 'SELL'
+                  ? 'Thanh toán VietQR'
+                  : 'Xác nhận giao nhận',
+            },
             { num: 3 as const, title: 'QR Check-in & Nhận đồ' },
           ].map((item) => {
             const active = step === item.num;
