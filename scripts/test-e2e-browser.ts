@@ -249,7 +249,7 @@ async function run() {
     }
 
     // -----------------------------------------------------------------------
-    // 6. Edge Cases: SOLD listing checkout, Guest non-SELL checkout, /map filter, /admin/messages
+    // 6. Edge Cases: SOLD listing checkout, Guest non-SELL checkout, / filter & /map 404
     // -----------------------------------------------------------------------
     {
       const [soldListing, swapOrFree] = await Promise.all([
@@ -279,18 +279,134 @@ async function run() {
           .waitFor({ state: 'visible', timeout: 5000 });
       }
 
-      await page.goto(`${BASE_URL}/map`, { waitUntil: 'load' });
-      await page.getByRole('button', { name: /Thư viện/ }).click();
+      const mapRes = await page.goto(`${BASE_URL}/map`, {
+        waitUntil: 'domcontentloaded',
+      });
+      assert(
+        mapRes?.status() === 404,
+        `Expected /map to return 404 after removal, got ${mapRes?.status()}`,
+      );
+
+      await page.goto(`${BASE_URL}/`, { waitUntil: 'load' });
       await Promise.all([
-        page.waitForURL((u) => u.searchParams.has('meetingPointId'), {
+        page.waitForURL((u) => u.searchParams.get('category') === 'TEXTBOOK', {
           waitUntil: 'domcontentloaded',
           timeout: 10000,
         }),
-        page.getByRole('link', { name: /Xem tin đăng tại/ }).click(),
+        page.getByRole('link', { name: 'Giáo trình', exact: true }).click(),
       ]);
 
       await ctx.close();
-      console.log('✓ Test 6: SOLD checkout guard, Guest non-SELL guard, and /map filter verified');
+      console.log('✓ Test 6: SOLD/non-SELL guards, /map 404, and home filter verified');
+    }
+
+    // -----------------------------------------------------------------------
+    // 7. RBAC Admin Isolation, Seller Profile Direct Chat, & Seller Listing Order View
+    // -----------------------------------------------------------------------
+    {
+      const shotDir = process.env.E2E_SCREENSHOT_DIR;
+
+      // 7a. Admin isolation on /account & navbar
+      const adminCtx = await browser.newContext();
+      const adminPage = await adminCtx.newPage();
+      const adminErrors: string[] = [];
+      adminPage.on('pageerror', (e) => adminErrors.push(e.message));
+
+      await adminPage.goto(`${BASE_URL}/login`, { waitUntil: 'load' });
+      await Promise.all([
+        adminPage.waitForURL((u) => u.pathname.startsWith('/admin'), {
+          waitUntil: 'domcontentloaded',
+          timeout: 20000,
+        }),
+        adminPage.getByRole('button', { name: 'Admin Demo' }).click(),
+      ]);
+
+      await adminPage.goto(`${BASE_URL}/account`, { waitUntil: 'networkidle' });
+      await adminPage
+        .getByText('Tài khoản điều hành hệ thống')
+        .waitFor({ state: 'visible', timeout: 5000 });
+      const adminBody = await adminPage.locator('main').innerText();
+      assert(
+        !adminBody.includes('Rút tiền về ngân hàng'),
+        'Admin /account must NOT show seller bank withdrawal UI',
+      );
+      assert(
+        !adminBody.includes('Chat với Admin'),
+        'Admin /account must NOT show self-chat button',
+      );
+      assert(
+        !adminBody.includes('Mua thêm lượt đăng tin'),
+        'Admin /account must NOT show listing quota purchase UI',
+      );
+      const headerText = await adminPage.locator('header').innerText();
+      assert(
+        headerText.includes('Quản trị') && !headerText.includes('Đăng tin'),
+        `Expected Admin header with Quản trị and without Đăng tin, got: ${headerText}`,
+      );
+      if (shotDir) {
+        await adminPage.screenshot({
+          path: `${shotDir}/e2e_admin_account.png`,
+          fullPage: true,
+        });
+      }
+      assert(adminErrors.length === 0, `Admin page errors: ${adminErrors.join('; ')}`);
+      await adminCtx.close();
+
+      // 7b. Student visits seller profile chat + own /account?tab=listings order management
+      const stuCtx = await browser.newContext();
+      const stuPage = await stuCtx.newPage();
+      const stuErrors: string[] = [];
+      stuPage.on('pageerror', (e) => stuErrors.push(e.message));
+
+      await stuPage.goto(`${BASE_URL}/login`, { waitUntil: 'load' });
+      await Promise.all([
+        stuPage.waitForURL((u) => u.pathname === '/', {
+          waitUntil: 'domcontentloaded',
+          timeout: 20000,
+        }),
+        stuPage.getByRole('button', { name: 'Sinh viên Demo' }).click(),
+      ]);
+
+      await stuPage.goto(`${BASE_URL}/sellers/24111407`, { waitUntil: 'load' });
+      const chatBtn = stuPage.getByRole('button', {
+        name: /Nhắn tin với người bán/,
+      });
+      await chatBtn.waitFor({ state: 'visible', timeout: 5000 });
+      await chatBtn.click();
+      await stuPage
+        .getByRole('dialog', { name: 'Hộp chat với người bán' })
+        .waitFor({ state: 'visible', timeout: 5000 });
+      if (shotDir) {
+        await stuPage.screenshot({
+          path: `${shotDir}/e2e_seller_profile_chat.png`,
+          fullPage: true,
+        });
+      }
+      await stuPage.getByRole('button', { name: 'Đóng hộp chat' }).click();
+
+      await stuPage.goto(`${BASE_URL}/account?tab=listings`, {
+        waitUntil: 'networkidle',
+      });
+      await stuPage
+        .getByRole('heading', { name: /Tin đăng của bạn/ })
+        .waitFor({ state: 'visible', timeout: 5000 });
+      const listingsText = await stuPage.locator('main').innerText();
+      assert(
+        listingsText.includes('đơn đặt') ||
+          listingsText.includes('Chưa có người đặt hẹn') ||
+          listingsText.includes('Bạn chưa đăng tin nào'),
+        'Expected seller /account?tab=listings order status indicator',
+      );
+      if (shotDir) {
+        await stuPage.screenshot({
+          path: `${shotDir}/e2e_account_listings.png`,
+          fullPage: true,
+        });
+      }
+
+      assert(stuErrors.length === 0, `Student page errors: ${stuErrors.join('; ')}`);
+      await stuCtx.close();
+      console.log('✓ Test 7: Admin /account isolation, seller chat button, and seller listings order management verified');
     }
 
     console.log('\nALL REAL BROWSER E2E TESTS PASSED!');
