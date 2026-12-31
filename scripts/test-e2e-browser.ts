@@ -219,17 +219,21 @@ async function run() {
       const ctx = await browser.newContext();
       const page = await ctx.newPage();
       await page.goto(`${BASE_URL}/checkout/${targetListing.id}`, {
-        waitUntil: 'domcontentloaded',
+        waitUntil: 'load',
       });
       await page.fill('input[placeholder="Nguyễn Văn A"]', 'Khách E2E Browser');
       await page.fill('input[placeholder="090xxxxxxx"]', '0909111222');
       await page.getByRole('button', { name: /Tiếp tục chọn thanh toán/ }).click();
+      const createBtn = page.getByRole('button', {
+        name: /Tạo đơn hàng & Lấy mã thanh toán/,
+      });
+      await createBtn.waitFor({ state: 'visible', timeout: 10000 });
 
       const [orderResp] = await Promise.all([
         page.waitForResponse(
           (r) => r.url().includes('/api/orders') && r.request().method() === 'POST',
         ),
-        page.getByRole('button', { name: /Tạo đơn hàng & Lấy mã thanh toán/ }).click(),
+        createBtn.click(),
       ]);
       assert(
         orderResp.status() === 201,
@@ -275,7 +279,7 @@ async function run() {
           .waitFor({ state: 'visible', timeout: 5000 });
       }
 
-      await page.goto(`${BASE_URL}/map`, { waitUntil: 'domcontentloaded' });
+      await page.goto(`${BASE_URL}/map`, { waitUntil: 'load' });
       await page.getByRole('button', { name: /Thư viện/ }).click();
       await Promise.all([
         page.waitForURL((u) => u.searchParams.has('meetingPointId'), {

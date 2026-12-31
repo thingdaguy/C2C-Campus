@@ -12,6 +12,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [activeDemo, setActiveDemo] = useState<string | null>(null);
 
   async function performLogin(emailValue: string, passwordValue: string) {
     setError(null);
@@ -37,6 +38,7 @@ export default function LoginPage() {
             `Đăng nhập thất bại (HTTP ${res.status}). Vui lòng kiểm tra lại.`,
         );
         setLoading(false);
+        setActiveDemo(null);
         return;
       }
 
@@ -55,15 +57,18 @@ export default function LoginPage() {
     } catch {
       setError('Không thể kết nối máy chủ.');
       setLoading(false);
+      setActiveDemo(null);
     }
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    setActiveDemo(null);
     await performLogin(eduEmail, password);
   }
 
   async function loginDemo(email: string) {
+    setActiveDemo(email);
     setEduEmail(email);
     setPassword('Campus@2026');
     await performLogin(email, 'Campus@2026');
@@ -170,7 +175,9 @@ export default function LoginPage() {
                   disabled={loading}
                   onClick={() => void loginDemo('23145032@student.hcmute.edu.vn')}
                 >
-                  Sinh viên Demo
+                  {activeDemo === '23145032@student.hcmute.edu.vn'
+                    ? 'Đang đăng nhập…'
+                    : 'Sinh viên Demo'}
                 </Button>
                 <Button
                   type="button"
@@ -179,7 +186,9 @@ export default function LoginPage() {
                   disabled={loading}
                   onClick={() => void loginDemo('22110101@student.hcmute.edu.vn')}
                 >
-                  Admin Demo
+                  {activeDemo === '22110101@student.hcmute.edu.vn'
+                    ? 'Đang đăng nhập…'
+                    : 'Admin Demo'}
                 </Button>
               </div>
             </div>
