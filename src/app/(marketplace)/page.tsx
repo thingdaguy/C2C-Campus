@@ -4,7 +4,6 @@ import {
   ArrowRight,
   ArrowUpRight,
   BookOpen,
-  MapPin,
   ShieldCheck,
 } from 'lucide-react';
 import Navbar from '@/components/layout/Navbar';
@@ -83,13 +82,6 @@ export default async function HomePage({
                 >
                   Khám phá tin đăng
                   <ArrowUpRight size={17} />
-                </Link>
-                <Link
-                  href="/map"
-                  className="inline-flex min-h-11 items-center gap-2 px-3 text-sm font-semibold text-brand"
-                >
-                  <MapPin size={17} />
-                  Tìm điểm hẹn
                 </Link>
               </div>
             </div>
