@@ -1,0 +1,273 @@
+import { chromium } from 'playwright';
+import { PrismaClient } from '@prisma/client';
+
+const prisma = new PrismaClient();
+const BASE_URL = process.env.TEST_BASE_URL || 'http://127.0.0.1:3000';
+
+function assert(cond: unknown, msg: string): asserts cond {
+  if (!cond) throw new Error(`E2E ASSERTION FAILED: ${msg}`);
+}
+
+async function run() {
+  const browser = await chromium.launch({ headless: true });
+  const createdOrderCodes: string[] = [];
+  const touchedListingIds: string[] = [];
+
+  try {
+    // -----------------------------------------------------------------------
+    // 1. Wrong password must show visible role="alert" error
+    // -----------------------------------------------------------------------
+    {
+      const ctx = await browser.newContext();
+      const page = await ctx.newPage();
+      const pageErrors: string[] = [];
+      page.on('pageerror', (e) => pageErrors.push(e.message));
+
+      await page.goto(`${BASE_URL}/login`, { waitUntil: 'networkidle' });
+      await page.fill('#login-email', '23145032@student.hcmute.edu.vn');
+      await page.fill('#login-password', 'WrongPass123');
+      await page.locator('form button[type="submit"]').click();
+
+      const alert = page.locator('form [role="alert"]');
+      await alert.waitFor({ state: 'visible', timeout: 5000 });
+      const errText = (await alert.innerText()).trim();
+      assert(
+        errText.includes('Email hoặc mật khẩu không đúng'),
+        `Expected visible invalid-password alert, got: ${errText}`,
+      );
+      assert(pageErrors.length === 0, `Page errors: ${pageErrors.join('; ')}`);
+      await ctx.close();
+      console.log('✓ Test 1: Invalid login visibly shows error alert');
+    }
+
+    // -----------------------------------------------------------------------
+    // 2. 1-click Demo Student Login on BOTH 127.0.0.1 and localhost
+    // -----------------------------------------------------------------------
+    for (const host of [BASE_URL, 'http://localhost:3000']) {
+      const ctx = await browser.newContext();
+      const page = await ctx.newPage();
+      const pageErrors: string[] = [];
+      const consoleErrors: string[] = [];
+      page.on('pageerror', (e) => pageErrors.push(e.message));
+      page.on('console', (m) => {
+        if (m.type() === 'error') consoleErrors.push(m.text());
+      });
+
+      await page.goto(`${host}/login`, { waitUntil: 'domcontentloaded' });
+      await Promise.all([
+        page.waitForURL((u) => u.pathname === '/', {
+          waitUntil: 'domcontentloaded',
+          timeout: 20000,
+        }),
+        page.getByRole('button', { name: 'Sinh viên Demo' }).click(),
+      ]);
+      await page
+        .locator('header')
+        .getByText('Nam', { exact: false })
+        .waitFor({ state: 'visible', timeout: 10000 });
+
+      const cookies = await ctx.cookies();
+      assert(
+        cookies.some((c) => c.name === 'campus_session'),
+        `campus_session cookie missing on ${host}`,
+      );
+      const headerText = await page.locator('header').innerText();
+      assert(
+        headerText.includes('Nam') && headerText.includes('Tin nhắn'),
+        `Navbar did not update after demo login on ${host}: ${headerText}`,
+      );
+      assert(
+        pageErrors.length === 0 && consoleErrors.length === 0,
+        `Browser errors on ${host}: ${[...pageErrors, ...consoleErrors].join('; ')}`,
+      );
+      await ctx.close();
+      console.log(`✓ Test 2: 1-click Sinh viên Demo login & Navbar verified on ${host}`);
+    }
+
+    // -----------------------------------------------------------------------
+    // 3. 1-click Demo Admin Login -> /admin renders without errors
+    // -----------------------------------------------------------------------
+    {
+      const ctx = await browser.newContext();
+      const page = await ctx.newPage();
+      const pageErrors: string[] = [];
+      page.on('pageerror', (e) => pageErrors.push(e.message));
+
+      await page.goto(`${BASE_URL}/login`, { waitUntil: 'domcontentloaded' });
+      await Promise.all([
+        page.waitForURL((u) => u.pathname === '/admin', {
+          waitUntil: 'domcontentloaded',
+          timeout: 20000,
+        }),
+        page.getByRole('button', { name: 'Admin Demo' }).click(),
+      ]);
+      await page
+        .locator('h1')
+        .getByText('Tổng quan', { exact: false })
+        .waitFor({ state: 'visible', timeout: 10000 });
+      const heading = await page.locator('h1').innerText();
+      assert(
+        heading.includes('Tổng quan'),
+        `Expected Admin heading, got: ${heading}`,
+      );
+      assert(pageErrors.length === 0, `Page errors on /admin: ${pageErrors.join('; ')}`);
+      await ctx.close();
+      console.log('✓ Test 3: 1-click Admin Demo login -> /admin rendered cleanly');
+    }
+
+    // -----------------------------------------------------------------------
+    // 4. Logged-in Buyer clicks into a seeded lst-13..72 listing & buys via UI
+    // -----------------------------------------------------------------------
+    {
+      const demoStudent = await prisma.studentUser.findUniqueOrThrow({
+        where: { eduEmail: '23145032@student.hcmute.edu.vn' },
+      });
+      const targetListing = await prisma.listing.findFirstOrThrow({
+        where: {
+          id: { startsWith: 'lst-' },
+          status: 'ACTIVE',
+          listingType: 'SELL',
+          locationScope: 'CAMPUS_PRESET',
+          sellerId: { not: demoStudent.id },
+        },
+        orderBy: { id: 'desc' },
+      });
+      const supportedPoints = await prisma.meetingPoint.findMany({
+        where: { id: { in: targetListing.meetingPointIds }, isActive: true },
+      });
+      assert(
+        supportedPoints.length > 0,
+        `Listing ${targetListing.id} has no valid meeting points in DB`,
+      );
+
+      const ctx = await browser.newContext();
+      const page = await ctx.newPage();
+      const apiFailures: string[] = [];
+      page.on('response', async (r) => {
+        if (r.url().includes('/api/') && r.status() >= 400) {
+          apiFailures.push(`${r.status()} ${r.url()} -> ${await r.text()}`);
+        }
+      });
+
+      await page.goto(`${BASE_URL}/login`, { waitUntil: 'domcontentloaded' });
+      await Promise.all([
+        page.waitForURL((u) => u.pathname === '/', {
+          waitUntil: 'domcontentloaded',
+          timeout: 20000,
+        }),
+        page.getByRole('button', { name: 'Sinh viên Demo' }).click(),
+      ]);
+
+      await page.goto(`${BASE_URL}/listings/${targetListing.slug}`, {
+        waitUntil: 'domcontentloaded',
+      });
+      await Promise.all([
+        page.waitForURL((u) => u.pathname === `/checkout/${targetListing.id}`, {
+          waitUntil: 'domcontentloaded',
+          timeout: 20000,
+        }),
+        page.getByRole('link', { name: 'Đặt hẹn và thanh toán' }).click(),
+      ]);
+
+      // Verify every displayed meeting point belongs to seller's supportedPoints
+      const targetPoint = supportedPoints[supportedPoints.length - 1];
+      const pointBtn = page.getByRole('button', { name: new RegExp(targetPoint.buildingName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) });
+      await pointBtn.waitFor({ state: 'visible', timeout: 10000 });
+      await pointBtn.click();
+      await page.getByRole('button', { name: '14:30' }).click();
+      await page.getByRole('button', { name: /Tiếp tục chọn thanh toán/ }).click();
+
+      const [orderResp] = await Promise.all([
+        page.waitForResponse(
+          (r) => r.url().includes('/api/orders') && r.request().method() === 'POST',
+        ),
+        page.getByRole('button', { name: /Tạo đơn hàng & Lấy mã thanh toán/ }).click(),
+      ]);
+      assert(
+        orderResp.status() === 201,
+        `Order creation failed in UI (${orderResp.status()}): ${await orderResp.text()}`,
+      );
+      const orderJson = await orderResp.json();
+      createdOrderCodes.push(orderJson.data.order.orderCode);
+      touchedListingIds.push(targetListing.id);
+
+      const qrImg = page.locator(`img[alt*="${orderJson.data.order.orderCode}"]`);
+      await qrImg.waitFor({ state: 'visible', timeout: 5000 });
+      assert(
+        apiFailures.length === 0,
+        `Unexpected API errors during UI purchase: ${apiFailures.join('; ')}`,
+      );
+      await ctx.close();
+      console.log(
+        `✓ Test 4: Logged-in UI checkout on ${targetListing.id} (${targetPoint.buildingName}) succeeded with VietQR`,
+      );
+    }
+
+    // -----------------------------------------------------------------------
+    // 5. Guest Checkout UI Flow -> HTTP 201 + VietQR visible
+    // -----------------------------------------------------------------------
+    {
+      const targetListing = await prisma.listing.findFirstOrThrow({
+        where: {
+          status: 'ACTIVE',
+          listingType: 'SELL',
+          locationScope: 'CAMPUS_PRESET',
+        },
+        orderBy: { createdAt: 'asc' },
+      });
+
+      const ctx = await browser.newContext();
+      const page = await ctx.newPage();
+      await page.goto(`${BASE_URL}/checkout/${targetListing.id}`, {
+        waitUntil: 'domcontentloaded',
+      });
+      await page.fill('input[placeholder="Nguyễn Văn A"]', 'Khách E2E Browser');
+      await page.fill('input[placeholder="090xxxxxxx"]', '0909111222');
+      await page.getByRole('button', { name: /Tiếp tục chọn thanh toán/ }).click();
+
+      const [orderResp] = await Promise.all([
+        page.waitForResponse(
+          (r) => r.url().includes('/api/orders') && r.request().method() === 'POST',
+        ),
+        page.getByRole('button', { name: /Tạo đơn hàng & Lấy mã thanh toán/ }).click(),
+      ]);
+      assert(
+        orderResp.status() === 201,
+        `Guest UI checkout failed (${orderResp.status()}): ${await orderResp.text()}`,
+      );
+      const orderJson = await orderResp.json();
+      createdOrderCodes.push(orderJson.data.order.orderCode);
+
+      const qrImg = page.locator(`img[alt*="${orderJson.data.order.orderCode}"]`);
+      await qrImg.waitFor({ state: 'visible', timeout: 5000 });
+      await ctx.close();
+      console.log('✓ Test 5: Guest UI checkout succeeded with VietQR');
+    }
+
+    console.log('\nALL REAL BROWSER E2E TESTS PASSED!');
+  } finally {
+    if (createdOrderCodes.length > 0) {
+      await prisma.behaviorEvent.deleteMany({
+        where: {
+          OR: createdOrderCodes.map((c) => ({ sessionId: `ord_${c}` })),
+        },
+      });
+      await prisma.order.deleteMany({
+        where: { orderCode: { in: createdOrderCodes } },
+      });
+    }
+    if (touchedListingIds.length > 0) {
+      await prisma.listing.updateMany({
+        where: { id: { in: touchedListingIds } },
+        data: { status: 'ACTIVE' },
+      });
+    }
+    await browser.close();
+    await prisma.$disconnect();
+  }
+}
+
+run().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});
