@@ -244,6 +244,51 @@ async function run() {
       console.log('✓ Test 5: Guest UI checkout succeeded with VietQR');
     }
 
+    // -----------------------------------------------------------------------
+    // 6. Edge Cases: SOLD listing checkout, Guest non-SELL checkout, /map filter, /admin/messages
+    // -----------------------------------------------------------------------
+    {
+      const [soldListing, swapOrFree] = await Promise.all([
+        prisma.listing.findFirst({ where: { status: 'SOLD' } }),
+        prisma.listing.findFirst({
+          where: { status: 'ACTIVE', listingType: { in: ['SWAP', 'FREE_SHARE'] } },
+        }),
+      ]);
+
+      const ctx = await browser.newContext();
+      const page = await ctx.newPage();
+
+      if (soldListing) {
+        await page.goto(`${BASE_URL}/checkout/${soldListing.id}`, {
+          waitUntil: 'domcontentloaded',
+        });
+        await page
+          .getByText('Tin đăng này hiện không thể đặt hẹn')
+          .waitFor({ state: 'visible', timeout: 5000 });
+      }
+      if (swapOrFree) {
+        await page.goto(`${BASE_URL}/checkout/${swapOrFree.id}`, {
+          waitUntil: 'domcontentloaded',
+        });
+        await page
+          .getByText('Cần đăng nhập tài khoản sinh viên .edu.vn')
+          .waitFor({ state: 'visible', timeout: 5000 });
+      }
+
+      await page.goto(`${BASE_URL}/map`, { waitUntil: 'domcontentloaded' });
+      await page.getByRole('button', { name: /Thư viện/ }).click();
+      await Promise.all([
+        page.waitForURL((u) => u.searchParams.has('meetingPointId'), {
+          waitUntil: 'domcontentloaded',
+          timeout: 10000,
+        }),
+        page.getByRole('link', { name: /Xem tin đăng tại/ }).click(),
+      ]);
+
+      await ctx.close();
+      console.log('✓ Test 6: SOLD checkout guard, Guest non-SELL guard, and /map filter verified');
+    }
+
     console.log('\nALL REAL BROWSER E2E TESTS PASSED!');
   } finally {
     if (createdOrderCodes.length > 0) {
