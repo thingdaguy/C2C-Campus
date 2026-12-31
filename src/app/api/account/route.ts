@@ -62,6 +62,30 @@ export async function GET() {
           price: true,
           status: true,
           createdAt: true,
+          orderItems: {
+            orderBy: { order: { createdAt: 'desc' } },
+            take: 8,
+            select: {
+              order: {
+                select: {
+                  id: true,
+                  orderCode: true,
+                  status: true,
+                  totalAmount: true,
+                  meetupTime: true,
+                  meetupNote: true,
+                  customLocationLabel: true,
+                  buyerId: true,
+                  guestName: true,
+                  guestPhone: true,
+                  guestEmail: true,
+                  buyer: { select: { fullName: true, studentCode: true } },
+                  meetingPoint: { select: { buildingName: true } },
+                  payment: { select: { method: true, status: true } },
+                },
+              },
+            },
+          },
         },
       }),
       prisma.order.findMany({
@@ -69,6 +93,7 @@ export async function GET() {
         orderBy: { createdAt: 'desc' },
         include: {
           meetingPoint: true,
+          seller: { select: { id: true, fullName: true, studentCode: true } },
           items: { include: { listing: { select: { id: true, title: true, slug: true } } } },
           payment: { select: { method: true, status: true, qrPayload: true } },
           dispute: true,
@@ -83,7 +108,7 @@ export async function GET() {
         orderBy: { createdAt: 'desc' },
         include: {
           meetingPoint: true,
-          buyer: { select: { fullName: true, studentCode: true } },
+          buyer: { select: { id: true, fullName: true, studentCode: true } },
           items: { include: { listing: { select: { id: true, title: true, slug: true } } } },
           payment: { select: { method: true, status: true } },
           dispute: true,

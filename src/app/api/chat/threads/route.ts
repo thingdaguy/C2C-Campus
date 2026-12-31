@@ -40,6 +40,22 @@ export async function POST(req: Request) {
         return ok({ thread }, 201);
       }
 
+      if (parsedDiscriminated.data.type === 'DIRECT') {
+        if (!hasPermission(session.role, 'marketplace:trade')) {
+          throw new AppError(
+            403,
+            'Quản trị viên vui lòng nhắn hỗ trợ qua trang Quản trị.',
+            'FORBIDDEN',
+          );
+        }
+        const thread = await chatService.openOrCreateDirectThread({
+          actorId: session.userId,
+          partnerId: parsedDiscriminated.data.partnerId,
+          listingId: parsedDiscriminated.data.listingId,
+        });
+        return ok({ thread }, 201);
+      }
+
       const thread = await chatService.openOrCreateSupportThread({
         actorId: session.userId,
         actorRole: session.role,

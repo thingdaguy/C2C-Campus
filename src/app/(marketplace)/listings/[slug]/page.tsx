@@ -10,15 +10,19 @@ import { MeetupMapBox } from '@/components/detail/MeetupMapBox';
 import { courseService } from '@/modules/courses/course.service';
 import { listingService } from '@/modules/listings/listing.service';
 import { getSessionUser } from '@/lib/auth/session';
+import { prisma } from '@/lib/prisma';
 import {
   HCMUTE_CAMPUS_ADDRESS,
 } from '@/config/campus.config';
-import { LISTING_STATUS_LABELS } from '@/config/order-status.config';
+import {
+  LISTING_STATUS_LABELS,
+  ORDER_STATUS_LABELS,
+} from '@/config/order-status.config';
 import {
   canModerateListings,
   canTradeOnMarketplace,
 } from '@/lib/auth/rbac';
-import type { ItemCondition, ListingType } from '@/types/enums';
+import type { ItemCondition, ListingType, OrderStatus } from '@/types/enums';
 
 type Params = Promise<{ slug: string }>;
 
@@ -73,6 +77,31 @@ export default async function ListingDetailPage({
   const isOwner = session?.userId === listing.sellerId;
   const isModeratorOrAdmin = canModerateListings(session?.role);
   const canTrade = canTradeOnMarketplace(session?.role);
+  const ownerOrders = isOwner
+    ? await prisma.order.findMany({
+        where: {
+          items: { some: { listingId: listing.id } },
+          status: { not: 'CANCELLED' },
+        },
+        orderBy: { createdAt: 'desc' },
+        select: {
+          id: true,
+          orderCode: true,
+          status: true,
+          totalAmount: true,
+          meetupTime: true,
+          meetupNote: true,
+          customLocationLabel: true,
+          buyerId: true,
+          guestName: true,
+          guestPhone: true,
+          guestEmail: true,
+          buyer: { select: { fullName: true, studentCode: true } },
+          meetingPoint: { select: { buildingName: true } },
+          payment: { select: { status: true, method: true } },
+        },
+      })
+    : [];
 
   const listingPoints = allMeetingPoints.filter((mp) =>
     listing.meetingPointIds.includes(mp.id),
@@ -270,7 +299,7 @@ export default async function ListingDetailPage({
                       Chỉnh sửa tin đăng
                     </Link>
                     <Link
-                      href="/account"
+                      href="/account?tab=listings"
                       className="block w-full rounded-xl border border-brand-border bg-surface px-4 py-2.5 text-center text-sm font-medium text-ink-secondary transition-colors duration-150 hover:bg-surface-subtle hover:text-foreground"
                     >
                       Quản lý tin tại Trang cá nhân
@@ -281,6 +310,59 @@ export default async function ListingDetailPage({
                     >
                       Xem tin nhắn người mua
                     </Link>
+                    <div className="space-y-2 border-t border-brand-border/60 pt-3">
+                      <p className="text-xs font-semibold text-foreground">
+                        Đơn đặt &amp; Lịch hẹn trên tin này ({ownerOrders.length})
+                      </p>
+                      {ownerOrders.length === 0 ? (
+                        <p className="text-xs text-ink-secondary">
+                          Chưa có người mua nào gửi đơn đặt hẹn trên tin này.
+                        </p>
+                      ) : (
+                        <div className="space-y-2">
+                          {ownerOrders.map((ord) => (
+                            <div
+                              key={ord.id}
+                              className="space-y-1 rounded-xl border border-brand-border bg-surface-subtle/70 p-3 text-xs"
+                            >
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <span className="font-mono font-semibold text-foreground">
+                                  {ord.orderCode}
+                                </span>
+                                <span className="rounded-full border border-brand-border bg-surface px-2 py-0.5 text-[11px] font-medium text-foreground">
+                                  {ORDER_STATUS_LABELS[
+                                    ord.status as OrderStatus
+                                  ] ?? ord.status}
+                                </span>
+                              </div>
+                              <p className="text-ink-secondary">
+                                Người đặt:{' '}
+                                <strong className="font-medium text-foreground">
+                                  {ord.buyer
+                                    ? `${ord.buyer.fullName} (${ord.buyer.studentCode})`
+                                    : `${ord.guestName ?? 'Khách'}${ord.guestPhone ? ` · ${ord.guestPhone}` : ''}`}
+                                </strong>
+                              </p>
+                              <p className="text-ink-secondary">
+                                Điểm hẹn:{' '}
+                                {ord.customLocationLabel ??
+                                  ord.meetingPoint?.buildingName ??
+                                  'HCMUTE'}{' '}
+                                ·{' '}
+                                {new Date(ord.meetupTime).toLocaleString(
+                                  'vi-VN',
+                                )}
+                              </p>
+                              {ord.meetupNote && (
+                                <p className="text-[11px] text-ink-secondary">
+                                  Ghi chú: {ord.meetupNote}
+                                </p>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
                   </>
                 ) : (
                   <>

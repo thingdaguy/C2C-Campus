@@ -9,10 +9,12 @@ import {
 } from 'lucide-react';
 import Navbar from '@/components/layout/Navbar';
 import ListingGrid from '@/components/catalog/ListingGrid';
+import { ListingChatDrawer } from '@/components/chat/ListingChatDrawer';
 import { prisma } from '@/lib/prisma';
 import { courseService } from '@/modules/courses/course.service';
 import { listingService } from '@/modules/listings/listing.service';
-import { isAdminRole } from '@/lib/auth/rbac';
+import { canTradeOnMarketplace, isAdminRole } from '@/lib/auth/rbac';
+import { getSessionUser } from '@/lib/auth/session';
 
 export const dynamic = 'force-dynamic';
 
@@ -66,8 +68,10 @@ export default async function SellerProfilePage({
     notFound();
   }
 
-  const [listings, reviews, courses, completedSellCount] = await Promise.all([
-    listingService.findBySellerId(seller.id),
+  const [session, listings, reviews, courses, completedSellCount] =
+    await Promise.all([
+      getSessionUser(),
+      listingService.findBySellerId(seller.id),
     prisma.transactionReview.findMany({
       where: { targetUserId: seller.id },
       orderBy: { createdAt: 'desc' },
@@ -186,6 +190,19 @@ export default async function SellerProfilePage({
                   {completedSellCount}
                 </div>
               </div>
+              {session?.userId !== seller.id &&
+                canTradeOnMarketplace(session?.role) && (
+                  <div className="col-span-2 pt-1">
+                    <ListingChatDrawer
+                      sellerId={seller.id}
+                      listingId={listings[0]?.id}
+                      loginNextPath={`/sellers/${seller.studentCode}`}
+                      buttonLabel="Nhắn tin với người bán"
+                      buttonClassName="w-full sm:w-auto"
+                      currentUserId={session?.userId ?? null}
+                    />
+                  </div>
+                )}
             </div>
           </div>
         </section>

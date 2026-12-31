@@ -8,14 +8,22 @@ import type { ChatThreadSummary } from '@/modules/chat/chat.schema';
 import { ChatBox } from './ChatBox';
 
 interface ListingChatDrawerProps {
-  listingId: string;
-  listingSlug: string;
+  listingId?: string;
+  listingSlug?: string;
+  sellerId?: string;
+  loginNextPath?: string;
+  buttonLabel?: string;
+  buttonClassName?: string;
   currentUserId: string | null;
 }
 
 export function ListingChatDrawer({
   listingId,
   listingSlug,
+  sellerId,
+  loginNextPath,
+  buttonLabel = 'Nhắn tin với người bán',
+  buttonClassName = 'w-full',
   currentUserId,
 }: ListingChatDrawerProps) {
   const [open, setOpen] = useState(false);
@@ -35,10 +43,13 @@ export function ListingChatDrawer({
     setLoading(true);
     setError(null);
     try {
+      const payload = sellerId
+        ? { type: 'DIRECT', partnerId: sellerId, ...(listingId ? { listingId } : {}) }
+        : { listingId };
       const res = await fetch('/api/chat/threads', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ listingId }),
+        body: JSON.stringify(payload),
       });
       const json = await res.json();
       if (!res.ok || !json.ok) {
@@ -60,12 +71,12 @@ export function ListingChatDrawer({
         type="button"
         variant="outline"
         size="lg"
-        className="w-full"
+        className={buttonClassName}
         disabled={loading}
         onClick={() => void handleOpenChat()}
       >
         <MessageCircle size={16} />
-        <span>{loading ? 'Đang mở hộp thoại…' : 'Nhắn tin với người bán'}</span>
+        <span>{loading ? 'Đang mở hộp thoại…' : buttonLabel}</span>
       </Button>
 
       {error && (
@@ -73,7 +84,9 @@ export function ListingChatDrawer({
           {error}{' '}
           {!currentUserId && (
             <Link
-              href={`/login?next=/listings/${listingSlug}`}
+              href={`/login?next=${encodeURIComponent(
+                loginNextPath ?? (listingSlug ? `/listings/${listingSlug}` : '/'),
+              )}`}
               className="font-semibold text-brand underline"
             >
               Đăng nhập ngay

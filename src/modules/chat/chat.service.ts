@@ -5,6 +5,11 @@ export const chatService = {
     chatRepository.listThreads(userId, role),
   openOrCreateThread: (listingId: string, buyerId: string) =>
     chatRepository.openOrCreateThread(listingId, buyerId),
+  openOrCreateDirectThread: (params: {
+    actorId: string;
+    partnerId: string;
+    listingId?: string;
+  }) => chatRepository.openOrCreateDirectThread(params),
   openOrCreateSupportThread: (params: {
     actorId: string;
     actorRole: string;
