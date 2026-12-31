@@ -30,7 +30,7 @@ import {
 export const dynamic = 'force-dynamic';
 
 export default async function Overview() {
-  await requireAdminPage();
+  const user = await requireAdminPage();
 
   const d = await adminService.overview();
   const totalOrders = d.orders.reduce((n, x) => n + x._count, 0);
