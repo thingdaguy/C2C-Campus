@@ -1,3 +1,4 @@
+import { canModerateListings } from '@/lib/auth/rbac';
 import { requireAuth } from '@/lib/auth/session';
 import { AppError, handleApiError, ok } from '@/lib/http/api-response';
 import { updateListingSchema } from '@/modules/listings/listing.schema';
@@ -18,12 +19,10 @@ export async function PATCH(req: Request, { params }: { params: Params }) {
         'VALIDATION_ERROR',
       );
     }
-    const isAdminOrMod =
-      session.role === 'ADMIN' || session.role === 'MODERATOR';
     const listing = await listingService.updateByOwnerOrAdmin(
       id,
       session.userId,
-      isAdminOrMod,
+      canModerateListings(session.role),
       parsed.data,
     );
     return ok({ listing });

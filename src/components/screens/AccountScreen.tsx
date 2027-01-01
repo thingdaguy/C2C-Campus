@@ -32,7 +32,8 @@ import {
   ORDER_STATUS_LABELS,
   WITHDRAWAL_STATUS_LABELS,
 } from '@/config/order-status.config';
-import type { OrderStatus } from '@/types';
+import { getRoleLabel, isAdminRole } from '@/lib/auth/rbac';
+import type { OrderStatus, UserRole } from '@/types';
 
 interface AccountOrder {
   id: string;
@@ -40,7 +41,13 @@ interface AccountOrder {
   totalAmount: number;
   status: OrderStatus;
   meetupTime: string;
+  meetupNote?: string | null;
   customLocationLabel?: string | null;
+  sellerId?: string;
+  buyerId?: string | null;
+  guestName?: string | null;
+  guestPhone?: string | null;
+  guestEmail?: string | null;
   meetingPoint?: { buildingName: string } | null;
   items: Array<{
     id: string;
@@ -49,7 +56,25 @@ interface AccountOrder {
   payment?: { method: string; status: string; qrPayload?: string } | null;
   dispute?: { id: string; reason: string; status: string } | null;
   reviews?: Array<{ id: string; rating: number }>;
+  buyer?: { id?: string; fullName: string; studentCode: string } | null;
+  seller?: { id: string; fullName: string; studentCode: string } | null;
+}
+
+interface ListingOrderSummary {
+  id: string;
+  orderCode: string;
+  status: OrderStatus;
+  totalAmount: number;
+  meetupTime: string;
+  meetupNote?: string | null;
+  customLocationLabel?: string | null;
+  buyerId?: string | null;
+  guestName?: string | null;
+  guestPhone?: string | null;
+  guestEmail?: string | null;
   buyer?: { fullName: string; studentCode: string } | null;
+  meetingPoint?: { buildingName: string } | null;
+  payment?: { method: string; status: string } | null;
 }
 
 interface AccountData {
@@ -59,6 +84,7 @@ interface AccountData {
     eduEmail: string;
     fullName: string;
     faculty: string;
+    role: UserRole;
     trustScore: number;
     freeListingQuota: number;
     walletBalance: number;
@@ -73,6 +99,7 @@ interface AccountData {
     courseCode: string;
     price: number;
     status: string;
+    orderItems?: Array<{ order: ListingOrderSummary }>;
   }>;
   buyOrders: AccountOrder[];
   sellOrders: AccountOrder[];
@@ -103,6 +130,9 @@ export default function AccountPage({ tab = 'profile' }: { tab?: string }) {
   const [withdrawAmount, setWithdrawAmount] = useState(MIN_WITHDRAWAL_AMOUNT);
   const [notice, setNotice] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [listingFilter, setListingFilter] = useState<
+    'ALL' | 'ACTIVE' | 'HAS_ORDER' | 'SOLD' | 'HIDDEN'
+  >('ALL');
 
   // Quota purchase state
   const [quotaSlots, setQuotaSlots] = useState(1);
@@ -358,6 +388,34 @@ export default function AccountPage({ tab = 'profile' }: { tab?: string }) {
     }
   }
 
+  async function openDirectPartnerChat(
+    partnerId: string,
+    listingId?: string,
+    busyKey?: string,
+  ) {
+    setNotice(null);
+    setBusyId(busyKey ?? partnerId);
+    try {
+      const res = await fetch('/api/chat/threads', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'DIRECT',
+          partnerId,
+          ...(listingId ? { listingId } : {}),
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.ok) {
+        setNotice(json.error?.message ?? 'Không thể mở cuộc trò chuyện.');
+        return;
+      }
+      router.push(`/messages?threadId=${encodeURIComponent(json.data.thread.id)}`);
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   async function handleLogout() {
     await fetch('/api/auth/logout', { method: 'POST' });
     router.push('/login');
@@ -394,6 +452,63 @@ export default function AccountPage({ tab = 'profile' }: { tab?: string }) {
     );
   }
 
+  if (isAdminRole(data.user.role)) {
+    return (
+      <div className="flex flex-1 flex-col bg-canvas">
+        <Navbar activeRoute="account" />
+        <main
+          id="main-content"
+          className="mx-auto w-full max-w-4xl flex-1 space-y-8 px-5 py-10 sm:px-8"
+        >
+          <div className="flex flex-wrap items-end justify-between gap-4 border-b border-brand-border/80 pb-6">
+            <div>
+              <p className="font-sans text-[11px] font-semibold tracking-normal text-brand">
+                {getRoleLabel(data.user.role)} · MSSV {data.user.studentCode}
+              </p>
+              <h1 className="mt-1 font-sans text-3xl font-semibold tracking-[-0.035em] text-foreground sm:text-4xl">
+                {data.user.fullName}
+              </h1>
+              <p className="mt-1.5 font-sans text-xs text-ink-secondary">
+                {data.user.eduEmail} · {data.user.faculty}
+              </p>
+            </div>
+            <Button variant="outline" size="md" onClick={handleLogout}>
+              <LogOut className="h-3.5 w-3.5" />
+              Đăng xuất
+            </Button>
+          </div>
+
+          <section className="space-y-4 rounded-2xl border border-brand-border bg-surface p-6">
+            <h2 className="text-base font-semibold text-foreground">
+              Tài khoản điều hành hệ thống
+            </h2>
+            <p className="text-sm leading-relaxed text-ink-secondary">
+              Vai trò <strong>Quản trị viên</strong> chuyên trách kiểm duyệt
+              tin đăng, đối soát VietQR, xử lý khiếu nại đơn hàng, giải ngân cho
+              người bán và hỗ trợ qua hộp thư quản trị — không tham gia đăng
+              bán, mua hàng hay rút tiền cá nhân.
+            </p>
+            <div className="flex flex-wrap gap-3 pt-2">
+              <Link
+                href="/admin"
+                className="inline-flex items-center gap-2 rounded-xl bg-nocturne px-4 py-2.5 text-xs font-semibold text-surface hover:bg-brand"
+              >
+                Mở trang Quản trị
+              </Link>
+              <Link
+                href="/admin/messages"
+                className="inline-flex items-center gap-2 rounded-xl border border-brand-border bg-surface px-4 py-2.5 text-xs font-semibold text-foreground hover:border-foreground"
+              >
+                <MessageCircle className="h-3.5 w-3.5" />
+                Tin nhắn hỗ trợ
+              </Link>
+            </div>
+          </section>
+        </main>
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-1 flex-col bg-canvas">
       <Navbar activeRoute="account" />
@@ -404,7 +519,7 @@ export default function AccountPage({ tab = 'profile' }: { tab?: string }) {
         <div className="flex flex-wrap items-end justify-between gap-4 border-b border-brand-border/80 pb-6">
           <div>
             <p className="font-sans text-[11px] font-semibold tracking-normal text-brand">
-              Hồ sơ sinh viên · MSSV {data.user.studentCode}
+              {getRoleLabel(data.user.role)} · MSSV {data.user.studentCode}
             </p>
             <h1 className="mt-1 font-sans text-3xl font-semibold tracking-[-0.035em] text-foreground sm:text-4xl">
               {data.user.fullName}
@@ -633,6 +748,27 @@ export default function AccountPage({ tab = 'profile' }: { tab?: string }) {
                               </>
                             )}
 
+                            {(o.status === 'MEETUP_SET' ||
+                              o.status === 'PAID' ||
+                              o.status === 'DISPUTED') &&
+                              o.sellerId && (
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  disabled={busyId === `seller-${o.id}`}
+                                  onClick={() =>
+                                    void openDirectPartnerChat(
+                                      o.sellerId!,
+                                      o.items[0]?.listing.id,
+                                      `seller-${o.id}`,
+                                    )
+                                  }
+                                >
+                                  <MessageCircle className="h-3.5 w-3.5" />
+                                  Nhắn người bán
+                                </Button>
+                              )}
+
                             {(o.status === 'PAID' || o.status === 'DISPUTED') && (
                               <Button
                                 size="sm"
@@ -793,20 +929,56 @@ export default function AccountPage({ tab = 'profile' }: { tab?: string }) {
                             </p>
                           )}
                           <p className="mt-0.5 text-ink-secondary">
-                            Người mua: {o.buyer?.fullName ?? 'Khách'} ·{' '}
+                            Người mua:{' '}
+                            {o.buyer
+                              ? `${o.buyer.fullName} (MSSV ${o.buyer.studentCode})`
+                              : `${o.guestName ?? 'Khách vãng lai'}${o.guestPhone ? ` · ${o.guestPhone}` : ''}${o.guestEmail ? ` · ${o.guestEmail}` : ''}`}{' '}
+                            ·{' '}
                             {o.customLocationLabel ??
                               o.meetingPoint?.buildingName ??
-                              'HCMUTE'}
+                              'HCMUTE'}{' '}
+                            · {new Date(o.meetupTime).toLocaleString('vi-VN')}
                           </p>
+                          {o.meetupNote && (
+                            <p className="mt-0.5 text-[11px] text-ink-secondary">
+                              Ghi chú hẹn: {o.meetupNote}
+                            </p>
+                          )}
+                          {o.status === 'DISPUTED' && o.dispute?.reason && (
+                            <p className="mt-1 text-[11px] font-medium text-danger">
+                              Khiếu nại: {o.dispute.reason}
+                            </p>
+                          )}
                         </div>
-                        <div className="flex items-center gap-3">
+                        <div className="flex flex-wrap items-center gap-2">
                           <span className="whitespace-nowrap text-sm font-semibold text-foreground tabular-nums">
                             {o.totalAmount.toLocaleString('vi-VN')} ₫
                           </span>
+                          {o.buyerId &&
+                            (o.status === 'MEETUP_SET' ||
+                              o.status === 'PAID' ||
+                              o.status === 'DISPUTED') && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                disabled={busyId === `buyer-${o.id}`}
+                                onClick={() =>
+                                  void openDirectPartnerChat(
+                                    o.buyerId!,
+                                    item?.id,
+                                    `buyer-${o.id}`,
+                                  )
+                                }
+                              >
+                                <MessageCircle className="h-3.5 w-3.5" />
+                                Nhắn người mua
+                              </Button>
+                            )}
                           {(o.status === 'PAID' || o.status === 'DISPUTED') && (
                             <Button
                               size="sm"
-                              variant="outline"
+                              variant="ghost"
+                              disabled={busyId === o.id}
                               onClick={() => void openAdminSupportChat(o.id)}
                             >
                               <MessageCircle className="h-3.5 w-3.5" />
@@ -1008,84 +1180,231 @@ export default function AccountPage({ tab = 'profile' }: { tab?: string }) {
         </div>
 
         <section className={tab === 'listings' ? 'space-y-4' : 'hidden'}>
-          <h2 className="text-lg font-semibold text-foreground">
-            Tin đăng của bạn ({data.listings.length})
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-lg font-semibold text-foreground">
+              Tin đăng của bạn ({data.listings.length})
+            </h2>
+            {data.listings.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {(
+                  [
+                    { key: 'ALL', label: 'Tất cả' },
+                    { key: 'ACTIVE', label: 'Đang mở' },
+                    { key: 'HAS_ORDER', label: 'Có người đặt' },
+                    { key: 'SOLD', label: 'Đã bán' },
+                    { key: 'HIDDEN', label: 'Đang ẩn' },
+                  ] as const
+                ).map((pill) => (
+                  <button
+                    key={pill.key}
+                    type="button"
+                    onClick={() => setListingFilter(pill.key)}
+                    className={`cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                      listingFilter === pill.key
+                        ? 'border-nocturne bg-nocturne text-surface'
+                        : 'border-brand-border bg-surface text-ink-secondary hover:border-foreground hover:text-foreground'
+                    }`}
+                  >
+                    {pill.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
           {data.listings.length === 0 ? (
             <p className="text-sm text-ink-secondary">
               Bạn chưa đăng tin nào.
             </p>
           ) : (
-            <div className="divide-y divide-brand-border border-y border-brand-border text-xs">
-              {data.listings.map((item) => {
-                const locked =
-                  item.status === 'RESERVED' || item.status === 'SOLD';
+            (() => {
+              const filteredListings = data.listings.filter((item) => {
+                const activeOrders = (item.orderItems ?? [])
+                  .map((oi) => oi.order)
+                  .filter((o) => o.status !== 'CANCELLED');
+                if (listingFilter === 'ACTIVE') return item.status === 'ACTIVE';
+                if (listingFilter === 'HAS_ORDER')
+                  return activeOrders.length > 0;
+                if (listingFilter === 'SOLD') return item.status === 'SOLD';
+                if (listingFilter === 'HIDDEN') return item.status === 'HIDDEN';
+                return true;
+              });
+
+              if (filteredListings.length === 0) {
                 return (
-                  <div
-                    key={item.id}
-                    className="flex flex-wrap items-center justify-between gap-2 py-3.5"
-                  >
-                    <Link
-                      href={`/listings/${item.slug}`}
-                      className="text-sm font-medium text-foreground hover:text-brand hover:underline"
-                    >
-                      {item.title}
-                    </Link>
-                    <div className="flex items-center gap-3 font-sans">
-                      <span className="text-ink-secondary">{item.courseCode}</span>
-                      <span className="font-semibold tabular-nums">
-                        {item.price.toLocaleString('vi-VN')} ₫
-                      </span>
-                      <Badge
-                        variant={
-                          item.status === 'ACTIVE' ? 'success' : 'default'
-                        }
-                      >
-                        {LISTING_STATUS_LABELS[
-                          item.status as keyof typeof LISTING_STATUS_LABELS
-                        ] ?? item.status}
-                      </Badge>
-                      {!locked && (
-                        <>
-                          <Link
-                            href={`/listings/${item.slug}/edit`}
-                            className="inline-flex items-center gap-1 rounded-full border border-brand-border px-3 py-1 font-sans text-[11px] font-medium text-foreground transition-colors hover:border-foreground"
-                          >
-                            <Pencil className="h-3 w-3" aria-hidden="true" />
-                            Sửa
-                          </Link>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              toggleListingStatus(item.id, item.status)
-                            }
-                            className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-brand-border px-3 py-1 font-sans text-[11px] font-medium text-ink-secondary transition-colors hover:border-foreground hover:text-foreground"
-                          >
-                            {item.status === 'ACTIVE' ? (
-                              <>
-                                <EyeOff
-                                  className="h-3 w-3"
-                                  aria-hidden="true"
-                                />
-                                Ẩn tin
-                              </>
+                  <p className="text-sm text-ink-secondary">
+                    Không có tin đăng nào phù hợp bộ lọc này.
+                  </p>
+                );
+              }
+
+              return (
+                <div className="divide-y divide-brand-border border-y border-brand-border text-xs">
+                  {filteredListings.map((item) => {
+                    const locked =
+                      item.status === 'RESERVED' || item.status === 'SOLD';
+                    const activeOrders = (item.orderItems ?? [])
+                      .map((oi) => oi.order)
+                      .filter((o) => o.status !== 'CANCELLED');
+
+                    return (
+                      <div key={item.id} className="space-y-2.5 py-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Link
+                              href={`/listings/${item.slug}`}
+                              className="text-sm font-medium text-foreground hover:text-brand hover:underline"
+                            >
+                              {item.title}
+                            </Link>
+                            {activeOrders.length > 0 ? (
+                              <Badge variant="warning">
+                                {activeOrders.length} đơn đặt
+                              </Badge>
                             ) : (
+                              <span className="text-[11px] text-brand-muted">
+                                Chưa có người đặt hẹn
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-3 font-sans">
+                            <span className="text-ink-secondary">
+                              {item.courseCode}
+                            </span>
+                            <span className="font-semibold tabular-nums">
+                              {item.price.toLocaleString('vi-VN')} ₫
+                            </span>
+                            <Badge
+                              variant={
+                                item.status === 'ACTIVE' ? 'success' : 'default'
+                              }
+                            >
+                              {LISTING_STATUS_LABELS[
+                                item.status as keyof typeof LISTING_STATUS_LABELS
+                              ] ?? item.status}
+                            </Badge>
+                            {!locked && (
                               <>
-                                <Eye
-                                  className="h-3 w-3"
-                                  aria-hidden="true"
-                                />
-                                Mở lại
+                                <Link
+                                  href={`/listings/${item.slug}/edit`}
+                                  className="inline-flex items-center gap-1 rounded-full border border-brand-border px-3 py-1 font-sans text-[11px] font-medium text-foreground transition-colors hover:border-foreground"
+                                >
+                                  <Pencil
+                                    className="h-3 w-3"
+                                    aria-hidden="true"
+                                  />
+                                  Sửa
+                                </Link>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    toggleListingStatus(item.id, item.status)
+                                  }
+                                  className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-brand-border px-3 py-1 font-sans text-[11px] font-medium text-ink-secondary transition-colors hover:border-foreground hover:text-foreground"
+                                >
+                                  {item.status === 'ACTIVE' ? (
+                                    <>
+                                      <EyeOff
+                                        className="h-3 w-3"
+                                        aria-hidden="true"
+                                      />
+                                      Ẩn tin
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Eye
+                                        className="h-3 w-3"
+                                        aria-hidden="true"
+                                      />
+                                      Mở lại
+                                    </>
+                                  )}
+                                </button>
                               </>
                             )}
-                          </button>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+                          </div>
+                        </div>
+
+                        {activeOrders.length > 0 && (
+                          <div className="space-y-2 rounded-xl border border-brand-border/80 bg-surface-subtle/60 p-3">
+                            {activeOrders.map((ord) => (
+                              <div
+                                key={ord.id}
+                                className="flex flex-wrap items-center justify-between gap-2 text-xs"
+                              >
+                                <div className="space-y-0.5">
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <span className="font-mono font-semibold text-foreground">
+                                      {ord.orderCode}
+                                    </span>
+                                    <Badge
+                                      variant={
+                                        ord.status === 'COMPLETED' ||
+                                        ord.status === 'PAID'
+                                          ? 'success'
+                                          : ord.status === 'DISPUTED' ||
+                                              ord.status === 'REFUNDED'
+                                            ? 'danger'
+                                            : 'warning'
+                                      }
+                                    >
+                                      {ORDER_STATUS_LABELS[ord.status] ??
+                                        ord.status}
+                                    </Badge>
+                                    {ord.payment && (
+                                      <span className="text-[11px] text-ink-secondary">
+                                        · TT: {ord.payment.status}
+                                      </span>
+                                    )}
+                                  </div>
+                                  <p className="text-ink-secondary">
+                                    Người đặt:{' '}
+                                    <strong className="font-medium text-foreground">
+                                      {ord.buyer
+                                        ? `${ord.buyer.fullName} (MSSV ${ord.buyer.studentCode})`
+                                        : `${ord.guestName ?? 'Khách vãng lai'}${ord.guestPhone ? ` · ${ord.guestPhone}` : ''}${ord.guestEmail ? ` · ${ord.guestEmail}` : ''}`}
+                                    </strong>{' '}
+                                    ·{' '}
+                                    {ord.customLocationLabel ??
+                                      ord.meetingPoint?.buildingName ??
+                                      'HCMUTE'}{' '}
+                                    ·{' '}
+                                    {new Date(ord.meetupTime).toLocaleString(
+                                      'vi-VN',
+                                    )}
+                                  </p>
+                                  {ord.meetupNote && (
+                                    <p className="text-[11px] text-ink-secondary">
+                                      Ghi chú: {ord.meetupNote}
+                                    </p>
+                                  )}
+                                </div>
+                                {ord.buyerId && (
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    disabled={busyId === `ord-${ord.id}`}
+                                    onClick={() =>
+                                      void openDirectPartnerChat(
+                                        ord.buyerId!,
+                                        item.id,
+                                        `ord-${ord.id}`,
+                                      )
+                                    }
+                                  >
+                                    <MessageCircle className="h-3.5 w-3.5" />
+                                    Nhắn người mua
+                                  </Button>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })()
           )}
         </section>
       </main>

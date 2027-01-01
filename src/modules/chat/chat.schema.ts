@@ -6,6 +6,11 @@ export const createThreadSchema = z.discriminatedUnion('type', [
     listingId: z.string().trim().min(1, 'Thiếu mã tin đăng.'),
   }),
   z.object({
+    type: z.literal('DIRECT'),
+    partnerId: z.string().trim().min(1, 'Thiếu mã người nhận.'),
+    listingId: z.string().trim().min(1).optional(),
+  }),
+  z.object({
     type: z.literal('SUPPORT'),
     orderId: z.string().trim().min(1).optional(),
     targetUserId: z.string().trim().min(1).optional(),

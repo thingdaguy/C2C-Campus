@@ -1,6 +1,7 @@
 import { notFound, redirect } from 'next/navigation';
 import Navbar from '@/components/layout/Navbar';
 import { EditListingForm } from '@/components/listings/EditListingForm';
+import { canModerateListings } from '@/lib/auth/rbac';
 import { getSessionUser } from '@/lib/auth/session';
 import { listingService } from '@/modules/listings/listing.service';
 
@@ -27,8 +28,7 @@ export default async function EditListingPage({
 
   const canEdit =
     session.userId === listing.sellerId ||
-    session.role === 'ADMIN' ||
-    session.role === 'MODERATOR';
+    canModerateListings(session.role);
 
   if (!canEdit) {
     redirect(`/listings/${slug}`);

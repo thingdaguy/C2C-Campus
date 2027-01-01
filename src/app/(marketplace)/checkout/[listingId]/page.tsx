@@ -2,6 +2,8 @@ import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import Navbar from '@/components/layout/Navbar';
 import { CheckoutInteractive } from '@/components/checkout/CheckoutInteractive';
+import { LISTING_STATUS_LABELS } from '@/config/order-status.config';
+import { canTradeOnMarketplace } from '@/lib/auth/rbac';
 import { getSessionUser } from '@/lib/auth/session';
 import { listingService } from '@/modules/listings/listing.service';
 
@@ -20,8 +22,12 @@ export default async function CheckoutPage({ params }: { params: Params }) {
     redirect(`/listings/${listing.slug}`);
   }
 
-  const points = allMeetingPoints.filter((mp) =>
-    listing.meetingPointIds.includes(mp.id),
+  const adminBlocked = !canTradeOnMarketplace(session?.role);
+  const unavailableForPurchase = listing.status !== 'ACTIVE';
+  const requiresLoginForNonSale = !session && listing.listingType !== 'SELL';
+
+  const points = allMeetingPoints.filter(
+    (mp) => mp.isActive && listing.meetingPointIds.includes(mp.id),
   );
 
   return (
@@ -53,11 +59,82 @@ export default async function CheckoutPage({ params }: { params: Params }) {
           </span>
         </div>
 
-        <CheckoutInteractive
-          listing={listing}
-          meetingPoints={points.length > 0 ? points : allMeetingPoints}
-          isLoggedIn={Boolean(session)}
-        />
+        {adminBlocked ? (
+          <div className="max-w-xl space-y-4 rounded-2xl border border-brand-border bg-surface-subtle p-6">
+            <h2 className="text-base font-semibold text-foreground">
+              Tài khoản Quản trị viên không tham gia đặt mua
+            </h2>
+            <p className="text-sm text-ink-secondary">
+              Vai trò Quản trị viên chỉ dùng để điều hành đơn hàng, giải ngân và
+              kiểm duyệt trên sàn.
+            </p>
+            <Link
+              href="/admin"
+              className="inline-block rounded-xl bg-nocturne px-4 py-2 text-xs font-semibold text-surface hover:bg-brand"
+            >
+              Về trang Quản trị
+            </Link>
+          </div>
+        ) : unavailableForPurchase ? (
+          <div className="max-w-xl space-y-4 rounded-2xl border border-warning-border bg-warning-soft/40 p-6">
+            <h2 className="text-base font-semibold text-foreground">
+              Tin đăng này hiện không thể đặt hẹn
+            </h2>
+            <p className="text-sm text-ink-secondary">
+              Sản phẩm đang ở trạng thái{' '}
+              <strong>
+                {LISTING_STATUS_LABELS[listing.status] ?? listing.status}
+              </strong>
+              . Vui lòng chọn sản phẩm khác đang mở bán.
+            </p>
+            <div className="flex flex-wrap gap-3">
+              <Link
+                href={`/listings/${listing.slug}`}
+                className="rounded-xl border border-brand-border bg-surface px-4 py-2 text-xs font-semibold text-foreground hover:border-foreground"
+              >
+                Quay lại tin đăng
+              </Link>
+              <Link
+                href="/"
+                className="rounded-xl bg-nocturne px-4 py-2 text-xs font-semibold text-surface hover:bg-brand"
+              >
+                Khám phá tin khác
+              </Link>
+            </div>
+          </div>
+        ) : requiresLoginForNonSale ? (
+          <div className="max-w-xl space-y-4 rounded-2xl border border-brand/30 bg-brand-soft/40 p-6">
+            <h2 className="text-base font-semibold text-foreground">
+              Cần đăng nhập tài khoản sinh viên .edu.vn
+            </h2>
+            <p className="text-sm text-ink-secondary">
+              Chế độ Khách chưa đăng nhập chỉ áp dụng khi mua hàng trả trước qua
+              VietQR. Với tin <strong>Đổi chéo</strong> hoặc{' '}
+              <strong>Tặng miễn phí</strong>, vui lòng đăng nhập để tạo lịch hẹn
+              và nhận mã QR Check-in.
+            </p>
+            <div className="flex flex-wrap gap-3">
+              <Link
+                href={`/login?next=/checkout/${listing.id}`}
+                className="rounded-xl bg-nocturne px-4 py-2.5 text-xs font-semibold text-surface hover:bg-brand"
+              >
+                Đăng nhập để đặt hẹn
+              </Link>
+              <Link
+                href={`/listings/${listing.slug}`}
+                className="rounded-xl border border-brand-border bg-surface px-4 py-2.5 text-xs font-semibold text-foreground hover:border-foreground"
+              >
+                Quay lại tin đăng
+              </Link>
+            </div>
+          </div>
+        ) : (
+          <CheckoutInteractive
+            listing={listing}
+            meetingPoints={points}
+            isLoggedIn={Boolean(session)}
+          />
+        )}
       </main>
     </div>
   );

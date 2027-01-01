@@ -230,6 +230,19 @@ export class PrismaListingRepository implements ListingRepository {
           'COURSE_NOT_FOUND',
         );
       }
+      if (input.meetingPointIds.length > 0) {
+        const validPoints = await tx.meetingPoint.findMany({
+          where: { id: { in: input.meetingPointIds }, isActive: true },
+          select: { id: true },
+        });
+        if (validPoints.length !== new Set(input.meetingPointIds).size) {
+          throw new AppError(
+            400,
+            'Một hoặc nhiều điểm hẹn được chọn không hợp lệ hoặc đang tạm ngưng.',
+            'INVALID_MEETING_POINT',
+          );
+        }
+      }
       const quotaUpdated = await tx.studentUser.updateMany({
         where: { id: sellerId, freeListingQuota: { gte: 1 } },
         data: { freeListingQuota: { decrement: 1 } },

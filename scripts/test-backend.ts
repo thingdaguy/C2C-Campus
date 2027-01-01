@@ -142,7 +142,7 @@ async function runPhase3() {
       condition: 'GOOD',
       listingType: 'SELL',
       campusZone: 'LIBRARY',
-      meetingPointIds: ['mp-01'],
+      meetingPointIds: ['mp-library'],
     }),
   });
   assert(createRes.status === 201, `Expected 201 create listing, got ${createRes.status}`);

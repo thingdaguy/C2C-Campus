@@ -134,6 +134,84 @@ export const chatRepository = {
     return toThreadSummary(row);
   },
 
+  async openOrCreateDirectThread(params: {
+    actorId: string;
+    partnerId: string;
+    listingId?: string;
+  }): Promise<ChatThreadSummary> {
+    if (params.actorId === params.partnerId) {
+      throw new AppError(
+        400,
+        'Không thể tạo hội thoại với chính mình.',
+        'SELF_CHAT_FORBIDDEN',
+      );
+    }
+
+    const partner = await prisma.studentUser.findUnique({
+      where: { id: params.partnerId },
+      select: { id: true, role: true },
+    });
+    if (!partner || partner.role === 'ADMIN') {
+      throw new AppError(
+        404,
+        'Không tìm thấy tài khoản sinh viên để nhắn tin.',
+        'USER_NOT_FOUND',
+      );
+    }
+
+    if (params.listingId) {
+      const listing = await prisma.listing.findUnique({
+        where: { id: params.listingId },
+        select: { id: true, sellerId: true },
+      });
+      if (listing) {
+        const buyerId =
+          listing.sellerId === params.actorId
+            ? params.partnerId
+            : params.actorId;
+        const sellerId = listing.sellerId;
+        if (buyerId !== sellerId) {
+          const row = await prisma.chatThread.upsert({
+            where: { listingId_buyerId: { listingId: listing.id, buyerId } },
+            update: {},
+            create: {
+              type: 'LISTING',
+              listingId: listing.id,
+              buyerId,
+              sellerId,
+            },
+            include: THREAD_INCLUDE,
+          });
+          return toThreadSummary(row);
+        }
+      }
+    }
+
+    const existing = await prisma.chatThread.findFirst({
+      where: {
+        type: 'LISTING',
+        listingId: null,
+        OR: [
+          { buyerId: params.actorId, sellerId: params.partnerId },
+          { buyerId: params.partnerId, sellerId: params.actorId },
+        ],
+      },
+      include: THREAD_INCLUDE,
+    });
+    if (existing) return toThreadSummary(existing);
+
+    const created = await prisma.chatThread.create({
+      data: {
+        type: 'LISTING',
+        listingId: null,
+        buyerId: params.actorId,
+        sellerId: params.partnerId,
+      },
+      include: THREAD_INCLUDE,
+    });
+    return toThreadSummary(created);
+  },
+
   async openOrCreateSupportThread(params: {
     actorId: string;
     actorRole: string;

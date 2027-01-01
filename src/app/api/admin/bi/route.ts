@@ -1,10 +1,10 @@
-import { requireRole } from '@/lib/auth/session';
+import { requirePermission } from '@/lib/auth/session';
 import { ok, handleApiError } from '@/lib/http/api-response';
 import { getAnalytics } from '@/modules/admin/analytics.service';
 
 export async function GET(req: Request) {
   try {
-    await requireRole(['ADMIN']);
+    await requirePermission('admin:operations');
     const p = new URL(req.url).searchParams;
     return ok(
       await getAnalytics({

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { requireRole } from '@/lib/auth/session';
+import { requirePermission } from '@/lib/auth/session';
 import { AppError, handleApiError, ok } from '@/lib/http/api-response';
 import { adminService } from '@/modules/admin/admin.service';
 
@@ -15,7 +15,7 @@ export async function POST(req: Request, { params }: { params: Params }) {
   try {
     const ip =
       req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || '127.0.0.1';
-    const session = await requireRole(['ADMIN'], ip);
+    const session = await requirePermission('admin:operations', ip);
     const { id } = await params;
 
     const body = await req.json();

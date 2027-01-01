@@ -13,12 +13,14 @@ interface MessagesInboxProps {
   initialThreads: ChatThreadSummary[];
   currentUserId: string;
   initialThreadId?: string;
+  mode?: 'STUDENT' | 'ADMIN';
 }
 
 export function MessagesInbox({
   initialThreads,
   currentUserId,
   initialThreadId,
+  mode = 'STUDENT',
 }: MessagesInboxProps) {
   const [threads, setThreads] = useState<ChatThreadSummary[]>(initialThreads);
   const [activeId, setActiveId] = useState<string>(
@@ -68,14 +70,15 @@ export function MessagesInbox({
           Chưa có cuộc trò chuyện nào
         </h2>
         <p className="mx-auto mt-2 max-w-md text-sm text-ink-secondary">
-          Mở một tin đăng bạn quan tâm và bấm &ldquo;Nhắn tin với người bán&rdquo;
-          để hẹn xem đồ hoặc thương lượng điểm trao đổi.
+          {mode === 'ADMIN'
+            ? 'Chưa có yêu cầu hỗ trợ hoặc khiếu nại nào cần phản hồi. Bạn có thể mở chat trực tiếp từ trang chi tiết đơn hàng.'
+            : 'Mở một tin đăng bạn quan tâm và bấm “Nhắn tin với người bán” để hẹn xem đồ hoặc thương lượng điểm trao đổi.'}
         </p>
         <Link
-          href="/"
+          href={mode === 'ADMIN' ? '/admin/orders' : '/'}
           className="mt-5 inline-flex rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-surface"
         >
-          Khám phá tin đăng
+          {mode === 'ADMIN' ? 'Xem danh sách đơn hàng' : 'Khám phá tin đăng'}
         </Link>
       </div>
     );

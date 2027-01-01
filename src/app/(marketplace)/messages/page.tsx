@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import Navbar from '@/components/layout/Navbar';
 import { MessagesInbox } from '@/components/chat/MessagesInbox';
+import { isAdminRole } from '@/lib/auth/rbac';
 import { getSessionUser } from '@/lib/auth/session';
 import { chatService } from '@/modules/chat/chat.service';
 
@@ -43,6 +45,10 @@ export default async function MessagesPage({
         </main>
       </div>
     );
+  }
+
+  if (isAdminRole(user.role)) {
+    redirect('/admin/messages');
   }
 
   const threads = await chatService.listThreads(user.userId);

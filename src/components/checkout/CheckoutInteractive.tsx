@@ -47,23 +47,6 @@ interface CreatedOrderState {
 const TIME_SLOTS = ['09:30', '14:30', '17:00'] as const;
 type TimeSlot = (typeof TIME_SLOTS)[number];
 
-const ALL_PAYMENT_OPTIONS: Array<{
-  method: PaymentMethod;
-  label: string;
-  desc: string;
-}> = [
-  {
-    method: 'VIETQR',
-    label: 'Chuyển khoản VietQR',
-    desc: 'Quét mã QR và giữ nguyên nội dung chuyển khoản (xác nhận tự động qua SePay).',
-  },
-  {
-    method: 'DIRECT_SWAP',
-    label: 'Đổi trực tiếp',
-    desc: 'Trao đổi ngang giá tại điểm hẹn có kiểm tra QR.',
-  },
-];
-
 function buildMeetupIso(slot: TimeSlot): string {
   const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000);
   const [hh, mm] = slot.split(':').map(Number);
@@ -77,10 +60,34 @@ export function CheckoutInteractive({
   isLoggedIn,
 }: CheckoutInteractiveProps) {
   const isOutsideCampus = listing.locationScope === 'OUTSIDE_CAMPUS';
+  const isCustomCampusOnly =
+    listing.locationScope === 'CAMPUS_CUSTOM' && meetingPoints.length === 0;
+  const hasFixedCustomLocation = isOutsideCampus || isCustomCampusOnly;
+  const noAvailableMeetingPoint =
+    !hasFixedCustomLocation && meetingPoints.length === 0;
   const defaultPoint =
     meetingPoints.find((mp) => mp.isActive) ?? meetingPoints[0] ?? null;
 
-  const allowedPaymentOptions = ALL_PAYMENT_OPTIONS.filter((opt) => {
+  const paymentOptions = [
+    {
+      method: 'VIETQR' as PaymentMethod,
+      label: 'Chuyển khoản VietQR',
+      desc: 'Quét mã QR và giữ nguyên nội dung chuyển khoản (xác nhận tự động qua SePay).',
+    },
+    {
+      method: 'DIRECT_SWAP' as PaymentMethod,
+      label:
+        listing.listingType === 'FREE_SHARE'
+          ? 'Nhận tặng miễn phí tại điểm hẹn'
+          : 'Đổi trực tiếp',
+      desc:
+        listing.listingType === 'FREE_SHARE'
+          ? 'Xác nhận lịch hẹn nhận đồ miễn phí (0 ₫) và lấy mã QR Check-in.'
+          : 'Trao đổi ngang giá tại điểm hẹn có kiểm tra QR.',
+    },
+  ];
+
+  const allowedPaymentOptions = paymentOptions.filter((opt) => {
     if (!isLoggedIn && opt.method !== 'VIETQR') return false;
     if (listing.listingType === 'SELL') return opt.method !== 'DIRECT_SWAP';
     return opt.method === 'DIRECT_SWAP';
@@ -194,7 +201,11 @@ export function CheckoutInteractive({
   }, [order]);
 
   async function handleCreateOrder() {
-    if (!isOutsideCampus && !selectedPoint) return;
+    if (noAvailableMeetingPoint) {
+      setError('Tin đăng này chưa có điểm hẹn khả dụng từ người bán.');
+      return;
+    }
+    if (!hasFixedCustomLocation && !selectedPoint) return;
     if (!isLoggedIn) {
       if (guestName.trim().length < 2) {
         setError('Vui lòng nhập Họ tên của bạn.');
@@ -218,7 +229,7 @@ export function CheckoutInteractive({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           listingId: listing.id,
-          meetingPointId: isOutsideCampus ? undefined : selectedPoint?.id,
+          meetingPointId: hasFixedCustomLocation ? undefined : selectedPoint?.id,
           meetupTime: buildMeetupIso(selectedSlot),
           meetupNote: meetupNote.trim() || undefined,
           paymentMethod,
@@ -434,7 +445,7 @@ export function CheckoutInteractive({
 
   const selectedPaymentOption =
     allowedPaymentOptions.find((opt) => opt.method === paymentMethod) ??
-    ALL_PAYMENT_OPTIONS[0];
+    paymentOptions[0];
   const hasNotes = listing.category === 'TEXTBOOK' ? listing.hasNotes : false;
 
   const locationSummary = isOutsideCampus
@@ -450,7 +461,13 @@ export function CheckoutInteractive({
         <ol className="grid grid-cols-1 gap-2 border-b border-brand-border pb-5 sm:grid-cols-3">
           {[
             { num: 1 as const, title: 'Điểm hẹn & Giờ' },
-            { num: 2 as const, title: 'Thanh toán VietQR' },
+            {
+              num: 2 as const,
+              title:
+                listing.listingType === 'SELL'
+                  ? 'Thanh toán VietQR'
+                  : 'Xác nhận giao nhận',
+            },
             { num: 3 as const, title: 'QR Check-in & Nhận đồ' },
           ].map((item) => {
             const active = step === item.num;
@@ -519,41 +536,61 @@ export function CheckoutInteractive({
                 <MapPin className="h-4 w-4 text-brand" aria-hidden="true" />
                 1. Điểm hẹn giao nhận
               </h2>
-              {isOutsideCampus ? (
+              {hasFixedCustomLocation ? (
                 <div className="mt-3 rounded-xl border border-brand-border bg-surface-subtle/50 p-4 text-xs">
                   <p className="font-semibold text-foreground">
-                    Địa điểm ngoài trường do người bán chỉ định:
+                    {isOutsideCampus
+                      ? 'Địa điểm ngoài trường do người bán chỉ định:'
+                      : 'Vị trí trong trường do người bán chỉ định:'}
                   </p>
                   <p className="mt-1 text-ink-secondary">
                     {listing.customLocationLabel}
                   </p>
                 </div>
+              ) : noAvailableMeetingPoint ? (
+                <div className="mt-3 rounded-xl border border-danger-border bg-danger-soft/40 p-4 text-xs text-danger">
+                  Tin đăng này chưa có điểm hẹn khả dụng từ người bán. Vui lòng
+                  nhắn người bán cập nhật lại điểm hẹn.
+                </div>
               ) : (
-                <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                  {meetingPoints.map((mp) => {
-                    const selected = mp.id === selectedPoint?.id;
-                    return (
-                      <button
-                        key={mp.id}
-                        type="button"
-                        disabled={!mp.isActive}
-                        aria-pressed={selected}
-                        onClick={() => setSelectedPointId(mp.id)}
-                        className={`cursor-pointer rounded-xl border p-3.5 text-left transition-colors duration-150 ${
-                          selected
-                            ? 'border-foreground bg-surface-subtle ring-1 ring-foreground'
-                            : 'border-brand-border bg-surface hover:border-foreground'
-                        } ${!mp.isActive ? 'cursor-not-allowed opacity-50' : ''}`}
-                      >
-                        <p className="text-sm font-semibold text-foreground">
-                          {mp.buildingName}
-                        </p>
-                        <p className="mt-1 font-sans text-[11px] text-ink-secondary tabular-nums">
-                          {CAMPUS_ZONE_LABELS[mp.campusZone]}
-                        </p>
-                      </button>
-                    );
-                  })}
+                <div className="mt-3 space-y-3">
+                  {listing.locationScope === 'CAMPUS_CUSTOM' &&
+                    listing.customLocationLabel && (
+                      <div className="rounded-xl border border-brand-border bg-surface-subtle/50 p-3.5 text-xs">
+                        <span className="font-semibold text-foreground">
+                          Ghi chú vị trí cụ thể trong trường:{' '}
+                        </span>
+                        <span className="text-ink-secondary">
+                          {listing.customLocationLabel}
+                        </span>
+                      </div>
+                    )}
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {meetingPoints.map((mp) => {
+                      const selected = mp.id === selectedPoint?.id;
+                      return (
+                        <button
+                          key={mp.id}
+                          type="button"
+                          disabled={!mp.isActive}
+                          aria-pressed={selected}
+                          onClick={() => setSelectedPointId(mp.id)}
+                          className={`cursor-pointer rounded-xl border p-3.5 text-left transition-colors duration-150 ${
+                            selected
+                              ? 'border-foreground bg-surface-subtle ring-1 ring-foreground'
+                              : 'border-brand-border bg-surface hover:border-foreground'
+                          } ${!mp.isActive ? 'cursor-not-allowed opacity-50' : ''}`}
+                        >
+                          <p className="text-sm font-semibold text-foreground">
+                            {mp.buildingName}
+                          </p>
+                          <p className="mt-1 font-sans text-[11px] text-ink-secondary tabular-nums">
+                            {CAMPUS_ZONE_LABELS[mp.campusZone]}
+                          </p>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               )}
             </div>
@@ -647,7 +684,12 @@ export function CheckoutInteractive({
             </div>
 
             <div className="flex justify-end border-t border-brand-border/60 pt-5">
-              <Button variant="nocturne" size="lg" onClick={() => setStep(2)}>
+              <Button
+                variant="nocturne"
+                size="lg"
+                disabled={noAvailableMeetingPoint}
+                onClick={() => setStep(2)}
+              >
                 Tiếp tục chọn thanh toán →
               </Button>
             </div>

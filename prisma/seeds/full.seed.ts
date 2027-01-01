@@ -59,7 +59,7 @@ const ITEM_PREFIXES = [
 ];
 
 const ZONES: CampusZone[] = ['MAIN_CAMPUS', 'LIBRARY', 'DORM_A', 'DORM_B', 'LAB_AREA'];
-const POINTS = ['mp-01', 'mp-02', 'mp-03', 'mp-04', 'mp-05'];
+const POINTS = ['mp-main', 'mp-library', 'mp-dorm-a', 'mp-dorm-b', 'mp-lab'];
 const CATEGORIES: ListingCategory[] = ['TEXTBOOK', 'STUDY_DEVICE', 'LAB_KIT'];
 const CONDITIONS: ItemCondition[] = ['NEW', 'LIKE_NEW', 'GOOD', 'FAIR'];
 const UTM_SOURCES = ['hcmute_portal', 'facebook_ute_confession', 'zalo_lop', 'poster_ktx', 'direct'];
@@ -133,6 +133,7 @@ export async function seedFullScaleData(prisma: PrismaClient) {
   }
 
   const allUsers = await prisma.studentUser.findMany({
+    where: { role: { in: ['STUDENT', 'MODERATOR'] } },
     select: { id: true, faculty: true, studentCode: true, fullName: true, bankId: true, bankAccountNo: true, bankAccountName: true },
   });
   const allCourses = await prisma.course.findMany();

@@ -1,6 +1,5 @@
-import { redirect } from 'next/navigation';
 import Link from 'next/link';
-import { getSessionUser } from '@/lib/auth/session';
+import { requireAdminPage } from '@/lib/auth/session';
 import { getAnalytics } from '@/modules/admin/analytics.service';
 import { AnalyticsPanels } from '@/components/admin/AnalyticsPanels';
 import { PageHeading } from '@/components/admin/shared';
@@ -12,8 +11,7 @@ export default async function BI({
 }: {
   searchParams: Promise<Record<string, string>>;
 }) {
-  const user = await getSessionUser();
-  if (user?.role !== 'ADMIN') redirect('/admin/moderation');
+  await requireAdminPage();
 
   const sp = await searchParams;
   const filters = {

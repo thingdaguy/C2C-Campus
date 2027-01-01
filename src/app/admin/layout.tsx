@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation';
+import { canModerateListings } from '@/lib/auth/rbac';
 import { getSessionUser } from '@/lib/auth/session';
 import { AdminShell } from '@/components/admin/AdminShell';
 export default async function AdminLayout({
@@ -8,7 +9,7 @@ export default async function AdminLayout({
 }) {
   const user = await getSessionUser();
   if (!user) redirect('/login?next=/admin');
-  if (user.role !== 'ADMIN' && user.role !== 'MODERATOR') redirect('/');
+  if (!canModerateListings(user.role)) redirect('/');
   return (
     <AdminShell name={user.fullName} role={user.role}>
       {children}

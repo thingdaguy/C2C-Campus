@@ -12,6 +12,12 @@ import {
   ArrowUpRight,
 } from 'lucide-react';
 import { useCart } from '@/components/cart/CartProvider';
+import {
+  canModerateListings,
+  canTradeOnMarketplace,
+  isAdminRole,
+} from '@/lib/auth/rbac';
+import type { UserRole } from '@/types/enums';
 export interface NavbarProps {
   initialQuery?: string;
   initialZone?: string;
@@ -24,12 +30,12 @@ export default function Navbar({
 }: NavbarProps) {
   const { items, setIsOpen } = useCart();
   const [open, setOpen] = useState(false);
-  const [user, setUser] = useState<{ fullName: string; role: string } | null>(
+  const [user, setUser] = useState<{ fullName: string; role: UserRole } | null>(
     null,
   );
   useEffect(() => {
     let live = true;
-    fetch('/api/auth/me')
+    fetch('/api/auth/me', { cache: 'no-store' })
       .then((r) => r.json())
       .then((j) => {
         if (live) setUser(j.data?.user ?? null);
@@ -39,15 +45,23 @@ export default function Navbar({
       live = false;
     };
   }, []);
-  const links = [
-    ['/', 'Khám phá', 'home'],
-    ['/map', 'Điểm hẹn', 'map'],
-    ['/account', 'Tài khoản', 'account'],
-  ];
-  if (user) links.splice(2, 0, ['/messages', 'Tin nhắn', 'messages']);
-  if (user?.role === 'ADMIN') links.push(['/admin', 'Quản trị', 'admin']);
-  if (user?.role === 'MODERATOR')
-    links.push(['/admin/moderation', 'Kiểm duyệt', 'moderation']);
+  const adminUser = isAdminRole(user?.role);
+  const canTrade = canTradeOnMarketplace(user?.role);
+  const links: Array<[string, string, string]> = adminUser
+    ? [
+        ['/', 'Khám phá', 'home'],
+        ['/admin', 'Quản trị', 'admin'],
+        ['/admin/messages', 'Tin nhắn hỗ trợ', 'messages'],
+        ['/account', 'Tài khoản', 'account'],
+      ]
+    : [
+        ['/', 'Khám phá', 'home'],
+        ...(user ? [['/messages', 'Tin nhắn', 'messages'] as [string, string, string]] : []),
+        ['/account', 'Tài khoản', 'account'],
+        ...(canModerateListings(user?.role)
+          ? [['/admin/moderation', 'Kiểm duyệt', 'moderation'] as [string, string, string]]
+          : []),
+      ];
   return (
     <header className="sticky top-0 z-40 border-b border-brand-border bg-surface">
       <div className="mx-auto flex max-w-[1440px] items-center gap-5 px-5 py-4 sm:px-8 lg:px-12">
@@ -74,18 +88,20 @@ export default function Navbar({
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-2 sm:gap-4">
-          <button
-            onClick={() => setIsOpen(true)}
-            aria-label={`Giỏ hàng, ${items.length} sản phẩm`}
-            className="relative rounded-full p-3 hover:bg-canvas"
-          >
-            <ShoppingBag size={20} />
-            {items.length > 0 && (
-              <span className="absolute right-0 top-0 rounded-full bg-brand px-1.5 text-xs text-surface">
-                {items.length}
-              </span>
-            )}
-          </button>
+          {canTrade && (
+            <button
+              onClick={() => setIsOpen(true)}
+              aria-label={`Giỏ hàng, ${items.length} sản phẩm`}
+              className="relative rounded-full p-3 hover:bg-canvas"
+            >
+              <ShoppingBag size={20} />
+              {items.length > 0 && (
+                <span className="absolute right-0 top-0 rounded-full bg-brand px-1.5 text-xs text-surface">
+                  {items.length}
+                </span>
+              )}
+            </button>
+          )}
           <Link
             href={user ? '/account' : '/login'}
             className="hidden items-center gap-2 text-sm sm:flex"
@@ -93,13 +109,15 @@ export default function Navbar({
             <UserRound size={19} />
             {user ? user.fullName.split(' ').at(-1) : 'Đăng nhập'}
           </Link>
-          <Link
-            href="/listings/new"
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand px-4 text-sm font-semibold text-surface hover:bg-brand-hover"
-          >
-            <Plus size={18} />
-            <span>Đăng tin</span>
-          </Link>
+          {canTrade && (
+            <Link
+              href="/listings/new"
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand px-4 text-sm font-semibold text-surface hover:bg-brand-hover"
+            >
+              <Plus size={18} />
+              <span>Đăng tin</span>
+            </Link>
+          )}
           <button
             className="rounded-xl p-3 lg:hidden"
             aria-label={open ? 'Đóng menu' : 'Mở menu'}

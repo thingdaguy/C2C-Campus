@@ -1,7 +1,6 @@
 import Link from 'next/link';
-import { redirect } from 'next/navigation';
 import { AlertTriangle } from 'lucide-react';
-import { getSessionUser } from '@/lib/auth/session';
+import { requireAdminPage } from '@/lib/auth/session';
 import { adminService } from '@/modules/admin/admin.service';
 import { adminQuerySchema } from '@/modules/admin/admin.schema';
 import {
@@ -21,8 +20,7 @@ export default async function Withdrawals({
 }: {
   searchParams: Promise<Record<string, string>>;
 }) {
-  const user = await getSessionUser();
-  if (user?.role !== 'ADMIN') redirect('/admin/moderation');
+  await requireAdminPage();
   const sp = await searchParams;
   const query = adminQuerySchema.parse({ status: 'PENDING', ...sp });
   const { rows, total } = await adminService.withdrawals(query);

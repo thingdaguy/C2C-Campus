@@ -16,14 +16,27 @@ import {
   Sparkles,
 } from 'lucide-react';
 
-const items = [
-  { href: '/admin', label: 'Tổng quan', icon: LayoutDashboard },
-  { href: '/admin/bi', label: 'Phân tích BI', icon: ChartNoAxesCombined },
-  { href: '/admin/orders', label: 'Đơn hàng', icon: ShoppingBag },
-  { href: '/admin/moderation', label: 'Kiểm duyệt', icon: ShieldCheck },
-  { href: '/admin/withdrawals', label: 'Giải ngân', icon: Wallet },
-  { href: '/admin/messages', label: 'Tin nhắn', icon: MessageSquare },
-  { href: '/admin/audit', label: 'Nhật ký', icon: History },
+import {
+  getRoleLabel,
+  hasPermission,
+  isAdminRole,
+  type Permission,
+} from '@/lib/auth/rbac';
+import type { UserRole } from '@/types/enums';
+
+const items: Array<{
+  href: string;
+  label: string;
+  icon: typeof LayoutDashboard;
+  permission: Permission;
+}> = [
+  { href: '/admin', label: 'Tổng quan', icon: LayoutDashboard, permission: 'admin:operations' },
+  { href: '/admin/bi', label: 'Phân tích BI', icon: ChartNoAxesCombined, permission: 'admin:operations' },
+  { href: '/admin/orders', label: 'Đơn hàng', icon: ShoppingBag, permission: 'admin:operations' },
+  { href: '/admin/moderation', label: 'Kiểm duyệt', icon: ShieldCheck, permission: 'admin:moderate' },
+  { href: '/admin/withdrawals', label: 'Giải ngân', icon: Wallet, permission: 'admin:operations' },
+  { href: '/admin/messages', label: 'Tin nhắn', icon: MessageSquare, permission: 'admin:operations' },
+  { href: '/admin/audit', label: 'Nhật ký', icon: History, permission: 'admin:operations' },
 ];
 
 export function AdminShell({
@@ -33,13 +46,11 @@ export function AdminShell({
 }: {
   children: React.ReactNode;
   name: string;
-  role: string;
+  role: UserRole;
 }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
-  const visible = items.filter(
-    (i) => role === 'ADMIN' || i.href === '/admin/moderation',
-  );
+  const visible = items.filter((i) => hasPermission(role, i.permission));
   const currentLabel =
     items.find((i) =>
       i.href === '/admin' ? path === i.href : path.startsWith(i.href),
@@ -122,7 +133,7 @@ export function AdminShell({
                 {name}
               </p>
               <p className="mt-0.5 text-[11px] text-brand-muted">
-                {role === 'ADMIN' ? 'Quản trị viên' : 'Kiểm duyệt viên'}
+                {getRoleLabel(role)}
               </p>
             </div>
           </div>
@@ -141,7 +152,7 @@ export function AdminShell({
               <span className="size-1.5 rounded-full bg-[#16a34a]" />
               HCMUTE · Đề tài B5
             </span>
-            {role === 'ADMIN' && path !== '/admin/bi' && (
+            {isAdminRole(role) && path !== '/admin/bi' && (
               <Link
                 href="/admin/bi"
                 className="inline-flex items-center gap-1.5 rounded-full bg-[#5b46f6] px-3.5 py-1.5 text-xs font-medium text-white shadow-xs transition-colors hover:bg-[#4c38e0]"
