@@ -13,6 +13,7 @@ import { getSessionUser } from '@/lib/auth/session';
 import { prisma } from '@/lib/prisma';
 import {
   HCMUTE_CAMPUS_ADDRESS,
+  HCMUTE_CAMPUS_COORDS,
 } from '@/config/campus.config';
 import {
   LISTING_STATUS_LABELS,
@@ -25,6 +26,8 @@ import {
 import type { ItemCondition, ListingType, OrderStatus } from '@/types/enums';
 
 type Params = Promise<{ slug: string }>;
+
+export const dynamic = 'force-dynamic';
 
 const LISTING_TYPE_LABELS: Record<ListingType, string> = {
   SELL: 'Mua bán trực tiếp',
@@ -441,17 +444,21 @@ export default async function ListingDetailPage({
               customQuery={
                 listing.locationScope === 'OUTSIDE_CAMPUS'
                   ? listing.customLocationLabel || HCMUTE_CAMPUS_ADDRESS
-                  : HCMUTE_CAMPUS_ADDRESS
+                  : undefined
               }
               customCoords={
-                listing.locationScope === 'OUTSIDE_CAMPUS' &&
-                listing.customLocationLat != null &&
-                listing.customLocationLng != null
-                  ? {
-                      lat: listing.customLocationLat,
-                      lng: listing.customLocationLng,
-                    }
-                  : null
+                listing.locationScope === 'OUTSIDE_CAMPUS'
+                  ? listing.customLocationLat != null &&
+                    listing.customLocationLng != null
+                    ? {
+                        lat: listing.customLocationLat,
+                        lng: listing.customLocationLng,
+                      }
+                    : null
+                  : listing.locationScope === 'CAMPUS_CUSTOM' ||
+                      listingPoints.length === 0
+                    ? HCMUTE_CAMPUS_COORDS
+                    : null
               }
             />
           </div>

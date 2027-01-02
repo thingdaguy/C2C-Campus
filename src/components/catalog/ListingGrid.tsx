@@ -10,7 +10,7 @@ export interface ListingGridProps {
 export default function ListingGrid({ listings, courseMap }: ListingGridProps) {
   if (listings.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center border border-dashed border-brand-border bg-surface px-6 py-16 text-center">
+      <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-brand-border bg-surface px-6 py-16 text-center">
         <h3 className="font-display text-xl font-semibold text-foreground">
           Không tìm thấy tin đăng phù hợp
         </h3>
@@ -20,7 +20,7 @@ export default function ListingGrid({ listings, courseMap }: ListingGridProps) {
         </p>
         <Link
           href="/"
-          className="mt-6 inline-flex items-center bg-nocturne px-5 py-2.5 text-xs font-semibold tracking-wide text-surface transition-colors duration-150 hover:bg-brand"
+          className="mt-6 inline-flex items-center rounded-xl bg-nocturne px-5 py-2.5 text-xs font-semibold tracking-wide text-surface transition-colors duration-150 hover:bg-brand"
         >
           Xem tất cả tin đăng
         </Link>

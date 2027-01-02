@@ -1127,7 +1127,7 @@ export function CheckoutInteractive({
               aria-hidden="true"
             />
             <p className="leading-relaxed">
-              Tiền được tạm giữ an toàn (Escrow 0% phí) đến khi bạn xác nhận
+              Tiền chuyển khoản được hệ thống tạm giữ đến khi bạn xác nhận
               nhận đúng sản phẩm hoặc hết thời hạn 3 ngày bảo vệ.
             </p>
           </div>

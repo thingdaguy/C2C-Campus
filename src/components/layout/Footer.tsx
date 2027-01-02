@@ -12,12 +12,10 @@ export default function Footer() {
             campus<span className="text-foreground">.</span>
           </Link>
           <span className="text-sm text-ink-secondary">
-            Đồ dùng mới một hành trình · Kết nối sinh viên HCMUTE.
+            Sàn trao đổi &amp; mua bán giáo trình, học cụ nội bộ HCMUTE.
           </span>
         </div>
-        <p className="text-xs text-brand-muted">
-          Sàn trao đổi &amp; mua bán giáo trình, học cụ nội bộ HCMUTE
-        </p>
+        <p className="text-xs text-brand-muted">Thủ Đức, TP.HCM</p>
       </div>
     </footer>
   );

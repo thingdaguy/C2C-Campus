@@ -112,7 +112,7 @@ export default function Navbar({
           {canTrade && (
             <Link
               href="/listings/new"
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand px-4 text-sm font-semibold text-surface hover:bg-brand-hover"
+              className="inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-brand px-3.5 text-sm font-semibold text-surface hover:bg-brand-hover sm:gap-2 sm:px-4"
             >
               <Plus size={18} />
               <span>Đăng tin</span>

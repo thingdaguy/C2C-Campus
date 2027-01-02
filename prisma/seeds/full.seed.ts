@@ -184,7 +184,8 @@ export async function seedFullScaleData(prisma: PrismaClient) {
     const prefix = ITEM_PREFIXES[i % ITEM_PREFIXES.length];
     const title = `${prefix} ${course.courseName} (${course.courseCode}) #${i}`;
     const slug = `san-pham-${course.courseCode.toLowerCase()}-${i}`;
-    const status: ListingStatus = i % 15 === 0 ? 'HIDDEN' : i % 8 === 0 ? 'SOLD' : 'ACTIVE';
+    // Storefront lst-13..72 stay clean (ACTIVE or HIDDEN) with zero attached orders
+    const status: ListingStatus = i % 15 === 0 ? 'HIDDEN' : 'ACTIVE';
     const mp1 = pointIds[i % pointIds.length];
     const mp2 = pointIds[(i + 2) % pointIds.length];
     const daysAgo = Math.floor(rand() * 170);
@@ -218,29 +219,11 @@ export async function seedFullScaleData(prisma: PrismaClient) {
     });
   }
 
-  if (newListings.length) {
-    await prisma.listing.createMany({ data: newListings, skipDuplicates: true });
-    await prisma.listingImage.createMany({ data: newListingImages, skipDuplicates: true });
-  }
-
-  // Ensure seeded full-scale thumbnails point to /images/listings/
-  for (let i = 13; i <= 72; i++) {
-    const id = `lst-${String(i).padStart(2, '0')}`;
-    const imgIdx = ((i - 1) % 12) + 1;
-    await prisma.listingImage.updateMany({
-      where: { id: `img-${id}-1`, imageUrl: { startsWith: '/images/lst-' } },
-      data: { imageUrl: `/images/listings/lst-${String(imgIdx).padStart(2, '0')}.jpg` },
-    });
-  }
-
-  const allListings = await prisma.listing.findMany({
-    select: { id: true, sellerId: true, price: true },
-  });
   const existingOrderIds = new Set(
     (await prisma.order.findMany({ select: { id: true } })).map((o) => o.id),
   );
 
-  // 270 additional orders across Oct 2025 -> Mar 2026 (6 months)
+  // 270 additional historical orders across Oct 2025 -> Mar 2026 (1 dedicated listing per order)
   const monthAnchors = [
     Date.UTC(2025, 9, 15),
     Date.UTC(2025, 10, 15),
@@ -282,9 +265,11 @@ export async function seedFullScaleData(prisma: PrismaClient) {
   for (let i = 11; i <= 280; i++) {
     const id = `ord-${String(i).padStart(3, '0')}`;
     if (existingOrderIds.has(id)) continue;
-    const listing = allListings[(i * 11) % allListings.length];
+
+    const course = allCourses[(i * 3) % allCourses.length];
+    const seller = allUsers[(i * 7 + 1) % allUsers.length];
     let buyer = allUsers[(i * 13 + 3) % allUsers.length];
-    if (buyer.id === listing.sellerId) {
+    if (buyer.id === seller.id) {
       buyer = allUsers[(i * 13 + 4) % allUsers.length];
     }
 
@@ -304,13 +289,52 @@ export async function seedFullScaleData(prisma: PrismaClient) {
     const dayOffset = Math.floor((rand() - 0.5) * 24) * 86400000;
     const createdAt = new Date(monthBase + dayOffset);
     const meetupTime = new Date(createdAt.getTime() + 86400000);
-    const amount = listing.price || Math.round(40 + rand() * 120) * 1000;
+    const amount = Math.round(45 + rand() * 300) * 1000;
+    const method: PaymentMethod = i % 5 === 0 ? 'DIRECT_SWAP' : 'VIETQR';
+    const histListingId = `lst-hist-${String(i).padStart(3, '0')}`;
+    const histListingStatus: ListingStatus =
+      status === 'COMPLETED'
+        ? 'SOLD'
+        : status === 'CANCELLED'
+          ? 'HIDDEN'
+          : 'RESERVED';
+    const histCategory = CATEGORIES[i % CATEGORIES.length];
+    const histTitle = `${ITEM_PREFIXES[i % ITEM_PREFIXES.length]} ${course.courseName} (${course.courseCode}) #H${i}`;
+
+    if (!existingListingIds.has(histListingId)) {
+      newListings.push({
+        id: histListingId,
+        slug: `don-lich-su-${course.courseCode.toLowerCase()}-${i}`,
+        sellerId: seller.id,
+        courseCode: course.courseCode,
+        category: histCategory,
+        title: histTitle,
+        description: `${histTitle} do sinh viên khoa ${seller.faculty} đăng trao đổi tại HCMUTE.`,
+        price: amount,
+        condition: CONDITIONS[i % CONDITIONS.length],
+        listingType: method === 'DIRECT_SWAP' ? 'SWAP' : 'SELL',
+        status: histListingStatus,
+        meetingPointIds: [pointIds[i % pointIds.length]],
+        campusZone: ZONES[i % ZONES.length],
+        viewCount: Math.floor(20 + rand() * 180),
+        createdAt: new Date(createdAt.getTime() - 2 * 86400000),
+      });
+
+      const imgIdx = ((i - 1) % 12) + 1;
+      newListingImages.push({
+        id: `img-${histListingId}-1`,
+        listingId: histListingId,
+        imageUrl: `/images/listings/lst-${String(imgIdx).padStart(2, '0')}.jpg`,
+        isPrimary: true,
+        sortOrder: 0,
+      });
+    }
 
     newOrders.push({
       id,
       orderCode: `UTE-2026-${String(i).padStart(4, '0')}`,
       buyerId: buyer.id,
-      sellerId: listing.sellerId,
+      sellerId: seller.id,
       meetingPointId: pointIds[(i + Math.floor(rand() * 2)) % pointIds.length],
       totalAmount: amount,
       status,
@@ -321,13 +345,12 @@ export async function seedFullScaleData(prisma: PrismaClient) {
     newOrderItems.push({
       id: `oi-${id}`,
       orderId: id,
-      listingId: listing.id,
+      listingId: histListingId,
       quantity: 1,
       unitPrice: amount,
     });
 
     if (status === 'COMPLETED' || status === 'PAID') {
-      const method: PaymentMethod = i % 5 === 0 ? 'DIRECT_SWAP' : 'VIETQR';
       newPayments.push({
         id: `pay-${id}`,
         orderId: id,
@@ -339,6 +362,11 @@ export async function seedFullScaleData(prisma: PrismaClient) {
         paidAt: new Date(createdAt.getTime() + 600000),
       });
     }
+  }
+
+  if (newListings.length) {
+    await prisma.listing.createMany({ data: newListings, skipDuplicates: true });
+    await prisma.listingImage.createMany({ data: newListingImages, skipDuplicates: true });
   }
 
   if (newOrders.length) {

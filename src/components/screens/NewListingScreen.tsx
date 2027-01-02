@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Input, Select, Textarea } from '@/components/ui/input';
 import {
   HCMUTE_CAMPUS_ADDRESS,
+  HCMUTE_CAMPUS_COORDS,
   LISTING_QUOTA_PRICE_VND,
 } from '@/config/campus.config';
 import type { CampusZone, LocationScope, MeetingPoint } from '@/types';
@@ -623,7 +624,9 @@ export default function NewListingPage({
             )}
 
             <MeetupMapBox
-              meetingPoints={points}
+              meetingPoints={points.filter((p) =>
+                selectedPoints.includes(p.id),
+              )}
               heightClass="h-56"
               hidePointGrid
               title={
@@ -639,10 +642,15 @@ export default function NewListingPage({
               customQuery={
                 locationScope === 'OUTSIDE_CAMPUS'
                   ? customLocationLabel || HCMUTE_CAMPUS_ADDRESS
-                  : HCMUTE_CAMPUS_ADDRESS
+                  : undefined
               }
               customCoords={
-                locationScope === 'OUTSIDE_CAMPUS' ? customCoords : null
+                locationScope === 'OUTSIDE_CAMPUS'
+                  ? customCoords
+                  : locationScope === 'CAMPUS_CUSTOM' ||
+                      selectedPoints.length === 0
+                    ? HCMUTE_CAMPUS_COORDS
+                    : null
               }
             />
           </section>
