@@ -100,6 +100,8 @@ async function main() {
       price: 120_000,
       condition: 'GOOD',
       listingType: 'SELL',
+      allowVietqr: true,
+      allowDirectPay: false,
       status: 'ACTIVE',
       campusZone: 'MAIN_CAMPUS',
       locationScope: 'OUTSIDE_CAMPUS',
@@ -149,7 +151,7 @@ async function main() {
     assert(zeroExploit.status === 400, `SELL + DIRECT_SWAP must be 400, got ${zeroExploit.status}`);
     console.log('✓ Price-0 DIRECT_SWAP exploit on SELL blocked (400)');
 
-    // 1c. Authenticated order locks listing RESERVED, then cancel restores ACTIVE
+    // 1c. Authenticated order leaves listing ACTIVE; Seller accept (VIETQR) locks RESERVED; cancel restores ACTIVE
     const authOrderRes = await fetch(`${BASE_URL}/api/orders`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Cookie: buyerCookie },
@@ -163,10 +165,25 @@ async function main() {
     const authOrder = (await authOrderRes.json()).data.order;
     createdOrderIds.push(authOrder.id);
 
+    const activeBeforeAccept = await prisma.listing.findUniqueOrThrow({
+      where: { id: testListing.id },
+    });
+    assert(
+      activeBeforeAccept.status === 'ACTIVE',
+      'Unapproved buyer request must keep listing ACTIVE',
+    );
+
+    const acceptAuthRes = await fetch(`${BASE_URL}/api/orders/${authOrder.id}/accept`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: sellerCookie },
+      body: JSON.stringify({ mode: 'VIETQR' }),
+    });
+    assert(acceptAuthRes.status === 200, `Seller accept failed: ${acceptAuthRes.status}`);
+
     const reservedCheck = await prisma.listing.findUniqueOrThrow({
       where: { id: testListing.id },
     });
-    assert(reservedCheck.status === 'RESERVED', 'Listing must be RESERVED on auth order');
+    assert(reservedCheck.status === 'RESERVED', 'Listing must be RESERVED after seller accept');
 
     // Seller cannot edit RESERVED listing
     const lockedPatch = await fetch(`${BASE_URL}/api/listings/${testListing.id}`, {
@@ -224,13 +241,21 @@ async function main() {
     const guestOrder = (await guestOrderRes.json()).data.order;
     createdOrderIds.push(guestOrder.id);
 
-    // Guest listing remains ACTIVE before payment
+    // Guest listing remains ACTIVE before seller approval
     const stillActive = await prisma.listing.findUniqueOrThrow({
       where: { id: testListing.id },
     });
-    assert(stillActive.status === 'ACTIVE', 'Unpaid guest order must keep listing ACTIVE');
+    assert(stillActive.status === 'ACTIVE', 'Unapproved guest request must keep listing ACTIVE');
 
-    // 2b. SePay webhook pays Guest order -> PAID & reserves listing
+    // Seller approves Guest request with VIETQR -> creates QR & reserves listing
+    const acceptGuestRes = await fetch(`${BASE_URL}/api/orders/${guestOrder.id}/accept`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: sellerCookie },
+      body: JSON.stringify({ mode: 'VIETQR' }),
+    });
+    assert(acceptGuestRes.status === 200, `Seller accept guest failed: ${acceptGuestRes.status}`);
+
+    // 2b. SePay webhook pays Guest order -> PAID & listing stays RESERVED
     const sepayId1 = 910_000_000 + Math.floor(Math.random() * 100_000);
     createdSepayIds.push(sepayId1);
     const sepayBody1 = JSON.stringify({
@@ -389,6 +414,13 @@ async function main() {
     assert(happyOrderRes.status === 201, 'Happy order failed');
     const happyOrder = (await happyOrderRes.json()).data.order;
     createdOrderIds.push(happyOrder.id);
+
+    const acceptHappy = await fetch(`${BASE_URL}/api/orders/${happyOrder.id}/accept`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: sellerCookie },
+      body: JSON.stringify({ mode: 'VIETQR' }),
+    });
+    assert(acceptHappy.status === 200, 'Happy order seller accept failed');
 
     // Fake client VIETQR confirm blocked
     const fakeConfirm = await fetch(`${BASE_URL}/api/payments/confirm`, {

@@ -17,6 +17,8 @@ export async function seedListings(tx: Prisma.TransactionClient) {
       price: item.price,
       condition: item.condition,
       listingType: item.listingType,
+      allowVietqr: item.listingType === 'SELL',
+      allowDirectPay: true,
       status: item.status,
       meetingPointIds: item.meetingPointIds,
       campusZone: item.campusZone,
