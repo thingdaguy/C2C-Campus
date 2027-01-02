@@ -36,6 +36,7 @@ export const actionLabels: Record<string, string> = {
   MULTIPLE_OTP_FAILURES_EDU_EMAIL: 'Nhập sai mã OTP nhiều lần',
   NEW_DEVICE_LOGIN_CAMPUS_WIFI: 'Đăng nhập từ thiết bị mới',
   ADMIN_ROLE_AUDIT_EXPORT: 'Truy xuất nhật ký quản trị',
+  ADMIN_AI_SQL_QUERY: 'Trợ lý BI truy vấn SQL chỉ-đọc',
 };
 
 export const money = (n: number) =>
