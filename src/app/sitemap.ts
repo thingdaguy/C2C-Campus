@@ -18,7 +18,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
               OR: [
                 { status: { in: ['PAID', 'DISPUTED', 'COMPLETED'] } },
                 {
-                  buyerId: { not: null },
+                  sellerConfirmedAt: { not: null },
                   status: { notIn: ['CANCELLED', 'REFUNDED'] },
                 },
               ],

@@ -56,6 +56,13 @@ export interface ChatThreadSummary {
     id: string;
     orderCode: string;
     status: string;
+    sellerConfirmedAt: string | null;
+    payment?: {
+      method: string;
+      status: string;
+      qrPayload: string;
+      amount: number;
+    } | null;
   } | null;
   buyer: ChatUserSummary;
   seller: ChatUserSummary;

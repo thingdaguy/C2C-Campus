@@ -23,7 +23,7 @@ const ACTIVE_PURCHASABLE_WHERE: Prisma.ListingWhereInput = {
         OR: [
           { status: { in: ['PAID', 'DISPUTED', 'COMPLETED'] } },
           {
-            buyerId: { not: null },
+            sellerConfirmedAt: { not: null },
             status: { notIn: ['CANCELLED', 'REFUNDED'] },
           },
         ],
@@ -81,6 +81,8 @@ function toListingDomain(row: ListingRow): Listing {
     condition: row.condition,
     listingType: row.listingType,
     status: row.status,
+    allowVietqr: row.allowVietqr,
+    allowDirectPay: row.allowDirectPay,
     meetingPointIds: row.meetingPointIds,
     campusZone: row.campusZone,
     locationScope: row.locationScope,
@@ -287,6 +289,12 @@ export class PrismaListingRepository implements ListingRepository {
           price: input.listingType === 'FREE_SHARE' ? 0 : input.price,
           condition: input.condition,
           listingType: input.listingType,
+          allowVietqr:
+            input.listingType === 'SELL' ? (input.allowVietqr ?? true) : false,
+          allowDirectPay:
+            input.listingType === 'SELL'
+              ? (input.allowDirectPay ?? true)
+              : true,
           campusZone: input.campusZone,
           locationScope: input.locationScope ?? 'CAMPUS_PRESET',
           customLocationLabel: input.customLocationLabel ?? null,
@@ -355,6 +363,22 @@ export class PrismaListingRepository implements ListingRepository {
         ? mediaStorage.normalizeAssetUrls(input.images, 5)
         : undefined;
 
+    const nextAllowVietqr =
+      existing.listingType === 'SELL'
+        ? (input.allowVietqr ?? existing.allowVietqr)
+        : false;
+    const nextAllowDirectPay =
+      existing.listingType === 'SELL'
+        ? (input.allowDirectPay ?? existing.allowDirectPay)
+        : true;
+    if (existing.listingType === 'SELL' && !nextAllowVietqr && !nextAllowDirectPay) {
+      throw new AppError(
+        400,
+        'Vui lòng bật ít nhất 1 hình thức thanh toán (VietQR hoặc Tiền mặt).',
+        'VALIDATION_ERROR',
+      );
+    }
+
     const updated = await prisma.listing.update({
       where: { id },
       data: {
@@ -363,6 +387,12 @@ export class PrismaListingRepository implements ListingRepository {
           ? { description: input.description }
           : {}),
         ...(input.price !== undefined ? { price: input.price } : {}),
+        ...(input.allowVietqr !== undefined
+          ? { allowVietqr: nextAllowVietqr }
+          : {}),
+        ...(input.allowDirectPay !== undefined
+          ? { allowDirectPay: nextAllowDirectPay }
+          : {}),
         ...(input.status !== undefined ? { status: input.status } : {}),
         ...(normalizedImages !== undefined
           ? {

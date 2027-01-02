@@ -3,11 +3,16 @@ import type { OrderStatus, Prisma } from '@prisma/client';
 import { DISPUTE_WINDOW_HOURS } from '@/config/campus.config';
 import { AppError } from '@/lib/http/api-response';
 
-export type OrderActorRole = 'BUYER' | 'ADMIN' | 'SEPAY_WEBHOOK' | 'SYSTEM';
+export type OrderActorRole =
+  | 'BUYER'
+  | 'SELLER'
+  | 'ADMIN'
+  | 'SEPAY_WEBHOOK'
+  | 'SYSTEM';
 
 export const ALLOWED_ORDER_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
   PENDING: ['MEETUP_SET', 'PAID', 'CANCELLED'],
-  MEETUP_SET: ['PAID', 'CANCELLED'],
+  MEETUP_SET: ['PAID', 'COMPLETED', 'CANCELLED'],
   PAID: ['COMPLETED', 'DISPUTED', 'REFUNDED'],
   DISPUTED: ['COMPLETED', 'REFUNDED'],
   COMPLETED: [],
@@ -79,6 +84,17 @@ export async function transitionOrder(
       );
     }
 
+    if (
+      params.actorRole === 'SEPAY_WEBHOOK' &&
+      (method !== 'VIETQR' || !order.sellerConfirmedAt)
+    ) {
+      throw new AppError(
+        409,
+        'Đơn hàng chưa được người bán xác nhận tạo mã VietQR.',
+        'ORDER_NOT_CONFIRMED_FOR_QR',
+      );
+    }
+
     if (params.actorRole === 'BUYER') {
       if (!order.buyerId || order.buyerId !== params.actorId) {
         throw new AppError(
@@ -96,6 +112,21 @@ export async function transitionOrder(
           403,
           'Bạn không có quyền hủy đơn hàng này.',
           'FORBIDDEN',
+        );
+      }
+    } else if (params.actorRole === 'SELLER') {
+      if (order.sellerId !== params.actorId) {
+        throw new AppError(
+          403,
+          'Bạn không có quyền thao tác đơn hàng này.',
+          'FORBIDDEN',
+        );
+      }
+      if (order.status !== 'MEETUP_SET' && order.status !== 'PENDING') {
+        throw new AppError(
+          409,
+          'Chỉ có thể hủy hoặc mở lại tin trước khi người mua hoàn tất thanh toán VietQR.',
+          'CANNOT_CANCEL_PAID_ORDER',
         );
       }
     } else if (params.actorRole !== 'ADMIN' && params.actorRole !== 'SYSTEM') {
@@ -133,6 +164,8 @@ export async function transitionOrder(
       );
     }
   } else if (params.toStatus === 'COMPLETED') {
+    const isDirectOrder = order.payment?.method === 'DIRECT_SWAP';
+
     if (params.actorRole === 'BUYER') {
       if (!order.buyerId || order.buyerId !== params.actorId) {
         throw new AppError(
@@ -141,11 +174,41 @@ export async function transitionOrder(
           'FORBIDDEN',
         );
       }
-      if (order.status !== 'PAID') {
+      if (order.status === 'MEETUP_SET') {
+        if (!isDirectOrder || !order.sellerConfirmedAt) {
+          throw new AppError(
+            409,
+            'Đơn hàng cần được người bán chốt và thanh toán xong trước khi hoàn tất.',
+            'ORDER_NOT_PAID',
+          );
+        }
+      } else if (order.status !== 'PAID') {
         throw new AppError(
           409,
-          'Chỉ đơn đã thanh toán mới có thể xác nhận nhận hàng.',
+          'Chỉ đơn đã thanh toán hoặc đã chốt giao trực tiếp mới có thể xác nhận nhận hàng.',
           'ORDER_NOT_PAID',
+        );
+      }
+    } else if (params.actorRole === 'SELLER') {
+      if (order.sellerId !== params.actorId) {
+        throw new AppError(
+          403,
+          'Bạn không có quyền xác nhận đơn hàng này.',
+          'FORBIDDEN',
+        );
+      }
+      if (!isDirectOrder || !order.sellerConfirmedAt) {
+        throw new AppError(
+          403,
+          'Đơn VietQR chỉ hoàn tất khi người mua bấm Đã nhận hàng hoặc Admin xử lý sau 3 ngày.',
+          'SELLER_CANNOT_COMPLETE_VIETQR',
+        );
+      }
+      if (order.status !== 'MEETUP_SET' && order.status !== 'PAID') {
+        throw new AppError(
+          409,
+          'Đơn hàng không ở trạng thái có thể hoàn tất.',
+          'INVALID_STATE_TRANSITION',
         );
       }
     } else if (params.actorRole === 'ADMIN') {
@@ -203,9 +266,11 @@ export async function transitionOrder(
       },
     });
 
-    if (!order.buyerId && listingIds.length > 0) {
+    if (listingIds.length > 0) {
+      const allowedFromStatuses: Array<'ACTIVE' | 'RESERVED'> =
+        order.sellerConfirmedAt ? ['ACTIVE', 'RESERVED'] : ['ACTIVE'];
       const reserved = await tx.listing.updateMany({
-        where: { id: { in: listingIds }, status: 'ACTIVE' },
+        where: { id: { in: listingIds }, status: { in: allowedFromStatuses } },
         data: { status: 'RESERVED' },
       });
       if (reserved.count < listingIds.length) {
@@ -220,23 +285,40 @@ export async function transitionOrder(
             openedById: order.sellerId,
             reason: 'CONCURRENT_PAYMENT_CONFLICT',
             description:
-              'Sản phẩm đã được người mua khác thanh toán trước thời điểm khách chuyển khoản. Cần Admin hoàn tiền lại cho người mua.',
+              'Sản phẩm đã được giao dịch bởi người mua khác trước thời điểm nhận chuyển khoản. Cần Admin hoàn tiền lại cho người mua.',
             status: 'OPEN',
           },
         });
+      } else {
+        await tx.order.updateMany({
+          where: {
+            id: { not: order.id },
+            status: { in: ['MEETUP_SET', 'PENDING'] },
+            items: { some: { listingId: { in: listingIds } } },
+          },
+          data: { status: 'CANCELLED' },
+        });
       }
-    } else if (listingIds.length > 0) {
-      await tx.listing.updateMany({
-        where: { id: { in: listingIds }, status: 'ACTIVE' },
-        data: { status: 'RESERVED' },
-      });
     }
   } else if (params.toStatus === 'CANCELLED') {
-    if (order.buyerId && listingIds.length > 0) {
-      await tx.listing.updateMany({
-        where: { id: { in: listingIds }, status: 'RESERVED' },
-        data: { status: 'ACTIVE' },
+    if (listingIds.length > 0 && order.sellerConfirmedAt) {
+      const otherLock = await tx.order.findFirst({
+        where: {
+          id: { not: order.id },
+          items: { some: { listingId: { in: listingIds } } },
+          OR: [
+            { status: { in: ['PAID', 'DISPUTED', 'COMPLETED'] } },
+            { sellerConfirmedAt: { not: null }, status: 'MEETUP_SET' },
+          ],
+        },
+        select: { id: true },
       });
+      if (!otherLock) {
+        await tx.listing.updateMany({
+          where: { id: { in: listingIds }, status: 'RESERVED' },
+          data: { status: 'ACTIVE' },
+        });
+      }
     }
   } else if (params.toStatus === 'DISPUTED' && params.disputePayload && order.buyerId) {
     await tx.dispute.create({
@@ -270,10 +352,15 @@ export async function transitionOrder(
       });
     }
 
-    if (order.totalAmount > 0) {
+    if (
+      order.payment?.method === 'VIETQR' &&
+      order.payment?.status === 'PAID' &&
+      order.payment.amount > 0
+    ) {
+      const creditAmount = order.payment.amount;
       const updatedSeller = await tx.studentUser.update({
         where: { id: order.sellerId },
-        data: { walletBalance: { increment: order.totalAmount } },
+        data: { walletBalance: { increment: creditAmount } },
         select: { walletBalance: true },
       });
 
@@ -282,7 +369,7 @@ export async function transitionOrder(
           userId: order.sellerId,
           orderId: order.id,
           type: 'ORDER_ESCROW_RELEASE',
-          amount: order.totalAmount,
+          amount: creditAmount,
           balanceAfter: updatedSeller.walletBalance,
           note: `Giải ngân đơn ${order.orderCode}`,
         },

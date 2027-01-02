@@ -210,6 +210,7 @@ export async function POST(req: Request) {
       const order = await tx.order.findFirst({
         where: { orderCode: { equals: payload.code, mode: 'insensitive' } },
         include: {
+          payment: { select: { method: true } },
           items: { include: { listing: { select: { courseCode: true } } } },
         },
       });
@@ -229,6 +230,16 @@ export async function POST(req: Request) {
           status: 'unmatched',
           verdictSuccess: false,
           reason: 'ORDER_CANCELLED',
+          orderId: order.id,
+          orderCode: order.orderCode,
+        });
+      }
+
+      if (!order.sellerConfirmedAt || order.payment?.method !== 'VIETQR') {
+        return saveOutcome({
+          status: 'unmatched',
+          verdictSuccess: false,
+          reason: 'ORDER_NOT_CONFIRMED_FOR_QR',
           orderId: order.id,
           orderCode: order.orderCode,
         });

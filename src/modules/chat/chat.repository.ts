@@ -23,6 +23,10 @@ const THREAD_INCLUDE = {
       id: true,
       orderCode: true,
       status: true,
+      sellerConfirmedAt: true,
+      payment: {
+        select: { method: true, status: true, qrPayload: true, amount: true },
+      },
     },
   },
   buyer: {
@@ -65,6 +69,10 @@ function toThreadSummary(row: ThreadRow): ChatThreadSummary {
           id: row.order.id,
           orderCode: row.order.orderCode,
           status: row.order.status,
+          sellerConfirmedAt: row.order.sellerConfirmedAt
+            ? row.order.sellerConfirmedAt.toISOString()
+            : null,
+          payment: row.order.payment,
         }
       : null,
     buyer: row.buyer,

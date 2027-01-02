@@ -54,6 +54,8 @@ export const createListingSchema = z
     price: z.number().int().min(0).max(50_000_000),
     condition: z.enum(['NEW', 'LIKE_NEW', 'GOOD', 'FAIR']),
     listingType: z.enum(['SELL', 'SWAP', 'FREE_SHARE']),
+    allowVietqr: z.boolean().optional(),
+    allowDirectPay: z.boolean().optional(),
     campusZone: z.enum([
       'MAIN_CAMPUS',
       'DORM_A',
@@ -93,12 +95,25 @@ export const createListingSchema = z
         message: 'Vui lòng nhập địa điểm cụ thể (tối thiểu 3 ký tự).',
       });
     }
+    if (
+      data.listingType === 'SELL' &&
+      data.allowVietqr === false &&
+      data.allowDirectPay === false
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['allowVietqr'],
+        message: 'Vui lòng bật ít nhất 1 hình thức thanh toán (VietQR hoặc Tiền mặt).',
+      });
+    }
   });
 
 export const updateListingSchema = z.object({
   title: z.string().trim().min(4).max(160).optional(),
   description: z.string().trim().min(10).max(2000).optional(),
   price: z.number().int().min(0).max(50_000_000).optional(),
+  allowVietqr: z.boolean().optional(),
+  allowDirectPay: z.boolean().optional(),
   status: z.enum(['ACTIVE', 'RESERVED', 'SOLD', 'HIDDEN']).optional(),
   images: z.array(z.string().trim().min(1)).max(5).optional(),
 });
