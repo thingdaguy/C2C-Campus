@@ -64,6 +64,8 @@ export default function NewListingPage({
   const [listingType, setListingType] = useState<
     'SELL' | 'SWAP' | 'FREE_SHARE'
   >('SELL');
+  const [allowVietqr, setAllowVietqr] = useState(true);
+  const [allowDirectPay, setAllowDirectPay] = useState(true);
   const [condition, setCondition] = useState<
     'NEW' | 'LIKE_NEW' | 'GOOD' | 'FAIR'
   >('GOOD');
@@ -170,6 +172,8 @@ export default function NewListingPage({
           courseCode,
           category,
           listingType,
+          allowVietqr: listingType === 'SELL' ? allowVietqr : false,
+          allowDirectPay: listingType === 'SELL' ? allowDirectPay : true,
           condition,
           campusZone,
           locationScope,
@@ -428,6 +432,39 @@ export default function NewListingPage({
                 </Select>
               </div>
             </div>
+            {listingType === 'SELL' && (
+              <div className="space-y-2 rounded-xl border border-brand-border bg-surface-subtle/60 p-4">
+                <p className="text-xs font-semibold text-foreground">
+                  Hình thức thanh toán chấp nhận (chọn 1 hoặc cả 2)
+                </p>
+                <div className="flex flex-wrap gap-5 text-xs">
+                  <label className="inline-flex cursor-pointer items-center gap-2 text-foreground">
+                    <input
+                      type="checkbox"
+                      checked={allowDirectPay}
+                      onChange={(e) => {
+                        if (!e.target.checked && !allowVietqr) return;
+                        setAllowDirectPay(e.target.checked);
+                      }}
+                      className="h-4 w-4 accent-brand"
+                    />
+                    Thanh toán trực tiếp khi gặp mặt (tiền mặt)
+                  </label>
+                  <label className="inline-flex cursor-pointer items-center gap-2 text-foreground">
+                    <input
+                      type="checkbox"
+                      checked={allowVietqr}
+                      onChange={(e) => {
+                        if (!e.target.checked && !allowDirectPay) return;
+                        setAllowVietqr(e.target.checked);
+                      }}
+                      className="h-4 w-4 accent-brand"
+                    />
+                    Chuyển khoản VietQR qua sàn (giữ tiền 3 ngày)
+                  </label>
+                </div>
+              </div>
+            )}
             <div>
               <label className="block text-xs font-medium text-foreground">
                 Mô tả chi tiết
@@ -647,10 +684,7 @@ export default function NewListingPage({
               customCoords={
                 locationScope === 'OUTSIDE_CAMPUS'
                   ? customCoords
-                  : locationScope === 'CAMPUS_CUSTOM' ||
-                      selectedPoints.length === 0
-                    ? HCMUTE_CAMPUS_COORDS
-                    : null
+                  : HCMUTE_CAMPUS_COORDS
               }
             />
           </section>

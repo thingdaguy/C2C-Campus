@@ -55,9 +55,6 @@ export function MeetupMapBox({
   if (customCoords) {
     mapQuery = `${customCoords.lat},${customCoords.lng}`;
     zoom = 17;
-  } else if (activePoint) {
-    mapQuery = `${activePoint.latitude},${activePoint.longitude}`;
-    zoom = 17;
   } else if (customQuery && customQuery.trim().length > 0) {
     mapQuery = customQuery.trim();
     zoom = 16;

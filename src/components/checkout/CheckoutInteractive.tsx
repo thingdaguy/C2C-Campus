@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import QRCode from 'qrcode';
 import { jsPDF } from 'jspdf';
 import {
@@ -10,6 +11,7 @@ import {
   Clock,
   FileDown,
   MapPin,
+  MessageCircle,
   QrCode,
   RefreshCw,
   ShieldCheck,
@@ -26,22 +28,24 @@ import { CAMPUS_ZONE_LABELS } from '@/config/campus.config';
 import { ORDER_STATUS_LABELS } from '@/config/order-status.config';
 import type { Listing, MeetingPoint, OrderStatus, PaymentMethod } from '@/types';
 
-interface CheckoutInteractiveProps {
-  listing: Listing;
-  meetingPoints: MeetingPoint[];
-  isLoggedIn: boolean;
-}
-
 interface CreatedOrderState {
   id: string;
   orderCode: string;
   status: OrderStatus;
   totalAmount: number;
+  sellerConfirmedAt: string | null;
+  paymentMethod: PaymentMethod;
   qrCheckinToken?: string | null;
-  hmacSignature: string | null;
   vietqrUrl: string | null;
   transferContent: string;
   isGuestOrder: boolean;
+}
+
+interface CheckoutInteractiveProps {
+  listing: Listing;
+  meetingPoints: MeetingPoint[];
+  isLoggedIn: boolean;
+  initialOrder?: CreatedOrderState | null;
 }
 
 const TIME_SLOTS = ['09:30', '14:30', '17:00'] as const;
@@ -58,7 +62,9 @@ export function CheckoutInteractive({
   listing,
   meetingPoints,
   isLoggedIn,
+  initialOrder = null,
 }: CheckoutInteractiveProps) {
+  const router = useRouter();
   const isOutsideCampus = listing.locationScope === 'OUTSIDE_CAMPUS';
   const isCustomCampusOnly =
     listing.locationScope === 'CAMPUS_CUSTOM' && meetingPoints.length === 0;
@@ -70,37 +76,51 @@ export function CheckoutInteractive({
 
   const paymentOptions = [
     {
-      method: 'VIETQR' as PaymentMethod,
-      label: 'Chuyển khoản VietQR',
-      desc: 'Quét mã QR và giữ nguyên nội dung chuyển khoản (xác nhận tự động qua SePay).',
-    },
-    {
       method: 'DIRECT_SWAP' as PaymentMethod,
       label:
         listing.listingType === 'FREE_SHARE'
           ? 'Nhận tặng miễn phí tại điểm hẹn'
-          : 'Đổi trực tiếp',
+          : listing.listingType === 'SWAP'
+            ? 'Đổi trực tiếp'
+            : 'Thanh toán trực tiếp khi gặp mặt',
       desc:
         listing.listingType === 'FREE_SHARE'
-          ? 'Xác nhận lịch hẹn nhận đồ miễn phí (0 ₫) và lấy mã QR Check-in.'
-          : 'Trao đổi ngang giá tại điểm hẹn có kiểm tra QR.',
+          ? 'Gửi yêu cầu hẹn nhận đồ miễn phí (0 ₫) để người đăng duyệt.'
+          : listing.listingType === 'SWAP'
+            ? 'Gửi yêu cầu hẹn trao đổi trực tiếp tại điểm hẹn.'
+            : 'Gặp kiểm tra hàng và trả tiền mặt cho người bán (cần người bán chọn chốt).',
+    },
+    {
+      method: 'VIETQR' as PaymentMethod,
+      label: 'Chuyển khoản VietQR qua sàn',
+      desc: 'Gửi yêu cầu trước — khi người bán duyệt và tạo mã QR bạn mới quét thanh toán.',
     },
   ];
 
   const allowedPaymentOptions = paymentOptions.filter((opt) => {
-    if (!isLoggedIn && opt.method !== 'VIETQR') return false;
-    if (listing.listingType === 'SELL') return opt.method !== 'DIRECT_SWAP';
-    return opt.method === 'DIRECT_SWAP';
+    if (listing.listingType !== 'SELL') return opt.method === 'DIRECT_SWAP';
+    if (opt.method === 'VIETQR') return listing.allowVietqr !== false;
+    return listing.allowDirectPay !== false;
   });
 
-  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [step, setStep] = useState<1 | 2 | 3>(() => {
+    if (!initialOrder) return 1;
+    if (
+      initialOrder.status === 'PAID' ||
+      initialOrder.status === 'DISPUTED' ||
+      initialOrder.status === 'COMPLETED'
+    ) {
+      return 3;
+    }
+    return 2;
+  });
   const [selectedPointId, setSelectedPointId] = useState<string>(
     defaultPoint?.id ?? '',
   );
   const [selectedSlot, setSelectedSlot] = useState<TimeSlot>('09:30');
   const [meetupNote, setMeetupNote] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(
-    allowedPaymentOptions[0]?.method ?? 'VIETQR',
+    initialOrder?.paymentMethod ?? allowedPaymentOptions[0]?.method ?? 'DIRECT_SWAP',
   );
 
   // Guest contact inputs
@@ -108,7 +128,7 @@ export function CheckoutInteractive({
   const [guestPhone, setGuestPhone] = useState('');
   const [guestEmail, setGuestEmail] = useState('');
 
-  const [order, setOrder] = useState<CreatedOrderState | null>(null);
+  const [order, setOrder] = useState<CreatedOrderState | null>(initialOrder);
   const [checkinQrUrl, setCheckinQrUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -165,25 +185,55 @@ export function CheckoutInteractive({
     selectedPointId,
   ]);
 
-  // Poll order status every 3s while awaiting SePay payment
+  // Poll order status every 3s while waiting for seller decision or SePay payment
   useEffect(() => {
     if (!order || order.status !== 'MEETUP_SET') return;
     const timer = setInterval(async () => {
       try {
-        const res = await fetch(`/api/orders/${order.id}`);
+        const res = await fetch(`/api/orders/${order.id}`, {
+          cache: 'no-store',
+        });
         if (!res.ok) return;
         const json = await res.json();
         const latest = json?.data?.order;
-        if (latest && latest.status !== order.status) {
+        if (!latest) return;
+
+        const nextConfirmedAt = latest.sellerConfirmedAt ?? null;
+        const nextMethod = (latest.payment?.method ??
+          order.paymentMethod) as PaymentMethod;
+        const nextQr =
+          nextMethod === 'VIETQR' && latest.payment?.qrPayload
+            ? latest.payment.qrPayload
+            : null;
+
+        if (
+          latest.status !== order.status ||
+          nextConfirmedAt !== order.sellerConfirmedAt ||
+          nextQr !== order.vietqrUrl ||
+          nextMethod !== order.paymentMethod
+        ) {
           setOrder((prev) =>
             prev
               ? {
                   ...prev,
                   status: latest.status,
+                  sellerConfirmedAt: nextConfirmedAt,
+                  paymentMethod: nextMethod,
+                  vietqrUrl: nextQr,
                   qrCheckinToken: latest.qrCheckinToken,
                 }
               : prev,
           );
+          setPaymentMethod(nextMethod);
+
+          if (nextConfirmedAt && !order.sellerConfirmedAt && latest.status === 'MEETUP_SET') {
+            setNotice(
+              nextMethod === 'VIETQR'
+                ? 'Người bán đã duyệt đơn và tạo mã VietQR! Mời bạn quét mã bên dưới để chuyển khoản.'
+                : 'Người bán đã chốt lịch gặp trực tiếp với bạn!',
+            );
+          }
+
           if (latest.status === 'PAID' || latest.status === 'DISPUTED') {
             setStep(3);
             setNotice(
@@ -251,13 +301,17 @@ export function CheckoutInteractive({
         orderCode: created.orderCode,
         status: created.status,
         totalAmount: created.totalAmount,
+        sellerConfirmedAt: created.sellerConfirmedAt ?? null,
+        paymentMethod: created.payment?.method ?? paymentMethod,
         qrCheckinToken: created.qrCheckinToken,
-        hmacSignature: json.data.hmacSignature,
-        vietqrUrl: json.data.vietqrUrl,
+        vietqrUrl: json.data.vietqrUrl ?? null,
         transferContent: json.data.transferContent,
         isGuestOrder: Boolean(json.data.isGuestOrder),
       });
-      setNotice(`Đã khởi tạo đơn ${created.orderCode}.`);
+      window.history.replaceState(null, '', `?orderId=${encodeURIComponent(created.id)}`);
+      setNotice(
+        `Đã gửi yêu cầu đặt hẹn ${created.orderCode} tới người bán.`,
+      );
     } catch {
       setError('Không thể kết nối máy chủ.');
     } finally {
@@ -265,37 +319,26 @@ export function CheckoutInteractive({
     }
   }
 
-  async function handleConfirmNonVietQr() {
-    if (!order || !order.hmacSignature) return;
+  async function handleOpenSellerChat() {
     setError(null);
     setLoading(true);
     try {
-      const res = await fetch('/api/payments/confirm', {
+      const res = await fetch('/api/chat/threads', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          orderId: order.id,
-          signatureHash: order.hmacSignature,
+          type: 'LISTING',
+          listingId: listing.id,
         }),
       });
       const json = await res.json();
       if (!res.ok || !json.ok) {
-        setError(json.error?.message ?? 'Xác thực thanh toán thất bại.');
+        setError(json.error?.message ?? 'Không thể mở khung chat.');
         return;
       }
-      setOrder((prev) =>
-        prev
-          ? {
-              ...prev,
-              status: json.data.order.status,
-              qrCheckinToken: json.data.order.qrCheckinToken,
-            }
-          : prev,
-      );
-      setStep(3);
-      setNotice('Xác nhận thành công! Đã cấp mã QR Check-in nhận hàng.');
+      router.push(`/messages?thread=${encodeURIComponent(json.data.thread.id)}`);
     } catch {
-      setError('Lỗi kết nối khi xác nhận.');
+      setError('Không thể kết nối máy chủ.');
     } finally {
       setLoading(false);
     }
@@ -733,7 +776,8 @@ export function CheckoutInteractive({
             {!order ? (
               <div className="space-y-3 border-t border-brand-border pt-5">
                 <p className="text-xs text-ink-secondary">
-                  Hệ thống sẽ khởi tạo đơn hàng và tạo mã thanh toán tương ứng.
+                  Hệ thống sẽ gửi yêu cầu đặt hẹn tới người bán (tin đăng vẫn mở
+                  cho tới khi người bán chọn chốt bán hoặc tạo mã VietQR cho bạn).
                 </p>
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <Button variant="outline" onClick={() => setStep(1)}>
@@ -745,9 +789,7 @@ export function CheckoutInteractive({
                     disabled={loading}
                     onClick={handleCreateOrder}
                   >
-                    {loading
-                      ? 'Đang khởi tạo...'
-                      : 'Tạo đơn hàng & Lấy mã thanh toán'}
+                    {loading ? 'Đang gửi yêu cầu...' : 'Gửi yêu cầu đặt hẹn'}
                   </Button>
                 </div>
               </div>
@@ -756,44 +798,85 @@ export function CheckoutInteractive({
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-brand-border/60 pb-3">
                   <div>
                     <p className="font-sans text-[11px] tracking-normal text-brand">
-                      Mã đơn hàng: {order.orderCode}
+                      Mã yêu cầu / đơn: {order.orderCode}
                     </p>
                     <p className="text-sm font-semibold text-foreground">
-                      {selectedPaymentOption.label}
+                      {order.paymentMethod === 'VIETQR'
+                        ? 'Chuyển khoản VietQR qua sàn'
+                        : selectedPaymentOption?.label ??
+                          'Thanh toán trực tiếp khi gặp mặt'}
                     </p>
                   </div>
-                  <Badge variant={isPaid ? 'success' : isCancelled ? 'danger' : 'warning'}>
-                    {ORDER_STATUS_LABELS[order.status] ?? order.status}
+                  <Badge
+                    variant={
+                      isPaid || isCompleted
+                        ? 'success'
+                        : isCancelled
+                          ? 'danger'
+                          : order.sellerConfirmedAt
+                            ? 'brand'
+                            : 'warning'
+                    }
+                  >
+                    {order.status === 'MEETUP_SET'
+                      ? order.sellerConfirmedAt
+                        ? order.paymentMethod === 'VIETQR'
+                          ? 'Đã duyệt · Chờ quét VietQR'
+                          : 'Đã chốt gặp trực tiếp'
+                        : 'Chờ người bán duyệt'
+                      : ORDER_STATUS_LABELS[order.status] ?? order.status}
                   </Badge>
                 </div>
 
-                {paymentMethod === 'VIETQR' && order.vietqrUrl && !isCancelled && (
-                  <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
-                    <div className="shrink-0 rounded-xl border border-brand-border bg-surface p-2">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={order.vietqrUrl}
-                        alt={`Mã VietQR cho đơn ${order.orderCode}`}
-                        className="h-48 w-48 object-contain"
-                      />
-                    </div>
-                    <div className="space-y-2 text-xs text-ink-secondary">
-                      <p className="font-semibold text-foreground">
-                        Quét mã VietQR bằng app ngân hàng để thanh toán thật
+                {order.status === 'MEETUP_SET' && !order.sellerConfirmedAt && (
+                  <div className="space-y-2 rounded-xl bg-surface-subtle p-4 text-xs text-ink-secondary">
+                    <p className="font-semibold text-foreground">
+                      Đã gửi yêu cầu hẹn mua tới người bán
+                    </p>
+                    <p className="leading-relaxed">
+                      Hãy nhắn tin với người bán để thống nhất thêm. Khi người bán
+                      chọn chốt gặp trực tiếp hoặc tạo mã VietQR cho bạn, màn hình
+                      này (và mục Giao dịch trong Tài khoản) sẽ tự động cập nhật.
+                    </p>
+                    {order.isGuestOrder && (
+                      <p className="text-[11px] text-brand">
+                        Bạn đang dùng chế độ Khách: hãy giữ nguyên trang này hoặc
+                        đăng nhập tài khoản sinh viên .edu.vn để gộp đơn và chat trực
+                        tiếp.
                       </p>
-                      <p>
-                        Nội dung CK:{' '}
-                        <span className="bg-surface-subtle px-2 py-0.5 font-sans font-bold text-foreground">
-                          {order.transferContent}
-                        </span>
-                      </p>
-                      <p>
-                        Số tiền:{' '}
-                        <span className="font-sans font-bold text-foreground tabular-nums">
-                          {order.totalAmount.toLocaleString('vi-VN')} ₫
-                        </span>
-                      </p>
-                      {!isPaid && (
+                    )}
+                  </div>
+                )}
+
+                {order.status === 'MEETUP_SET' &&
+                  order.sellerConfirmedAt &&
+                  order.paymentMethod === 'VIETQR' &&
+                  order.vietqrUrl && (
+                    <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
+                      <div className="shrink-0 rounded-xl border border-brand-border bg-surface p-2">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={order.vietqrUrl}
+                          alt={`Mã VietQR cho đơn ${order.orderCode}`}
+                          className="h-48 w-48 object-contain"
+                        />
+                      </div>
+                      <div className="space-y-2 text-xs text-ink-secondary">
+                        <p className="font-semibold text-foreground">
+                          Quét mã VietQR bằng app ngân hàng để thanh toán thật
+                        </p>
+                        <p>
+                          Nội dung CK:{' '}
+                          <span className="bg-surface-subtle px-2 py-0.5 font-sans font-bold text-foreground">
+                            {order.transferContent}
+                          </span>
+                        </p>
+                        <p>
+                          Số tiền:{' '}
+                          <span className="font-sans font-bold text-foreground tabular-nums">
+                            {order.totalAmount.toLocaleString('vi-VN')} ₫
+                          </span>
+                        </p>
                         <p className="flex items-center gap-1.5 text-[11px] text-brand">
                           <RefreshCw
                             className="h-3 w-3 animate-spin"
@@ -801,33 +884,80 @@ export function CheckoutInteractive({
                           />
                           Đang chờ SePay xác nhận tiền thật (tự động cập nhật)…
                         </p>
-                      )}
+                      </div>
                     </div>
+                  )}
+
+                {order.status === 'MEETUP_SET' &&
+                  order.sellerConfirmedAt &&
+                  order.paymentMethod === 'DIRECT_SWAP' && (
+                    <div className="space-y-2 rounded-xl border border-brand/25 bg-brand-soft/45 p-4 text-xs text-ink-secondary">
+                      <p className="font-semibold text-foreground">
+                        Người bán đã chốt lịch gặp trực tiếp với bạn!
+                      </p>
+                      <p>
+                        Hãy tới điểm hẹn đúng giờ để kiểm tra món đồ và giao dịch
+                        trực tiếp. Sau khi nhận hàng xong, bạn (hoặc người bán) có
+                        thể bấm <strong>Xác nhận đã nhận hàng</strong> ngay bên dưới.
+                      </p>
+                    </div>
+                  )}
+
+                {isCancelled && (
+                  <div className="rounded-xl border border-danger-border bg-danger-soft/40 p-4 text-xs text-danger">
+                    Yêu cầu này đã bị hủy hoặc người bán đã chốt bán cho một người
+                    mua khác.
                   </div>
                 )}
 
-                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                  {isLoggedIn && order.status === 'MEETUP_SET' && (
-                    <Button
-                      variant="outline"
-                      disabled={loading}
-                      onClick={handleCancelOrder}
-                    >
-                      <XCircle className="h-4 w-4" aria-hidden="true" />
-                      Hủy đơn hàng
-                    </Button>
-                  )}
+                <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1">
+                  <div className="flex flex-wrap gap-2">
+                    {isLoggedIn && order.status === 'MEETUP_SET' && (
+                      <Button
+                        variant="outline"
+                        disabled={loading}
+                        onClick={handleCancelOrder}
+                      >
+                        <XCircle className="h-4 w-4" aria-hidden="true" />
+                        Hủy yêu cầu
+                      </Button>
+                    )}
 
-                  {!isPaid && !isCancelled && paymentMethod !== 'VIETQR' && (
-                    <Button
-                      variant="nocturne"
-                      size="lg"
-                      disabled={loading}
-                      onClick={handleConfirmNonVietQr}
-                    >
-                      {loading ? 'Đang xác thực...' : 'Xác nhận đặt đơn'}
-                    </Button>
-                  )}
+                    {isLoggedIn && !isCancelled && (
+                      <Button
+                        variant="outline"
+                        disabled={loading}
+                        onClick={handleOpenSellerChat}
+                      >
+                        <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                        Nhắn tin với người bán
+                      </Button>
+                    )}
+
+                    {isLoggedIn && (
+                      <Link
+                        href="/account?tab=orders"
+                        className="inline-flex min-h-10 items-center rounded-xl border border-brand-border bg-surface px-3.5 text-xs font-semibold text-foreground hover:border-foreground"
+                      >
+                        Mở Tài khoản → Giao dịch
+                      </Link>
+                    )}
+                  </div>
+
+                  {isLoggedIn &&
+                    order.status === 'MEETUP_SET' &&
+                    order.sellerConfirmedAt &&
+                    order.paymentMethod === 'DIRECT_SWAP' && (
+                      <Button
+                        variant="primary"
+                        size="lg"
+                        disabled={loading}
+                        onClick={handleCompleteOrder}
+                      >
+                        <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                        {loading ? 'Đang xử lý...' : 'Xác nhận đã nhận hàng'}
+                      </Button>
+                    )}
 
                   {isPaid && (
                     <Button
@@ -1110,7 +1240,7 @@ export function CheckoutInteractive({
             <div className="flex justify-between gap-4">
               <dt className="text-ink-secondary">Phương thức</dt>
               <dd className="font-semibold text-foreground">
-                {selectedPaymentOption.label}
+                {selectedPaymentOption?.label ?? 'Thanh toán trực tiếp'}
               </dd>
             </div>
             <div className="flex justify-between gap-4 border-t border-brand-border/60 pt-3 text-sm">
