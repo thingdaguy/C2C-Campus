@@ -182,6 +182,8 @@ model Listing {
   condition           ItemCondition
   listingType         ListingType
   status              ListingStatus   @default(ACTIVE)
+  allowVietqr         Boolean         @default(true)
+  allowDirectPay      Boolean         @default(true)
   meetingPointIds     String[]
   campusZone          CampusZone
   locationScope       LocationScope   @default(CAMPUS_PRESET)
@@ -251,6 +253,7 @@ model Order {
   status              OrderStatus   @default(PENDING)
   meetupTime          DateTime
   meetupNote          String?
+  sellerConfirmedAt   DateTime?
   qrCheckinToken      String?
   completedAt         DateTime?
   createdAt           DateTime      @default(now())

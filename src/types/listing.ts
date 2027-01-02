@@ -33,6 +33,8 @@ export interface BaseListing {
   condition: ItemCondition;
   listingType: ListingType;
   status: ListingStatus;
+  allowVietqr?: boolean;
+  allowDirectPay?: boolean;
   meetingPointIds: string[];
   campusZone: CampusZone;
   locationScope?: LocationScope;
