@@ -9,6 +9,8 @@ import { listingService } from '@/modules/listings/listing.service';
 
 type Params = Promise<{ listingId: string }>;
 
+export const dynamic = 'force-dynamic';
+
 export default async function CheckoutPage({ params }: { params: Params }) {
   const { listingId } = await params;
   const [listing, allMeetingPoints, session] = await Promise.all([

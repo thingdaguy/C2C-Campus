@@ -7,6 +7,8 @@ import { listingService } from '@/modules/listings/listing.service';
 
 type Params = Promise<{ courseCode: string }>;
 
+export const dynamic = 'force-dynamic';
+
 export async function generateMetadata({
   params,
 }: {

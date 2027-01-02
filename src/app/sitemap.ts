@@ -9,7 +9,23 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [courses, listings] = await Promise.all([
     prisma.course.findMany({ select: { courseCode: true } }),
     prisma.listing.findMany({
-      where: { status: 'ACTIVE' },
+      where: {
+        status: 'ACTIVE',
+        seller: { status: 'ACTIVE' },
+        orderItems: {
+          none: {
+            order: {
+              OR: [
+                { status: { in: ['PAID', 'DISPUTED', 'COMPLETED'] } },
+                {
+                  buyerId: { not: null },
+                  status: { notIn: ['CANCELLED', 'REFUNDED'] },
+                },
+              ],
+            },
+          },
+        },
+      },
       select: { slug: true, createdAt: true },
     }),
   ]);

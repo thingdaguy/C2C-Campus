@@ -14,8 +14,26 @@ import {
   type UpdateListingInput,
 } from './listing.schema';
 
+const ACTIVE_PURCHASABLE_WHERE: Prisma.ListingWhereInput = {
+  status: 'ACTIVE',
+  seller: { status: 'ACTIVE' },
+  orderItems: {
+    none: {
+      order: {
+        OR: [
+          { status: { in: ['PAID', 'DISPUTED', 'COMPLETED'] } },
+          {
+            buyerId: { not: null },
+            status: { notIn: ['CANCELLED', 'REFUNDED'] },
+          },
+        ],
+      },
+    },
+  },
+};
+
 function buildListingWhere(filter?: ListingFilter): Prisma.ListingWhereInput {
-  const where: Prisma.ListingWhereInput = { status: 'ACTIVE' };
+  const where: Prisma.ListingWhereInput = { ...ACTIVE_PURCHASABLE_WHERE };
   const query = filter?.q?.trim();
 
   if (query) {
@@ -162,7 +180,10 @@ export class PrismaListingRepository implements ListingRepository {
 
   async findBySellerId(sellerId: string): Promise<Listing[]> {
     const rows = await prisma.listing.findMany({
-      where: { sellerId, status: 'ACTIVE' },
+      where: {
+        ...ACTIVE_PURCHASABLE_WHERE,
+        sellerId,
+      },
       include: { images: true },
       orderBy: { createdAt: 'desc' },
     });
