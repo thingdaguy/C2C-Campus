@@ -59,12 +59,20 @@ export async function GET() {
           slug: true,
           title: true,
           courseCode: true,
+          listingType: true,
           price: true,
           status: true,
+          allowVietqr: true,
+          allowDirectPay: true,
           createdAt: true,
+          images: {
+            orderBy: { sortOrder: 'asc' },
+            take: 1,
+            select: { imageUrl: true },
+          },
           orderItems: {
             orderBy: { order: { createdAt: 'desc' } },
-            take: 8,
+            take: 12,
             select: {
               order: {
                 select: {
@@ -74,6 +82,7 @@ export async function GET() {
                   totalAmount: true,
                   meetupTime: true,
                   meetupNote: true,
+                  sellerConfirmedAt: true,
                   customLocationLabel: true,
                   buyerId: true,
                   guestName: true,
@@ -81,7 +90,7 @@ export async function GET() {
                   guestEmail: true,
                   buyer: { select: { fullName: true, studentCode: true } },
                   meetingPoint: { select: { buildingName: true } },
-                  payment: { select: { method: true, status: true } },
+                  payment: { select: { method: true, status: true, qrPayload: true } },
                 },
               },
             },
@@ -94,7 +103,22 @@ export async function GET() {
         include: {
           meetingPoint: true,
           seller: { select: { id: true, fullName: true, studentCode: true } },
-          items: { include: { listing: { select: { id: true, title: true, slug: true } } } },
+          items: {
+            include: {
+              listing: {
+                select: {
+                  id: true,
+                  title: true,
+                  slug: true,
+                  images: {
+                    orderBy: { sortOrder: 'asc' },
+                    take: 1,
+                    select: { imageUrl: true },
+                  },
+                },
+              },
+            },
+          },
           payment: { select: { method: true, status: true, qrPayload: true } },
           dispute: true,
           reviews: {
@@ -109,8 +133,23 @@ export async function GET() {
         include: {
           meetingPoint: true,
           buyer: { select: { id: true, fullName: true, studentCode: true } },
-          items: { include: { listing: { select: { id: true, title: true, slug: true } } } },
-          payment: { select: { method: true, status: true } },
+          items: {
+            include: {
+              listing: {
+                select: {
+                  id: true,
+                  title: true,
+                  slug: true,
+                  images: {
+                    orderBy: { sortOrder: 'asc' },
+                    take: 1,
+                    select: { imageUrl: true },
+                  },
+                },
+              },
+            },
+          },
+          payment: { select: { method: true, status: true, qrPayload: true } },
           dispute: true,
         },
       }),

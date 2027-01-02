@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { hasPermission } from '@/lib/auth/rbac';
 import { getSessionUser } from '@/lib/auth/session';
 import { AppError, handleApiError, ok } from '@/lib/http/api-response';
-import { getPlatformVietQrUrl, signOrderPayload } from '@/lib/payment/vietqr';
+import { signOrderPayload } from '@/lib/payment/vietqr';
 import { prisma } from '@/lib/prisma';
 import { getOrCreateGuestSessionId } from '@/modules/orders/guest-session';
 
@@ -67,17 +67,10 @@ export async function POST(req: Request) {
     }
 
     if (!session) {
-      if (paymentMethod !== 'VIETQR') {
-        throw new AppError(
-          401,
-          'Khách chưa đăng nhập chỉ có thể đặt mua bằng VietQR trả trước.',
-          'GUEST_VIETQR_ONLY',
-        );
-      }
       if (!guestName || (!guestPhone && !guestEmail)) {
         throw new AppError(
           400,
-          'Vui lòng nhập Họ tên và Số điện thoại (hoặc Email) để đặt hàng khi chưa đăng nhập.',
+          'Vui lòng nhập Họ tên và Số điện thoại (hoặc Email) để đặt hẹn khi chưa đăng nhập.',
           'GUEST_CONTACT_REQUIRED',
         );
       }
@@ -89,8 +82,16 @@ export async function POST(req: Request) {
     if (!listing || listing.status !== 'ACTIVE') {
       throw new AppError(
         404,
-        'Sản phẩm không tồn tại hoặc đang được giao dịch.',
+        'Sản phẩm không tồn tại hoặc đang được giữ chỗ.',
         'LISTING_UNAVAILABLE',
+      );
+    }
+
+    if (!session && listing.listingType !== 'SELL') {
+      throw new AppError(
+        401,
+        'Cần đăng nhập tài khoản sinh viên .edu.vn để đặt hẹn trao đổi hoặc nhận miễn phí.',
+        'AUTH_REQUIRED_FOR_NON_SALE',
       );
     }
 
@@ -102,18 +103,26 @@ export async function POST(req: Request) {
       );
     }
 
-    // Validate payment method compatibility with listingType
-    if (listing.listingType === 'SELL' && paymentMethod === 'DIRECT_SWAP') {
+    // Validate requested payment method against seller configuration
+    if (listing.listingType === 'SELL') {
+      if (paymentMethod === 'VIETQR' && !listing.allowVietqr) {
+        throw new AppError(
+          400,
+          'Người bán chỉ hỗ trợ thanh toán trực tiếp khi gặp mặt cho tin đăng này.',
+          'INVALID_PAYMENT_METHOD',
+        );
+      }
+      if (paymentMethod === 'DIRECT_SWAP' && !listing.allowDirectPay) {
+        throw new AppError(
+          400,
+          'Người bán chỉ hỗ trợ chuyển khoản VietQR qua sàn cho tin đăng này.',
+          'INVALID_PAYMENT_METHOD',
+        );
+      }
+    } else if (paymentMethod === 'VIETQR') {
       throw new AppError(
         400,
-        'Tin đăng bán không hỗ trợ phương thức đổi ngang giá 0đ.',
-        'INVALID_PAYMENT_METHOD',
-      );
-    }
-    if (listing.listingType === 'SWAP' && paymentMethod === 'VIETQR') {
-      throw new AppError(
-        400,
-        'Tin trao đổi sử dụng hình thức Đổi trực tiếp.',
+        'Tin trao đổi hoặc tặng miễn phí sử dụng hình thức gặp trực tiếp.',
         'INVALID_PAYMENT_METHOD',
       );
     }
@@ -161,35 +170,30 @@ export async function POST(req: Request) {
       const suffix = String(crypto.randomInt(1_000_000, 10_000_000));
       const orderCode = `ORD${suffix}`;
       const totalAmount =
-        listing.listingType === 'FREE_SHARE' ||
-        paymentMethod === 'DIRECT_SWAP'
+        listing.listingType === 'FREE_SHARE' ? 0 : listing.price;
+      const paymentAmount =
+        listing.listingType === 'FREE_SHARE' || paymentMethod === 'DIRECT_SWAP'
           ? 0
           : listing.price;
-      const qrPayload =
-        paymentMethod === 'VIETQR'
-          ? getPlatformVietQrUrl(orderCode, totalAmount)
-          : `CAMPUS:${orderCode}:${paymentMethod}`;
+      const qrPayload = '';
       const signatureHash = signOrderPayload(
         orderCode,
-        totalAmount,
+        paymentAmount,
         paymentMethod,
       );
 
       try {
         const order = await prisma.$transaction(async (tx) => {
-          if (session) {
-            // Logged-in buyer locks the listing immediately as RESERVED
-            const reserved = await tx.listing.updateMany({
-              where: { id: listing.id, status: 'ACTIVE' },
-              data: { status: 'RESERVED' },
-            });
-            if (reserved.count !== 1) {
-              throw new AppError(
-                409,
-                'Sản phẩm vừa có người khác đặt mua. Vui lòng kiểm tra lại.',
-                'LISTING_UNAVAILABLE',
-              );
-            }
+          const fresh = await tx.listing.findUnique({
+            where: { id: listing.id },
+            select: { status: true },
+          });
+          if (!fresh || fresh.status !== 'ACTIVE') {
+            throw new AppError(
+              409,
+              'Sản phẩm vừa được người bán chốt cho một người mua khác.',
+              'LISTING_UNAVAILABLE',
+            );
           }
 
           const created = await tx.order.create({
@@ -210,6 +214,7 @@ export async function POST(req: Request) {
               status: 'MEETUP_SET',
               meetupTime: parsedMeetupTime,
               meetupNote: meetupNote || null,
+              sellerConfirmedAt: null,
               items: {
                 create: [
                   {
@@ -224,7 +229,7 @@ export async function POST(req: Request) {
                   method: paymentMethod,
                   status: 'PENDING',
                   qrPayload,
-                  amount: totalAmount,
+                  amount: paymentAmount,
                   signatureHash,
                   paidAt: null,
                 },
@@ -252,8 +257,8 @@ export async function POST(req: Request) {
           {
             order,
             isGuestOrder: !session,
-            hmacSignature: paymentMethod === 'VIETQR' ? null : signatureHash,
-            vietqrUrl: paymentMethod === 'VIETQR' ? qrPayload : null,
+            hmacSignature: null,
+            vietqrUrl: null,
             transferContent: `CAMPUS ${orderCode}`,
           },
           201,

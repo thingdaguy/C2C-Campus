@@ -220,6 +220,14 @@ async function main() {
     const ord1 = (await gOrdRes.json()).data.order;
     createdOrderIds.push(ord1.id);
 
+    // Seller approves Guest request (mode: VIETQR) -> issues VietQR & locks RESERVED
+    const acc1Res = await fetch(`${BASE_URL}/api/orders/${ord1.id}/accept`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: sellerCookie },
+      body: JSON.stringify({ mode: 'VIETQR' }),
+    });
+    assert(acc1Res.status === 200, `Seller accept WF1 failed: ${acc1Res.status}`);
+
     // SePay webhook pays ord1 -> PAID
     const s1 = nextSepay();
     const s1Body = JSON.stringify({
@@ -347,6 +355,13 @@ async function main() {
     assert(ord2Res.status === 201, `Order 2 failed: ${ord2Res.status}`);
     const ord2 = (await ord2Res.json()).data.order;
     createdOrderIds.push(ord2.id);
+
+    const acc2Res = await fetch(`${BASE_URL}/api/orders/${ord2.id}/accept`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: sellerCookie },
+      body: JSON.stringify({ mode: 'VIETQR' }),
+    });
+    assert(acc2Res.status === 200, `Seller accept WF2 failed: ${acc2Res.status}`);
 
     const s2 = nextSepay();
     const s2Body = JSON.stringify({
@@ -505,6 +520,16 @@ async function main() {
     const ordB = (await gbRes.json()).data.order;
     createdOrderIds.push(ordA.id, ordB.id);
 
+    // Both requests keep listing ACTIVE; Seller accepts Guest A (auto-cancels Guest B)
+    const accARes = await fetch(`${BASE_URL}/api/orders/${ordA.id}/accept`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: sellerCookie },
+      body: JSON.stringify({ mode: 'VIETQR' }),
+    });
+    assert(accARes.status === 200, `Seller accept Guest A failed: ${accARes.status}`);
+    const cancelledB = await prisma.order.findUniqueOrThrow({ where: { id: ordB.id } });
+    assert(cancelledB.status === 'CANCELLED', 'Accepting Guest A must cancel Guest B');
+
     // Guest A pays first -> PAID + listing3 RESERVED
     const s3a = nextSepay();
     const s3aBody = JSON.stringify({
@@ -522,7 +547,26 @@ async function main() {
     });
     assert(r3a.status === 200 && (await r3a.json()).success === true, 'Guest A payment failed');
 
-    // Guest B also pays -> auto-escalates to DISPUTED so Admin refunds Guest B!
+    // Simulate rare edge case: Guest B somehow already held an approved QR + listing was SOLD -> triggers CONCURRENT_PAYMENT_CONFLICT
+    await prisma.order.update({
+      where: { id: ordB.id },
+      data: { status: 'MEETUP_SET', sellerConfirmedAt: new Date() },
+    });
+    await prisma.payment.upsert({
+      where: { orderId: ordB.id },
+      update: { method: 'VIETQR', amount: 110_000, status: 'PENDING' },
+      create: {
+        orderId: ordB.id,
+        method: 'VIETQR',
+        amount: 110_000,
+        status: 'PENDING',
+        qrPayload: `https://img.vietqr.io/test/${ordB.orderCode}`,
+        signatureHash: 'test-conflict-sig',
+      },
+    });
+    await prisma.listing.update({ where: { id: listing3.id }, data: { status: 'SOLD' } });
+
+    // Guest B pays -> auto-escalates to DISPUTED so Admin refunds Guest B!
     const s3b = nextSepay();
     const s3bBody = JSON.stringify({
       id: s3b,

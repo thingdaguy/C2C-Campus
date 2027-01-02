@@ -13,6 +13,7 @@ import { getSessionUser } from '@/lib/auth/session';
 import { prisma } from '@/lib/prisma';
 import {
   HCMUTE_CAMPUS_ADDRESS,
+  HCMUTE_CAMPUS_COORDS,
 } from '@/config/campus.config';
 import {
   LISTING_STATUS_LABELS,
@@ -25,6 +26,8 @@ import {
 import type { ItemCondition, ListingType, OrderStatus } from '@/types/enums';
 
 type Params = Promise<{ slug: string }>;
+
+export const dynamic = 'force-dynamic';
 
 const LISTING_TYPE_LABELS: Record<ListingType, string> = {
   SELL: 'Mua bán trực tiếp',
@@ -189,7 +192,13 @@ export default async function ListingDetailPage({
                 <div>
                   <dt className="text-brand-muted">Hình thức giao dịch</dt>
                   <dd className="mt-1 font-semibold text-foreground">
-                    {LISTING_TYPE_LABELS[listing.listingType]}
+                    {listing.listingType === 'SELL'
+                      ? listing.allowVietqr && listing.allowDirectPay
+                        ? 'Tiền mặt trực tiếp hoặc VietQR qua sàn'
+                        : listing.allowVietqr
+                          ? 'Chuyển khoản VietQR qua sàn'
+                          : 'Thanh toán trực tiếp khi gặp mặt'
+                      : LISTING_TYPE_LABELS[listing.listingType]}
                   </dd>
                 </div>
                 <div>
@@ -200,14 +209,16 @@ export default async function ListingDetailPage({
                 </div>
                 {listing.category === 'TEXTBOOK' && (
                   <>
-                    <div>
-                      <dt className="text-brand-muted">
-                        ISBN &amp; Năm xuất bản
-                      </dt>
-                      <dd className="mt-1 font-sans text-xs font-semibold text-foreground">
-                        {listing.isbn} ({listing.publishYear})
-                      </dd>
-                    </div>
+                    {listing.isbn && (
+                      <div>
+                        <dt className="text-brand-muted">
+                          ISBN &amp; Năm xuất bản
+                        </dt>
+                        <dd className="mt-1 font-sans text-xs font-semibold text-foreground">
+                          {listing.isbn} ({listing.publishYear})
+                        </dd>
+                      </div>
+                    )}
                     <div>
                       <dt className="text-brand-muted">Ghi chú ôn thi</dt>
                       <dd className="mt-1 font-semibold text-foreground">
@@ -218,36 +229,44 @@ export default async function ListingDetailPage({
                 )}
                 {listing.category === 'STUDY_DEVICE' && (
                   <>
-                    <div>
-                      <dt className="text-brand-muted">
-                        Thương hiệu &amp; Model
-                      </dt>
-                      <dd className="mt-1 font-semibold text-foreground">
-                        {listing.brand} {listing.model}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-brand-muted">Phụ kiện đi kèm</dt>
-                      <dd className="mt-1 font-semibold text-foreground">
-                        {listing.accessoriesIncluded.join(', ')}
-                      </dd>
-                    </div>
+                    {(listing.brand || listing.model) && (
+                      <div>
+                        <dt className="text-brand-muted">
+                          Thương hiệu &amp; Model
+                        </dt>
+                        <dd className="mt-1 font-semibold text-foreground">
+                          {[listing.brand, listing.model].filter(Boolean).join(' ')}
+                        </dd>
+                      </div>
+                    )}
+                    {listing.accessoriesIncluded.length > 0 && (
+                      <div>
+                        <dt className="text-brand-muted">Phụ kiện đi kèm</dt>
+                        <dd className="mt-1 font-semibold text-foreground">
+                          {listing.accessoriesIncluded.join(', ')}
+                        </dd>
+                      </div>
+                    )}
                   </>
                 )}
                 {listing.category === 'LAB_KIT' && (
                   <>
-                    <div>
-                      <dt className="text-brand-muted">Lĩnh vực thực hành</dt>
-                      <dd className="mt-1 font-semibold text-foreground">
-                        {listing.subjectArea}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-brand-muted">Thành phần bộ kit</dt>
-                      <dd className="mt-1 font-semibold text-foreground">
-                        {listing.componentList.join(', ')}
-                      </dd>
-                    </div>
+                    {listing.subjectArea && (
+                      <div>
+                        <dt className="text-brand-muted">Lĩnh vực thực hành</dt>
+                        <dd className="mt-1 font-semibold text-foreground">
+                          {listing.subjectArea}
+                        </dd>
+                      </div>
+                    )}
+                    {listing.componentList.length > 0 && (
+                      <div>
+                        <dt className="text-brand-muted">Thành phần bộ kit</dt>
+                        <dd className="mt-1 font-semibold text-foreground">
+                          {listing.componentList.join(', ')}
+                        </dd>
+                      </div>
+                    )}
                   </>
                 )}
               </dl>
@@ -441,17 +460,18 @@ export default async function ListingDetailPage({
               customQuery={
                 listing.locationScope === 'OUTSIDE_CAMPUS'
                   ? listing.customLocationLabel || HCMUTE_CAMPUS_ADDRESS
-                  : HCMUTE_CAMPUS_ADDRESS
+                  : undefined
               }
               customCoords={
-                listing.locationScope === 'OUTSIDE_CAMPUS' &&
-                listing.customLocationLat != null &&
-                listing.customLocationLng != null
-                  ? {
-                      lat: listing.customLocationLat,
-                      lng: listing.customLocationLng,
-                    }
-                  : null
+                listing.locationScope === 'OUTSIDE_CAMPUS'
+                  ? listing.customLocationLat != null &&
+                    listing.customLocationLng != null
+                    ? {
+                        lat: listing.customLocationLat,
+                        lng: listing.customLocationLng,
+                      }
+                    : null
+                  : HCMUTE_CAMPUS_COORDS
               }
             />
           </div>

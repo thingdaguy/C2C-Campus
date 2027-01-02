@@ -43,6 +43,7 @@ export interface Order {
   status: OrderStatus;
   meetupTime: string;
   meetupNote?: string | null;
+  sellerConfirmedAt?: string | null;
   qrCheckinToken?: string | null;
   completedAt?: string | null;
   createdAt: string;

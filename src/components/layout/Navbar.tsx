@@ -1,6 +1,7 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   Menu,
   X,
@@ -10,6 +11,12 @@ import {
   MapPin,
   UserRound,
   ArrowUpRight,
+  ChevronDown,
+  ClipboardList,
+  FileText,
+  LogOut,
+  MessageCircle,
+  ShieldCheck,
 } from 'lucide-react';
 import { useCart } from '@/components/cart/CartProvider';
 import {
@@ -28,8 +35,11 @@ export default function Navbar({
   initialZone,
   activeRoute,
 }: NavbarProps) {
+  const router = useRouter();
   const { items, setIsOpen } = useCart();
   const [open, setOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement | null>(null);
   const [user, setUser] = useState<{ fullName: string; role: UserRole } | null>(
     null,
   );
@@ -45,6 +55,34 @@ export default function Navbar({
       live = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    function onDocClick(e: MouseEvent) {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    }
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') setMenuOpen(false);
+    }
+    document.addEventListener('mousedown', onDocClick);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onDocClick);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [menuOpen]);
+
+  async function handleLogout() {
+    setMenuOpen(false);
+    setOpen(false);
+    await fetch('/api/auth/logout', { method: 'POST' });
+    setUser(null);
+    router.push('/login');
+    router.refresh();
+  }
+
   const adminUser = isAdminRole(user?.role);
   const canTrade = canTradeOnMarketplace(user?.role);
   const links: Array<[string, string, string]> = adminUser
@@ -52,14 +90,32 @@ export default function Navbar({
         ['/', 'Khám phá', 'home'],
         ['/admin', 'Quản trị', 'admin'],
         ['/admin/messages', 'Tin nhắn hỗ trợ', 'messages'],
-        ['/account', 'Tài khoản', 'account'],
       ]
     : [
         ['/', 'Khám phá', 'home'],
-        ...(user ? [['/messages', 'Tin nhắn', 'messages'] as [string, string, string]] : []),
-        ['/account', 'Tài khoản', 'account'],
         ...(canModerateListings(user?.role)
           ? [['/admin/moderation', 'Kiểm duyệt', 'moderation'] as [string, string, string]]
+          : []),
+      ];
+  const mobileLinks: Array<[string, string]> = adminUser
+    ? [
+        ['/', 'Khám phá'],
+        ['/admin', 'Quản trị'],
+        ['/admin/messages', 'Tin nhắn hỗ trợ'],
+        ['/account', 'Tài khoản'],
+      ]
+    : [
+        ['/', 'Khám phá'],
+        ...(user
+          ? [
+              ['/account?tab=listings', 'Tin đăng của tôi'] as [string, string],
+              ['/account?tab=orders', 'Đơn mua & Đơn bán'] as [string, string],
+              ['/messages', 'Tin nhắn'] as [string, string],
+              ['/account', 'Hồ sơ & Ví'] as [string, string],
+            ]
+          : []),
+        ...(canModerateListings(user?.role)
+          ? [['/admin/moderation', 'Kiểm duyệt'] as [string, string]]
           : []),
       ];
   return (
@@ -102,17 +158,136 @@ export default function Navbar({
               )}
             </button>
           )}
-          <Link
-            href={user ? '/account' : '/login'}
-            className="hidden items-center gap-2 text-sm sm:flex"
-          >
-            <UserRound size={19} />
-            {user ? user.fullName.split(' ').at(-1) : 'Đăng nhập'}
-          </Link>
+          {user ? (
+            <div ref={menuRef} className="relative hidden sm:block">
+              <button
+                type="button"
+                onClick={() => setMenuOpen((prev) => !prev)}
+                aria-label={`Menu tài khoản (${user.fullName.split(' ').at(-1)})`}
+                aria-expanded={menuOpen}
+                aria-haspopup="menu"
+                className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl px-2.5 text-sm font-medium text-foreground transition-colors hover:bg-canvas"
+              >
+                <UserRound size={18} />
+                <span>{user.fullName.split(' ').at(-1)}</span>
+                <ChevronDown
+                  size={14}
+                  className={`text-brand-muted transition-transform ${menuOpen ? 'rotate-180' : ''}`}
+                />
+              </button>
+              {menuOpen && (
+                <div
+                  role="menu"
+                  aria-label="Menu tài khoản"
+                  className="absolute right-0 z-50 mt-2 w-56 overflow-hidden rounded-2xl border border-brand-border bg-surface p-1.5 shadow-lg"
+                >
+                  <div className="border-b border-brand-border/70 px-3 py-2">
+                    <p className="truncate text-xs font-semibold text-foreground">
+                      {user.fullName}
+                    </p>
+                    <p className="text-[11px] text-brand-muted">
+                      {adminUser ? 'Quản trị viên' : 'Tài khoản sinh viên'}
+                    </p>
+                  </div>
+                  <div className="py-1">
+                    {adminUser ? (
+                      <>
+                        <Link
+                          role="menuitem"
+                          href="/admin"
+                          onClick={() => setMenuOpen(false)}
+                          className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-foreground hover:bg-canvas"
+                        >
+                          <ShieldCheck size={15} className="text-brand" />
+                          Trang Quản trị
+                        </Link>
+                        <Link
+                          role="menuitem"
+                          href="/admin/messages"
+                          onClick={() => setMenuOpen(false)}
+                          className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-foreground hover:bg-canvas"
+                        >
+                          <MessageCircle size={15} className="text-brand" />
+                          Tin nhắn hỗ trợ
+                        </Link>
+                        <Link
+                          role="menuitem"
+                          href="/account"
+                          onClick={() => setMenuOpen(false)}
+                          className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-foreground hover:bg-canvas"
+                        >
+                          <UserRound size={15} className="text-brand" />
+                          Tài khoản điều hành
+                        </Link>
+                      </>
+                    ) : (
+                      <>
+                        <Link
+                          role="menuitem"
+                          href="/account?tab=listings"
+                          onClick={() => setMenuOpen(false)}
+                          className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-foreground hover:bg-canvas"
+                        >
+                          <FileText size={15} className="text-brand" />
+                          Tin đăng của tôi
+                        </Link>
+                        <Link
+                          role="menuitem"
+                          href="/account?tab=orders"
+                          onClick={() => setMenuOpen(false)}
+                          className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-foreground hover:bg-canvas"
+                        >
+                          <ClipboardList size={15} className="text-brand" />
+                          Đơn mua &amp; Đơn bán
+                        </Link>
+                        <Link
+                          role="menuitem"
+                          href="/messages"
+                          onClick={() => setMenuOpen(false)}
+                          className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-foreground hover:bg-canvas"
+                        >
+                          <MessageCircle size={15} className="text-brand" />
+                          Tin nhắn
+                        </Link>
+                        <Link
+                          role="menuitem"
+                          href="/account?tab=profile"
+                          onClick={() => setMenuOpen(false)}
+                          className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-foreground hover:bg-canvas"
+                        >
+                          <UserRound size={15} className="text-brand" />
+                          Hồ sơ &amp; Ví
+                        </Link>
+                      </>
+                    )}
+                  </div>
+                  <div className="border-t border-brand-border/70 pt-1">
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => void handleLogout()}
+                      className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-medium text-danger hover:bg-danger-soft/60"
+                    >
+                      <LogOut size={15} />
+                      Đăng xuất
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : (
+            <Link
+              href="/login"
+              className="hidden items-center gap-2 text-sm sm:flex"
+            >
+              <UserRound size={19} />
+              Đăng nhập
+            </Link>
+          )}
           {canTrade && (
             <Link
               href="/listings/new"
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand px-4 text-sm font-semibold text-surface hover:bg-brand-hover"
+              className="inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-brand px-3.5 text-sm font-semibold text-surface hover:bg-brand-hover sm:gap-2 sm:px-4"
             >
               <Plus size={18} />
               <span>Đăng tin</span>
@@ -135,7 +310,7 @@ export default function Navbar({
           aria-label="Điều hướng di động"
           className="grid gap-1 border-t border-brand-border px-5 py-3 lg:hidden"
         >
-          {links.map(([href, label]) => (
+          {mobileLinks.map(([href, label]) => (
             <Link
               key={href}
               href={href}
@@ -146,8 +321,17 @@ export default function Navbar({
               <ArrowUpRight size={16} />
             </Link>
           ))}
-          {!user && (
-            <Link href="/login" className="p-3">
+          {user ? (
+            <button
+              type="button"
+              onClick={() => void handleLogout()}
+              className="flex min-h-11 items-center justify-between rounded-lg px-3 text-left text-danger hover:bg-danger-soft/50"
+            >
+              Đăng xuất
+              <LogOut size={16} />
+            </button>
+          ) : (
+            <Link href="/login" onClick={() => setOpen(false)} className="p-3">
               Đăng nhập
             </Link>
           )}

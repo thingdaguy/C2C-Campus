@@ -106,7 +106,7 @@ export default function FilterPillBar({
           {hasAnyFilter && (
             <Link
               href="/"
-              className="rounded-sm border border-danger-border bg-danger-soft px-2.5 py-1 text-xs font-semibold text-danger transition-colors duration-150 hover:bg-danger/10"
+              className="rounded-lg border border-danger-border bg-danger-soft px-2.5 py-1 text-xs font-semibold text-danger transition-colors duration-150 hover:bg-danger/10"
             >
               Xóa lọc
             </Link>

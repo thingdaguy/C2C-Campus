@@ -15,6 +15,9 @@ interface EditListingFormProps {
     title: string;
     description: string;
     price: number;
+    listingType: 'SELL' | 'SWAP' | 'FREE_SHARE';
+    allowVietqr: boolean;
+    allowDirectPay: boolean;
     status: 'ACTIVE' | 'RESERVED' | 'SOLD' | 'HIDDEN';
     images: string[];
   };
@@ -25,6 +28,8 @@ export function EditListingForm({ listing }: EditListingFormProps) {
   const [title, setTitle] = useState(listing.title);
   const [description, setDescription] = useState(listing.description);
   const [price, setPrice] = useState(listing.price);
+  const [allowVietqr, setAllowVietqr] = useState(listing.allowVietqr);
+  const [allowDirectPay, setAllowDirectPay] = useState(listing.allowDirectPay);
   const [status, setStatus] = useState<
     'ACTIVE' | 'RESERVED' | 'SOLD' | 'HIDDEN'
   >(listing.status);
@@ -47,6 +52,9 @@ export function EditListingForm({ listing }: EditListingFormProps) {
           title,
           description,
           price: Number(price),
+          ...(listing.listingType === 'SELL'
+            ? { allowVietqr, allowDirectPay }
+            : {}),
           status,
           images: imageUrls,
         }),
@@ -119,6 +127,40 @@ export function EditListingForm({ listing }: EditListingFormProps) {
               </Select>
             </div>
           </div>
+
+          {listing.listingType === 'SELL' && (
+            <div className="space-y-2 rounded-xl border border-brand-border bg-surface-subtle/60 p-4">
+              <p className="text-xs font-semibold text-foreground">
+                Hình thức thanh toán chấp nhận
+              </p>
+              <div className="flex flex-wrap gap-4 text-xs">
+                <label className="inline-flex cursor-pointer items-center gap-2 text-foreground">
+                  <input
+                    type="checkbox"
+                    checked={allowDirectPay}
+                    onChange={(e) => {
+                      if (!e.target.checked && !allowVietqr) return;
+                      setAllowDirectPay(e.target.checked);
+                    }}
+                    className="h-4 w-4 accent-brand"
+                  />
+                  Tiền mặt trực tiếp khi gặp mặt
+                </label>
+                <label className="inline-flex cursor-pointer items-center gap-2 text-foreground">
+                  <input
+                    type="checkbox"
+                    checked={allowVietqr}
+                    onChange={(e) => {
+                      if (!e.target.checked && !allowDirectPay) return;
+                      setAllowVietqr(e.target.checked);
+                    }}
+                    className="h-4 w-4 accent-brand"
+                  />
+                  Chuyển khoản VietQR qua sàn (giữ tiền 3 ngày)
+                </label>
+              </div>
+            </div>
+          )}
 
           <div>
             <label className="block text-xs font-semibold text-foreground">

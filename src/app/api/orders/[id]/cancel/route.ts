@@ -25,13 +25,29 @@ export async function POST(req: Request, { params }: { params: Params }) {
     const ipAddress =
       req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || '127.0.0.1';
 
+    const existing = await prisma.order.findUnique({
+      where: { id },
+      select: { sellerId: true },
+    });
+
+    const actorRole =
+      session.role === 'ADMIN'
+        ? 'ADMIN'
+        : existing?.sellerId === session.userId
+          ? 'SELLER'
+          : 'BUYER';
+
     const updated = await prisma.$transaction((tx) =>
       transitionOrder(tx, {
         orderId: id,
         toStatus: 'CANCELLED',
-        actorRole: session.role === 'ADMIN' ? 'ADMIN' : 'BUYER',
+        actorRole,
         actorId: session.userId,
-        reason: parsed.data?.reason ?? 'Người mua hủy đơn hàng trước khi thanh toán',
+        reason:
+          parsed.data?.reason ??
+          (actorRole === 'SELLER'
+            ? 'Người bán hủy chọn và mở lại tin đăng'
+            : 'Người mua hủy yêu cầu đặt hẹn'),
         ipAddress,
       }),
     );

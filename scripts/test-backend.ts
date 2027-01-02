@@ -203,12 +203,19 @@ async function runPhase3() {
 }
 
 async function runPhase4() {
-  console.log('=== Backend Test Gate 4: Orders, SePay Webhook, HMAC & Reverse-QR Payout ===');
+  console.log('=== Backend Test Gate 4: Orders, Seller Accept, SePay Webhook & Reverse-QR Payout ===');
   const buyer = await prisma.studentUser.findFirstOrThrow({ where: { role: 'STUDENT' } });
   const admin = await prisma.studentUser.findFirstOrThrow({ where: { role: 'ADMIN' } });
   const listing = await prisma.listing.findFirstOrThrow({
-    where: { status: 'ACTIVE', NOT: { sellerId: buyer.id } },
+    where: {
+      status: 'ACTIVE',
+      listingType: 'SELL',
+      allowVietqr: true,
+      price: { gt: 0 },
+      NOT: { sellerId: buyer.id },
+    },
   });
+  const seller = await prisma.studentUser.findUniqueOrThrow({ where: { id: listing.sellerId } });
   const mp = await prisma.meetingPoint.findFirstOrThrow();
 
   const buyerLogin = await fetch(`${BASE_URL}/api/auth/login`, {
@@ -218,6 +225,13 @@ async function runPhase4() {
   });
   const buyerCookie = buyerLogin.headers.get('set-cookie')!;
 
+  const sellerLoginInit = await fetch(`${BASE_URL}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ eduEmail: seller.eduEmail, password: 'Campus@2026' }),
+  });
+  const sellerCookieInit = sellerLoginInit.headers.get('set-cookie')!;
+
   const adminLogin = await fetch(`${BASE_URL}/api/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -225,7 +239,7 @@ async function runPhase4() {
   });
   const adminCookie = adminLogin.headers.get('set-cookie')!;
 
-  // 1. Create order -> MEETUP_SET + img.vietqr.io URL
+  // 1. Create order request -> MEETUP_SET (listing remains ACTIVE, no QR yet) + Seller accept -> VietQR + RESERVED
   const ordRes = await fetch(`${BASE_URL}/api/orders`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Cookie: buyerCookie },
@@ -238,13 +252,22 @@ async function runPhase4() {
     }),
   });
   assert(ordRes.status === 201, `Expected 201 order, got ${ordRes.status}`);
-  const order = (await ordRes.json()).data.order;
-  assert(order.status === 'MEETUP_SET', 'Expected MEETUP_SET');
+  const requestedOrder = (await ordRes.json()).data.order;
+  assert(requestedOrder.status === 'MEETUP_SET', 'Expected MEETUP_SET');
+  assert(!requestedOrder.payment?.qrPayload, 'Unapproved request must not expose QR yet');
+
+  const acceptRes = await fetch(`${BASE_URL}/api/orders/${requestedOrder.id}/accept`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: sellerCookieInit },
+    body: JSON.stringify({ mode: 'VIETQR' }),
+  });
+  assert(acceptRes.status === 200, `Expected 200 accept, got ${acceptRes.status}`);
+  const order = (await acceptRes.json()).data.order;
   assert(
-    order.payment.qrPayload.startsWith('https://img.vietqr.io/image/'),
-    'Expected real img.vietqr.io URL',
+    order.payment?.qrPayload?.startsWith('https://img.vietqr.io/image/'),
+    'Expected real img.vietqr.io URL after seller accept',
   );
-  console.log('✓ Order created (MEETUP_SET) with real img.vietqr.io URL');
+  console.log('✓ Order requested (MEETUP_SET) -> Seller accepted VIETQR with img.vietqr.io URL');
 
   // 2. SePay webhook with invalid token -> 403
   const badSepay = await fetch(`${BASE_URL}/api/webhooks/sepay`, {
@@ -298,7 +321,13 @@ async function runPhase4() {
   });
   const sellerCookie = sellerLogin.headers.get('set-cookie')!;
 
-  const wdAmount = Math.max(10000, Math.min(20000, sellerAfter.walletBalance));
+  const wdAmount = 100_000;
+  if (sellerAfter.walletBalance < wdAmount) {
+    await prisma.studentUser.update({
+      where: { id: sellerAfter.id },
+      data: { walletBalance: { increment: wdAmount } },
+    });
+  }
   const wdRes = await fetch(`${BASE_URL}/api/withdrawals`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Cookie: sellerCookie },

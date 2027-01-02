@@ -57,6 +57,9 @@ export default async function EditListingPage({
             title: listing.title,
             description: listing.description,
             price: listing.price,
+            listingType: listing.listingType,
+            allowVietqr: listing.allowVietqr ?? true,
+            allowDirectPay: listing.allowDirectPay ?? true,
             status: listing.status,
             images: listing.images.map((img) => img.imageUrl),
           }}

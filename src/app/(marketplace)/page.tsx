@@ -4,7 +4,6 @@ import {
   ArrowRight,
   ArrowUpRight,
   BookOpen,
-  ShieldCheck,
 } from 'lucide-react';
 import Navbar from '@/components/layout/Navbar';
 import FilterPillBar from '@/components/catalog/FilterPillBar';
@@ -19,6 +18,8 @@ import {
 import { listingService } from '@/modules/listings/listing.service';
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+export const dynamic = 'force-dynamic';
 
 function buildPageHref(filter: ListingFilter, targetPage: number): string {
   const params = new URLSearchParams();
@@ -58,50 +59,91 @@ export default async function HomePage({
         initialQuery={filter.q}
         initialZone={filter.campusZone}
       />
-      <main
-        id="main-content"
-        tabIndex={-1}
-        className="mx-auto w-full max-w-[1440px] flex-1 px-5 pb-16 sm:px-8 lg:px-12"
-      >
+      <main id="main-content" tabIndex={-1} className="w-full flex-1 pb-16">
         {showHero && (
-          <section className="my-7 grid overflow-hidden rounded-3xl bg-brand-soft md:grid-cols-[1.3fr_1fr]">
-            <div className="flex flex-col justify-center p-7 sm:p-10">
-              <h1 className="max-w-lg font-display text-3xl font-medium leading-tight tracking-tight sm:text-[42px]">
-                Đồ bạn cần.
-                <br />
-                Ngay trong trường.
-              </h1>
-              <p className="mt-4 max-w-md text-sm leading-6 text-ink-secondary">
-                Giáo trình, thiết bị và những món đồ còn cả một học kỳ phía
-                trước. Mua lại, trao đổi, hoặc gửi tặng bạn cùng trường.
-              </p>
-              <div className="mt-6 flex flex-wrap gap-3">
-                <Link
-                  href="#catalog"
-                  className="inline-flex min-h-11 items-center gap-3 rounded-xl bg-brand px-5 text-sm font-semibold text-surface"
+          <section className="w-full border-b border-brand-border bg-brand-soft/70">
+            <div className="relative grid md:grid-cols-[2fr_3fr]">
+              <div className="relative flex flex-col justify-center px-5 py-10 sm:px-8 md:border-r md:border-nocturne/15 md:py-10 md:pr-6 lg:py-14 lg:pl-[max(2.5rem,calc((100vw-1440px)/2+2.5rem))] lg:pr-7">
+                {/* Double margin hairline echoing a classic printed textbook page */}
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-y-0 right-1.5 hidden w-px bg-brand/25 md:block"
+                />
+                {/* Library bookmark ribbon anchored along the 40/60 spine seam */}
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-0 right-0 z-20 hidden translate-x-1/2 flex-col items-center md:flex"
                 >
-                  Khám phá tin đăng
-                  <ArrowUpRight size={17} />
-                </Link>
+                  <span
+                    className="flex h-12 w-7 items-center justify-center bg-brand text-surface shadow-sm"
+                    style={{
+                      clipPath:
+                        'polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%)',
+                    }}
+                  >
+                    <BookOpen size={13} className="-mt-1" />
+                  </span>
+                </span>
+                <h1 className="font-display text-3xl font-semibold leading-[1.1] tracking-[-0.025em] text-nocturne sm:text-4xl md:text-[length:clamp(1.85rem,3.05vw,2.9rem)] md:whitespace-nowrap">
+                  Chốt kèo ngay tại sân,
+                  <br />
+                  <span className="font-normal italic text-brand">
+                    khỏi rời Võ Văn Ngân.
+                  </span>
+                </h1>
+                <p className="mt-5 max-w-md text-base leading-relaxed text-ink-secondary">
+                  Giáo trình &amp; thiết bị truyền tay theo đúng mã học phần. Sàn
+                  nội bộ dành riêng cho sinh viên HCMUTE — xác thực{' '}
+                  <span className="font-mono text-[13px]">.edu.vn</span>, hẹn nhận
+                  trực tiếp ngay tại trường.
+                </p>
+                <div className="mt-7 flex flex-wrap items-center gap-5">
+                  <Link
+                    href="#catalog"
+                    className="inline-flex min-h-11 items-center gap-2.5 rounded-xl bg-brand px-6 text-sm font-semibold text-surface transition-colors hover:bg-brand-hover"
+                  >
+                    Khám phá {paged.total} tin đăng
+                    <ArrowUpRight size={17} />
+                  </Link>
+                  <Link
+                    href="/listings/new"
+                    className="inline-flex min-h-11 items-center text-sm font-medium text-nocturne underline decoration-nocturne/35 underline-offset-4 transition-colors hover:text-brand hover:decoration-brand"
+                  >
+                    Đăng tin nhượng lại
+                  </Link>
+                </div>
               </div>
-            </div>
-            <div className="relative hidden min-h-64 md:block">
-              <img
-                src="/images/hero-library.jpg"
-                alt="Không gian học tập và giáo trình trong thư viện"
-                width={700}
-                height={400}
-                fetchPriority="high"
-                className="absolute inset-0 h-full w-full object-cover"
-              />
+              <div className="relative min-h-[260px] overflow-hidden bg-nocturne md:min-h-[420px] lg:min-h-[455px]">
+                <img
+                  src="/images/hero-library.jpg"
+                  alt="Không gian học tập và giáo trình tại Thư viện Trung tâm HCMUTE"
+                  width={960}
+                  height={640}
+                  fetchPriority="high"
+                  className="absolute inset-0 h-full w-full object-cover"
+                />
+                {/* Subtle book-spine gutter shadow along the 40/60 seam */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-y-0 left-0 hidden w-8 bg-gradient-to-r from-nocturne/40 via-nocturne/15 to-transparent md:block"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-nocturne/75 via-nocturne/25 to-transparent"
+                />
+                <p className="pointer-events-none absolute right-5 bottom-4 left-5 text-right text-[11px] font-medium tracking-[0.14em] text-surface/90 uppercase">
+                  Thư viện Trung tâm HCMUTE
+                </p>
+              </div>
             </div>
           </section>
         )}
-        <section
-          id="catalog"
-          aria-labelledby="catalog-heading"
-          className="scroll-mt-40 pt-5"
-        >
+        <div className="mx-auto w-full max-w-[1440px] px-5 sm:px-8 lg:px-12">
+          <section
+            id="catalog"
+            aria-labelledby="catalog-heading"
+            className="scroll-mt-40 pt-8"
+          >
           <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
             <div>
               <h2
@@ -176,48 +218,43 @@ export default async function HomePage({
               </div>
             </nav>
           )}
-        </section>
-        <section className="mt-16 border-t border-brand-border pt-10">
-          <div className="mb-6 flex items-center gap-3">
-            <BookOpen className="text-brand" size={22} />
-            <h2 className="text-xl font-semibold">Tìm theo học phần</h2>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {courses.slice(0, 16).map((c) => (
-              <Link
-                key={c.id}
-                href={`/courses/${c.courseCode}`}
-                className="flex items-center justify-between gap-3 rounded-xl bg-surface p-4 hover:bg-brand-soft"
-              >
-                <div>
-                  <p className="text-sm font-semibold">{c.courseName}</p>
-                  <p className="mt-1 text-xs text-brand-muted">
-                    {c.courseCode}
-                  </p>
-                </div>
-                <ArrowUpRight size={17} className="shrink-0 text-brand" />
-              </Link>
-            ))}
-          </div>
-        </section>
-        <section className="mt-12 flex flex-wrap items-center justify-between gap-5 rounded-2xl bg-brand-soft p-6">
-          <div className="flex items-center gap-4">
-            <ShieldCheck size={26} className="shrink-0 text-brand" />
-            <div>
-              <h2 className="font-semibold">Một cộng đồng, cùng trường.</h2>
-              <p className="mt-1 text-sm text-ink-secondary">
-                Xác thực email sinh viên, chọn điểm hẹn thuận tiện và kiểm tra
-                đồ trước khi nhận.
+          </section>
+          <section className="mt-16 border-t border-brand-border pt-10">
+            <div className="mb-6 flex flex-wrap items-baseline justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <BookOpen className="text-brand" size={20} />
+                <h2 className="text-xl font-semibold text-foreground">
+                  Tìm theo học phần
+                </h2>
+              </div>
+              <p className="text-xs text-ink-secondary">
+                Chọn mã môn học để lọc nhanh giáo trình và học cụ tương ứng.
               </p>
             </div>
-          </div>
-          <Link
-            href="/register"
-            className="rounded-xl bg-surface px-5 py-3 text-sm font-semibold text-brand"
-          >
-            Tham gia campus.
-          </Link>
-        </section>
+            <div className="grid gap-x-8 md:grid-cols-2 lg:grid-cols-3">
+              {courses.slice(0, 15).map((c) => (
+                <Link
+                  key={c.id}
+                  href={`/courses/${c.courseCode}`}
+                  className="group flex items-center justify-between gap-3 border-b border-brand-border py-3.5 transition-colors hover:border-brand/50"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium text-foreground transition-colors group-hover:text-brand">
+                      {c.courseName}
+                    </p>
+                    <p className="mt-0.5 font-mono text-xs text-brand-muted">
+                      {c.courseCode}
+                    </p>
+                  </div>
+                  <ArrowUpRight
+                    size={16}
+                    className="shrink-0 text-brand-muted transition-colors group-hover:text-brand"
+                  />
+                </Link>
+              ))}
+            </div>
+          </section>
+        </div>
       </main>
     </>
   );

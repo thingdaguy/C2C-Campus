@@ -23,6 +23,10 @@ const THREAD_INCLUDE = {
       id: true,
       orderCode: true,
       status: true,
+      sellerConfirmedAt: true,
+      payment: {
+        select: { method: true, status: true, qrPayload: true, amount: true },
+      },
     },
   },
   buyer: {
@@ -65,6 +69,10 @@ function toThreadSummary(row: ThreadRow): ChatThreadSummary {
           id: row.order.id,
           orderCode: row.order.orderCode,
           status: row.order.status,
+          sellerConfirmedAt: row.order.sellerConfirmedAt
+            ? row.order.sellerConfirmedAt.toISOString()
+            : null,
+          payment: row.order.payment,
         }
       : null,
     buyer: row.buyer,
@@ -120,14 +128,25 @@ export const chatRepository = {
       );
     }
 
+    const latestOrder = await prisma.order.findFirst({
+      where: {
+        buyerId,
+        status: { not: 'CANCELLED' },
+        items: { some: { listingId } },
+      },
+      orderBy: { createdAt: 'desc' },
+      select: { id: true },
+    });
+
     const row = await prisma.chatThread.upsert({
       where: { listingId_buyerId: { listingId, buyerId } },
-      update: {},
+      update: latestOrder ? { orderId: latestOrder.id } : {},
       create: {
         type: 'LISTING',
         listingId,
         buyerId,
         sellerId: listing.sellerId,
+        ...(latestOrder ? { orderId: latestOrder.id } : {}),
       },
       include: THREAD_INCLUDE,
     });
@@ -171,14 +190,24 @@ export const chatRepository = {
             : params.actorId;
         const sellerId = listing.sellerId;
         if (buyerId !== sellerId) {
+          const latestOrder = await prisma.order.findFirst({
+            where: {
+              buyerId,
+              status: { not: 'CANCELLED' },
+              items: { some: { listingId: listing.id } },
+            },
+            orderBy: { createdAt: 'desc' },
+            select: { id: true },
+          });
           const row = await prisma.chatThread.upsert({
             where: { listingId_buyerId: { listingId: listing.id, buyerId } },
-            update: {},
+            update: latestOrder ? { orderId: latestOrder.id } : {},
             create: {
               type: 'LISTING',
               listingId: listing.id,
               buyerId,
               sellerId,
+              ...(latestOrder ? { orderId: latestOrder.id } : {}),
             },
             include: THREAD_INCLUDE,
           });

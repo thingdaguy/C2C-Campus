@@ -73,9 +73,18 @@ async function run() {
       );
       const headerText = await page.locator('header').innerText();
       assert(
-        headerText.includes('Nam') && headerText.includes('Tin nhắn'),
+        headerText.includes('Nam') && !headerText.includes('Tài khoản'),
         `Navbar did not update after demo login on ${host}: ${headerText}`,
       );
+      await page.getByRole('button', { name: /Menu tài khoản/ }).click();
+      await page
+        .locator('header')
+        .getByText('Tin đăng của tôi')
+        .waitFor({ state: 'visible', timeout: 5000 });
+      await page
+        .locator('header')
+        .getByText('Tin nhắn')
+        .waitFor({ state: 'visible', timeout: 5000 });
       assert(
         pageErrors.length === 0 && consoleErrors.length === 0,
         `Browser errors on ${host}: ${[...pageErrors, ...consoleErrors].join('; ')}`,
@@ -181,7 +190,7 @@ async function run() {
         page.waitForResponse(
           (r) => r.url().includes('/api/orders') && r.request().method() === 'POST',
         ),
-        page.getByRole('button', { name: /Tạo đơn hàng & Lấy mã thanh toán/ }).click(),
+        page.getByRole('button', { name: /Gửi yêu cầu đặt hẹn/ }).click(),
       ]);
       assert(
         orderResp.status() === 201,
@@ -191,15 +200,23 @@ async function run() {
       createdOrderCodes.push(orderJson.data.order.orderCode);
       touchedListingIds.push(targetListing.id);
 
-      const qrImg = page.locator(`img[alt*="${orderJson.data.order.orderCode}"]`);
-      await qrImg.waitFor({ state: 'visible', timeout: 5000 });
+      await page
+        .getByText('Đã gửi yêu cầu hẹn mua tới người bán')
+        .waitFor({ state: 'visible', timeout: 5000 });
+      const postListing = await prisma.listing.findUniqueOrThrow({
+        where: { id: targetListing.id },
+      });
+      assert(
+        postListing.status === 'ACTIVE',
+        `Kiểu 1 unapproved request must keep listing ACTIVE, got ${postListing.status}`,
+      );
       assert(
         apiFailures.length === 0,
         `Unexpected API errors during UI purchase: ${apiFailures.join('; ')}`,
       );
       await ctx.close();
       console.log(
-        `✓ Test 4: Logged-in UI checkout on ${targetListing.id} (${targetPoint.buildingName}) succeeded with VietQR`,
+        `✓ Test 4: Logged-in UI checkout request on ${targetListing.id} (${targetPoint.buildingName}) succeeded (ACTIVE kept)`,
       );
     }
 
@@ -225,7 +242,7 @@ async function run() {
       await page.fill('input[placeholder="090xxxxxxx"]', '0909111222');
       await page.getByRole('button', { name: /Tiếp tục chọn thanh toán/ }).click();
       const createBtn = page.getByRole('button', {
-        name: /Tạo đơn hàng & Lấy mã thanh toán/,
+        name: /Gửi yêu cầu đặt hẹn/,
       });
       await createBtn.waitFor({ state: 'visible', timeout: 10000 });
 
@@ -242,10 +259,11 @@ async function run() {
       const orderJson = await orderResp.json();
       createdOrderCodes.push(orderJson.data.order.orderCode);
 
-      const qrImg = page.locator(`img[alt*="${orderJson.data.order.orderCode}"]`);
-      await qrImg.waitFor({ state: 'visible', timeout: 5000 });
+      await page
+        .getByText('Đã gửi yêu cầu hẹn mua tới người bán')
+        .waitFor({ state: 'visible', timeout: 5000 });
       await ctx.close();
-      console.log('✓ Test 5: Guest UI checkout succeeded with VietQR');
+      console.log('✓ Test 5: Guest UI checkout request succeeded');
     }
 
     // -----------------------------------------------------------------------

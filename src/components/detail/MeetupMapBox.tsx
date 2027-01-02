@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { ExternalLink, MapPin } from 'lucide-react';
+import { HCMUTE_CAMPUS_COORDS } from '@/config/campus.config';
 import type { CampusZone, MeetingPoint } from '@/types';
 
 interface MeetupMapBoxProps {
@@ -23,9 +24,6 @@ const ZONE_LABELS: Record<CampusZone, string> = {
   LIBRARY: 'Thư viện',
   LAB_AREA: 'Khu thực hành',
 };
-
-const HCMUTE_CAMPUS_QUERY =
-  'Trường Đại học Sư phạm Kỹ thuật TP.HCM, 1 Võ Văn Ngân, Thủ Đức, Hồ Chí Minh';
 
 export function MeetupMapBox({
   meetingPoints,
@@ -51,8 +49,8 @@ export function MeetupMapBox({
   const activePoint =
     meetingPoints.find((p) => p.id === selectedId) ?? meetingPoints[0];
 
-  let mapQuery = HCMUTE_CAMPUS_QUERY;
-  let zoom = 16;
+  let mapQuery = `${HCMUTE_CAMPUS_COORDS.lat},${HCMUTE_CAMPUS_COORDS.lng}`;
+  let zoom = 17;
 
   if (customCoords) {
     mapQuery = `${customCoords.lat},${customCoords.lng}`;
@@ -60,9 +58,6 @@ export function MeetupMapBox({
   } else if (customQuery && customQuery.trim().length > 0) {
     mapQuery = customQuery.trim();
     zoom = 16;
-  } else if (activePoint) {
-    mapQuery = `${activePoint.latitude},${activePoint.longitude}`;
-    zoom = 17;
   }
 
   const encodedQuery = encodeURIComponent(mapQuery);

@@ -14,6 +14,7 @@ import {
   Menu,
   X,
   Sparkles,
+  Bot,
 } from 'lucide-react';
 
 import {
@@ -32,6 +33,7 @@ const items: Array<{
 }> = [
   { href: '/admin', label: 'Tổng quan', icon: LayoutDashboard, permission: 'admin:operations' },
   { href: '/admin/bi', label: 'Phân tích BI', icon: ChartNoAxesCombined, permission: 'admin:operations' },
+  { href: '/admin/assistant', label: 'Trợ lý BI', icon: Bot, permission: 'admin:operations' },
   { href: '/admin/orders', label: 'Đơn hàng', icon: ShoppingBag, permission: 'admin:operations' },
   { href: '/admin/moderation', label: 'Kiểm duyệt', icon: ShieldCheck, permission: 'admin:moderate' },
   { href: '/admin/withdrawals', label: 'Giải ngân', icon: Wallet, permission: 'admin:operations' },
@@ -152,6 +154,15 @@ export function AdminShell({
               <span className="size-1.5 rounded-full bg-[#16a34a]" />
               HCMUTE · Đề tài B5
             </span>
+            {isAdminRole(role) && path !== '/admin/assistant' && (
+              <Link
+                href="/admin/assistant"
+                className="inline-flex items-center gap-1.5 rounded-full border border-brand-border bg-surface px-3.5 py-1.5 text-xs font-medium text-foreground shadow-xs transition-colors hover:border-[#cfd5e2] hover:bg-[#fafbfc]"
+              >
+                <Bot size={13} className="text-brand" />
+                Trợ lý BI
+              </Link>
+            )}
             {isAdminRole(role) && path !== '/admin/bi' && (
               <Link
                 href="/admin/bi"

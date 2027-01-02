@@ -47,20 +47,45 @@ const LAST_NAMES = ['Nguyễn', 'Trần', 'Lê', 'Phạm', 'Hoàng', 'Huỳnh', 
 const MID_NAMES = ['Minh', 'Quốc', 'Thảo', 'Gia', 'Hoàng', 'Thanh', 'Ngọc', 'Anh', 'Đức', 'Phương', 'Khánh', 'Hữu'];
 const FIRST_NAMES = ['An', 'Bình', 'Châu', 'Dũng', 'Duy', 'Hà', 'Hân', 'Huy', 'Khoa', 'Linh', 'Long', 'Mai', 'Nam', 'Nhi', 'Phúc', 'Quân', 'Tâm', 'Thư', 'Trang', 'Tú', 'Uyên', 'Vinh', 'Vy', 'Yến'];
 
-const ITEM_PREFIXES = [
-  'Giáo trình chính quy',
-  'Sách bài tập & đề thi',
-  'Tài liệu tổng hợp',
-  'Slide bài giảng in màu',
-  'Bộ kit thực hành',
-  'Máy tính khoa học',
-  'Sổ tay ghi chú chi tiết',
-  'Tài liệu ôn thi cuối kỳ',
+const ITEM_TEMPLATES: Array<{ prefix: string; category: ListingCategory }> = [
+  { prefix: 'Giáo trình chính quy', category: 'TEXTBOOK' },
+  { prefix: 'Bộ kit thực hành', category: 'LAB_KIT' },
+  { prefix: 'Máy tính & thiết bị học tập', category: 'STUDY_DEVICE' },
+  { prefix: 'Sách bài tập & đề thi', category: 'TEXTBOOK' },
+  { prefix: 'Tài liệu tổng hợp', category: 'TEXTBOOK' },
+  { prefix: 'Slide bài giảng in màu', category: 'TEXTBOOK' },
+  { prefix: 'Bộ linh kiện mạch thực hành', category: 'LAB_KIT' },
+  { prefix: 'Máy tính khoa học & thước kỹ thuật', category: 'STUDY_DEVICE' },
 ];
+
+function buildCategorySpecs(
+  category: ListingCategory,
+  course: { courseCode: string; courseName: string; faculty: string },
+  idx: number,
+) {
+  return {
+    isbn: category === 'TEXTBOOK' ? `978-604-${String(100000 + idx * 137).slice(0, 6)}-${idx % 10}` : null,
+    edition: category === 'TEXTBOOK' ? `Ấn bản lần thứ ${(idx % 4) + 1}` : null,
+    authors: category === 'TEXTBOOK' ? [`Bộ môn ${course.faculty} — HCMUTE`] : [],
+    hasNotes: category === 'TEXTBOOK' ? idx % 2 === 0 : null,
+    publishYear: category === 'TEXTBOOK' ? 2022 + (idx % 4) : null,
+    brand: category === 'STUDY_DEVICE' ? (idx % 2 === 0 ? 'Casio' : 'Vinacal') : null,
+    model: category === 'STUDY_DEVICE' ? `${course.courseCode}-D${(idx % 5) + 1}` : null,
+    warrantyMonths: category === 'STUDY_DEVICE' ? (idx % 2 === 0 ? 6 : 3) : null,
+    accessoriesIncluded:
+      category === 'STUDY_DEVICE' ? ['Nắp trượt bảo vệ', 'Vỏ hộp', 'Pin dự phòng'] : [],
+    subjectArea:
+      category === 'LAB_KIT' ? `Thực hành ${course.faculty} — ${course.courseName}` : null,
+    componentList:
+      category === 'LAB_KIT'
+        ? ['Bo mạch thực hành chính', 'Bộ dây cắm testboard 40 sợi', 'Hộp đựng phân ngăn']
+        : [],
+    safetyChecked: category === 'LAB_KIT' ? true : null,
+  };
+}
 
 const ZONES: CampusZone[] = ['MAIN_CAMPUS', 'LIBRARY', 'DORM_A', 'DORM_B', 'LAB_AREA'];
 const POINTS = ['mp-main', 'mp-library', 'mp-dorm-a', 'mp-dorm-b', 'mp-lab'];
-const CATEGORIES: ListingCategory[] = ['TEXTBOOK', 'STUDY_DEVICE', 'LAB_KIT'];
 const CONDITIONS: ItemCondition[] = ['NEW', 'LIKE_NEW', 'GOOD', 'FAIR'];
 const UTM_SOURCES = ['hcmute_portal', 'facebook_ute_confession', 'zalo_lop', 'poster_ktx', 'direct'];
 const DEVICES = ['desktop', 'mobile', 'tablet'];
@@ -155,11 +180,25 @@ export async function seedFullScaleData(prisma: PrismaClient) {
     price: number;
     condition: ItemCondition;
     listingType: ListingType;
+    allowVietqr: boolean;
+    allowDirectPay: boolean;
     status: ListingStatus;
     meetingPointIds: string[];
     campusZone: CampusZone;
     viewCount: number;
     createdAt: Date;
+    isbn: string | null;
+    edition: string | null;
+    authors: string[];
+    hasNotes: boolean | null;
+    publishYear: number | null;
+    brand: string | null;
+    model: string | null;
+    warrantyMonths: number | null;
+    accessoriesIncluded: string[];
+    subjectArea: string | null;
+    componentList: string[];
+    safetyChecked: boolean | null;
   }> = [];
   const newListingImages: Array<{
     id: string;
@@ -174,17 +213,18 @@ export async function seedFullScaleData(prisma: PrismaClient) {
     if (existingListingIds.has(id)) continue;
     const course = allCourses[(i - 13) % allCourses.length];
     const seller = allUsers[(i * 7) % allUsers.length];
-    const category = CATEGORIES[i % CATEGORIES.length];
+    const tpl = ITEM_TEMPLATES[i % ITEM_TEMPLATES.length];
+    const category = tpl.category;
     const listingType: ListingType =
       i % 9 === 0 ? 'FREE_SHARE' : i % 4 === 0 ? 'SWAP' : 'SELL';
     const price =
       listingType === 'FREE_SHARE'
         ? 0
         : Math.round((35 + rand() * 320)) * 1000;
-    const prefix = ITEM_PREFIXES[i % ITEM_PREFIXES.length];
-    const title = `${prefix} ${course.courseName} (${course.courseCode}) #${i}`;
+    const title = `${tpl.prefix} ${course.courseName} (${course.courseCode}) #${i}`;
     const slug = `san-pham-${course.courseCode.toLowerCase()}-${i}`;
-    const status: ListingStatus = i % 15 === 0 ? 'HIDDEN' : i % 8 === 0 ? 'SOLD' : 'ACTIVE';
+    // Storefront lst-13..72 stay clean (ACTIVE or HIDDEN) with zero attached orders
+    const status: ListingStatus = i % 15 === 0 ? 'HIDDEN' : 'ACTIVE';
     const mp1 = pointIds[i % pointIds.length];
     const mp2 = pointIds[(i + 2) % pointIds.length];
     const daysAgo = Math.floor(rand() * 170);
@@ -201,11 +241,14 @@ export async function seedFullScaleData(prisma: PrismaClient) {
       price,
       condition: CONDITIONS[i % CONDITIONS.length],
       listingType,
+      allowVietqr: listingType === 'SELL',
+      allowDirectPay: listingType === 'SELL' ? i % 6 !== 1 : true,
       status,
       meetingPointIds: [mp1, mp2],
       campusZone: ZONES[i % ZONES.length],
       viewCount: Math.floor(15 + rand() * 240),
       createdAt,
+      ...buildCategorySpecs(category, course, i),
     });
 
     const imgIdx = ((i - 1) % 12) + 1;
@@ -218,29 +261,11 @@ export async function seedFullScaleData(prisma: PrismaClient) {
     });
   }
 
-  if (newListings.length) {
-    await prisma.listing.createMany({ data: newListings, skipDuplicates: true });
-    await prisma.listingImage.createMany({ data: newListingImages, skipDuplicates: true });
-  }
-
-  // Ensure seeded full-scale thumbnails point to /images/listings/
-  for (let i = 13; i <= 72; i++) {
-    const id = `lst-${String(i).padStart(2, '0')}`;
-    const imgIdx = ((i - 1) % 12) + 1;
-    await prisma.listingImage.updateMany({
-      where: { id: `img-${id}-1`, imageUrl: { startsWith: '/images/lst-' } },
-      data: { imageUrl: `/images/listings/lst-${String(imgIdx).padStart(2, '0')}.jpg` },
-    });
-  }
-
-  const allListings = await prisma.listing.findMany({
-    select: { id: true, sellerId: true, price: true },
-  });
   const existingOrderIds = new Set(
     (await prisma.order.findMany({ select: { id: true } })).map((o) => o.id),
   );
 
-  // 270 additional orders across Oct 2025 -> Mar 2026 (6 months)
+  // 270 additional historical orders across Oct 2025 -> Mar 2026 (1 dedicated listing per order)
   const monthAnchors = [
     Date.UTC(2025, 9, 15),
     Date.UTC(2025, 10, 15),
@@ -258,6 +283,7 @@ export async function seedFullScaleData(prisma: PrismaClient) {
     meetingPointId: string;
     totalAmount: number;
     status: OrderStatus;
+    sellerConfirmedAt: Date | null;
     meetupTime: Date;
     createdAt: Date;
   }> = [];
@@ -282,9 +308,11 @@ export async function seedFullScaleData(prisma: PrismaClient) {
   for (let i = 11; i <= 280; i++) {
     const id = `ord-${String(i).padStart(3, '0')}`;
     if (existingOrderIds.has(id)) continue;
-    const listing = allListings[(i * 11) % allListings.length];
+
+    const course = allCourses[(i * 3) % allCourses.length];
+    const seller = allUsers[(i * 7 + 1) % allUsers.length];
     let buyer = allUsers[(i * 13 + 3) % allUsers.length];
-    if (buyer.id === listing.sellerId) {
+    if (buyer.id === seller.id) {
       buyer = allUsers[(i * 13 + 4) % allUsers.length];
     }
 
@@ -304,16 +332,60 @@ export async function seedFullScaleData(prisma: PrismaClient) {
     const dayOffset = Math.floor((rand() - 0.5) * 24) * 86400000;
     const createdAt = new Date(monthBase + dayOffset);
     const meetupTime = new Date(createdAt.getTime() + 86400000);
-    const amount = listing.price || Math.round(40 + rand() * 120) * 1000;
+    const amount = Math.round(45 + rand() * 300) * 1000;
+    const method: PaymentMethod = i % 5 === 0 ? 'DIRECT_SWAP' : 'VIETQR';
+    const histListingId = `lst-hist-${String(i).padStart(3, '0')}`;
+    const histListingStatus: ListingStatus =
+      status === 'COMPLETED'
+        ? 'SOLD'
+        : status === 'CANCELLED'
+          ? 'HIDDEN'
+          : 'RESERVED';
+    const histTpl = ITEM_TEMPLATES[i % ITEM_TEMPLATES.length];
+    const histCategory = histTpl.category;
+    const histTitle = `${histTpl.prefix} ${course.courseName} (${course.courseCode}) #H${i}`;
+
+    if (!existingListingIds.has(histListingId)) {
+      newListings.push({
+        id: histListingId,
+        slug: `don-lich-su-${course.courseCode.toLowerCase()}-${i}`,
+        sellerId: seller.id,
+        courseCode: course.courseCode,
+        category: histCategory,
+        title: histTitle,
+        description: `${histTitle} do sinh viên khoa ${seller.faculty} đăng trao đổi tại HCMUTE.`,
+        price: amount,
+        condition: CONDITIONS[i % CONDITIONS.length],
+        listingType: method === 'DIRECT_SWAP' ? 'SWAP' : 'SELL',
+        allowVietqr: method !== 'DIRECT_SWAP',
+        allowDirectPay: true,
+        status: histListingStatus,
+        meetingPointIds: [pointIds[i % pointIds.length]],
+        campusZone: ZONES[i % ZONES.length],
+        viewCount: Math.floor(20 + rand() * 180),
+        createdAt: new Date(createdAt.getTime() - 2 * 86400000),
+        ...buildCategorySpecs(histCategory, course, i),
+      });
+
+      const imgIdx = ((i - 1) % 12) + 1;
+      newListingImages.push({
+        id: `img-${histListingId}-1`,
+        listingId: histListingId,
+        imageUrl: `/images/listings/lst-${String(imgIdx).padStart(2, '0')}.jpg`,
+        isPrimary: true,
+        sortOrder: 0,
+      });
+    }
 
     newOrders.push({
       id,
       orderCode: `UTE-2026-${String(i).padStart(4, '0')}`,
       buyerId: buyer.id,
-      sellerId: listing.sellerId,
+      sellerId: seller.id,
       meetingPointId: pointIds[(i + Math.floor(rand() * 2)) % pointIds.length],
       totalAmount: amount,
       status,
+      sellerConfirmedAt: status === 'CANCELLED' ? null : new Date(createdAt.getTime() + 180000),
       meetupTime,
       createdAt,
     });
@@ -321,13 +393,12 @@ export async function seedFullScaleData(prisma: PrismaClient) {
     newOrderItems.push({
       id: `oi-${id}`,
       orderId: id,
-      listingId: listing.id,
+      listingId: histListingId,
       quantity: 1,
       unitPrice: amount,
     });
 
     if (status === 'COMPLETED' || status === 'PAID') {
-      const method: PaymentMethod = i % 5 === 0 ? 'DIRECT_SWAP' : 'VIETQR';
       newPayments.push({
         id: `pay-${id}`,
         orderId: id,
@@ -339,6 +410,11 @@ export async function seedFullScaleData(prisma: PrismaClient) {
         paidAt: new Date(createdAt.getTime() + 600000),
       });
     }
+  }
+
+  if (newListings.length) {
+    await prisma.listing.createMany({ data: newListings, skipDuplicates: true });
+    await prisma.listingImage.createMany({ data: newListingImages, skipDuplicates: true });
   }
 
   if (newOrders.length) {

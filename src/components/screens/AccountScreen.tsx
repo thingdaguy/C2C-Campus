@@ -5,13 +5,19 @@ import Link from 'next/link';
 import {
   AlertTriangle,
   Award,
+  Banknote,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Eye,
   EyeOff,
   LogOut,
   MessageCircle,
+  Package,
   Pencil,
   Plus,
+  QrCode,
+  RotateCcw,
   Sparkles,
   Star,
   Wallet,
@@ -42,6 +48,7 @@ interface AccountOrder {
   status: OrderStatus;
   meetupTime: string;
   meetupNote?: string | null;
+  sellerConfirmedAt?: string | null;
   customLocationLabel?: string | null;
   sellerId?: string;
   buyerId?: string | null;
@@ -51,7 +58,12 @@ interface AccountOrder {
   meetingPoint?: { buildingName: string } | null;
   items: Array<{
     id: string;
-    listing: { id: string; title: string; slug: string };
+    listing: {
+      id: string;
+      title: string;
+      slug: string;
+      images?: Array<{ imageUrl: string }>;
+    };
   }>;
   payment?: { method: string; status: string; qrPayload?: string } | null;
   dispute?: { id: string; reason: string; status: string } | null;
@@ -67,6 +79,7 @@ interface ListingOrderSummary {
   totalAmount: number;
   meetupTime: string;
   meetupNote?: string | null;
+  sellerConfirmedAt?: string | null;
   customLocationLabel?: string | null;
   buyerId?: string | null;
   guestName?: string | null;
@@ -74,7 +87,21 @@ interface ListingOrderSummary {
   guestEmail?: string | null;
   buyer?: { fullName: string; studentCode: string } | null;
   meetingPoint?: { buildingName: string } | null;
-  payment?: { method: string; status: string } | null;
+  payment?: { method: string; status: string; qrPayload?: string } | null;
+}
+
+interface AccountListingItem {
+  id: string;
+  slug: string;
+  title: string;
+  courseCode: string;
+  listingType?: string;
+  price: number;
+  status: string;
+  allowVietqr?: boolean;
+  allowDirectPay?: boolean;
+  images?: Array<{ imageUrl: string }>;
+  orderItems?: Array<{ order: ListingOrderSummary }>;
 }
 
 interface AccountData {
@@ -92,15 +119,7 @@ interface AccountData {
     bankAccountNo?: string | null;
     bankAccountName?: string | null;
   };
-  listings: Array<{
-    id: string;
-    slug: string;
-    title: string;
-    courseCode: string;
-    price: number;
-    status: string;
-    orderItems?: Array<{ order: ListingOrderSummary }>;
-  }>;
+  listings: AccountListingItem[];
   buyOrders: AccountOrder[];
   sellOrders: AccountOrder[];
   withdrawals: Array<{
@@ -120,6 +139,90 @@ interface AccountData {
   }>;
 }
 
+const ACCOUNT_PAGE_SIZE = 6;
+
+function ProductThumb({
+  imageUrl,
+  alt,
+}: {
+  imageUrl?: string | null;
+  alt: string;
+}) {
+  if (!imageUrl) {
+    return (
+      <div className="flex h-13 w-13 shrink-0 items-center justify-center rounded-xl border border-brand-border bg-surface-subtle text-brand-muted">
+        <Package className="h-5 w-5" aria-hidden="true" />
+      </div>
+    );
+  }
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={imageUrl}
+      alt={alt}
+      className="h-13 w-13 shrink-0 rounded-xl border border-brand-border bg-surface-subtle object-cover"
+    />
+  );
+}
+
+function PaginationBar({
+  page,
+  total,
+  pageSize = ACCOUNT_PAGE_SIZE,
+  onChange,
+}: {
+  page: number;
+  total: number;
+  pageSize?: number;
+  onChange: (next: number) => void;
+}) {
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  if (totalPages <= 1) return null;
+  const safePage = Math.min(page, totalPages);
+
+  return (
+    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 pt-2 text-xs">
+      <span className="text-brand-muted tabular-nums">
+        Trang {safePage} / {totalPages} · Tổng {total} mục
+      </span>
+      <div className="flex items-center gap-1.5">
+        <button
+          type="button"
+          disabled={safePage <= 1}
+          onClick={() => onChange(safePage - 1)}
+          className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-brand-border bg-surface px-2.5 font-medium text-ink-secondary hover:border-foreground hover:text-foreground disabled:cursor-not-allowed disabled:opacity-45"
+        >
+          <ChevronLeft className="h-3.5 w-3.5" />
+          Trước
+        </button>
+        {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
+          <button
+            key={p}
+            type="button"
+            onClick={() => onChange(p)}
+            className={`inline-flex h-8 min-w-8 cursor-pointer items-center justify-center rounded-lg px-2 font-semibold tabular-nums ${
+              p === safePage
+                ? 'bg-nocturne text-surface'
+                : 'border border-brand-border bg-surface text-ink-secondary hover:border-foreground hover:text-foreground'
+            }`}
+          >
+            {p}
+          </button>
+        ))}
+        <button
+          type="button"
+          disabled={safePage >= totalPages}
+          onClick={() => onChange(safePage + 1)}
+          className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-brand-border bg-surface px-2.5 font-medium text-ink-secondary hover:border-foreground hover:text-foreground disabled:cursor-not-allowed disabled:opacity-45"
+        >
+          Sau
+          <ChevronRight className="h-3.5 w-3.5" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export default function AccountPage({ tab = 'profile' }: { tab?: string }) {
   const router = useRouter();
   const [data, setData] = useState<AccountData | null>(null);
@@ -133,6 +236,15 @@ export default function AccountPage({ tab = 'profile' }: { tab?: string }) {
   const [listingFilter, setListingFilter] = useState<
     'ALL' | 'ACTIVE' | 'HAS_ORDER' | 'SOLD' | 'HIDDEN'
   >('ALL');
+  const [listingsPage, setListingsPage] = useState(1);
+  const [buyPage, setBuyPage] = useState(1);
+  const [sellPage, setSellPage] = useState(1);
+  const [sellerPreviewQr, setSellerPreviewQr] = useState<{
+    orderCode: string;
+    vietqrUrl: string;
+    transferContent: string;
+    amount: number;
+  } | null>(null);
 
   // Quota purchase state
   const [quotaSlots, setQuotaSlots] = useState(1);
@@ -298,12 +410,53 @@ export default function AccountPage({ tab = 'profile' }: { tab?: string }) {
         setNotice(json.error?.message ?? 'Thao tác thất bại.');
         return;
       }
+      await loadAccount();
+      setSellerPreviewQr(null);
       setNotice(
         action === 'complete'
-          ? 'Đã xác nhận nhận hàng! Tiền đã cộng vào ví người bán.'
-          : 'Đã hủy đơn hàng và mở lại tin đăng.',
+          ? 'Đã xác nhận hoàn tất giao dịch!'
+          : 'Đã hủy chốt và mở lại tin đăng.',
       );
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleAcceptOrder(
+    orderId: string,
+    mode: 'DIRECT' | 'VIETQR',
+    orderCode: string,
+  ) {
+    setNotice(null);
+    setBusyId(`accept-${orderId}`);
+    try {
+      const res = await fetch(`/api/orders/${orderId}/accept`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mode }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.ok) {
+        setNotice(json.error?.message ?? 'Không thể duyệt đơn hàng.');
+        return;
+      }
       await loadAccount();
+      if (mode === 'VIETQR' && json.data.vietqrUrl) {
+        setSellerPreviewQr({
+          orderCode,
+          vietqrUrl: json.data.vietqrUrl,
+          transferContent: json.data.transferContent,
+          amount: json.data.order?.totalAmount ?? 0,
+        });
+        setNotice(
+          `Đã duyệt đơn ${orderCode}, khóa tạm tin và tạo mã VietQR gửi người mua.`,
+        );
+      } else {
+        setSellerPreviewQr(null);
+        setNotice(
+          `Đã chốt gặp mặt trực tiếp cho đơn ${orderCode} và khóa giữ chỗ tin đăng.`,
+        );
+      }
     } finally {
       setBusyId(null);
     }
@@ -382,7 +535,7 @@ export default function AccountPage({ tab = 'profile' }: { tab?: string }) {
         setNotice(json.error?.message ?? 'Không thể mở chat hỗ trợ.');
         return;
       }
-      router.push(`/messages?threadId=${encodeURIComponent(json.data.thread.id)}`);
+      router.push(`/messages?thread=${encodeURIComponent(json.data.thread.id)}`);
     } finally {
       setBusyId(null);
     }
@@ -410,7 +563,7 @@ export default function AccountPage({ tab = 'profile' }: { tab?: string }) {
         setNotice(json.error?.message ?? 'Không thể mở cuộc trò chuyện.');
         return;
       }
-      router.push(`/messages?threadId=${encodeURIComponent(json.data.thread.id)}`);
+      router.push(`/messages?thread=${encodeURIComponent(json.data.thread.id)}`);
     } finally {
       setBusyId(null);
     }
@@ -621,269 +774,368 @@ export default function AccountPage({ tab = 'profile' }: { tab?: string }) {
               <h2 className="mb-3 text-lg font-semibold text-foreground">
                 Đơn mua của bạn ({data.buyOrders.length})
               </h2>
+              {data.buyOrders.some(
+                (o) =>
+                  o.status === 'MEETUP_SET' &&
+                  Boolean(o.sellerConfirmedAt) &&
+                  o.payment?.method === 'VIETQR' &&
+                  Boolean(o.payment?.qrPayload),
+              ) && (
+                <div className="mb-4 rounded-xl border border-brand/30 bg-brand-soft/60 px-4 py-3 text-xs text-foreground">
+                  Bạn có đơn đã được người bán duyệt và tạo mã{' '}
+                  <strong>VietQR</strong>. Hãy quét mã ngay bên dưới để hoàn tất
+                  thanh toán.
+                </div>
+              )}
               {data.buyOrders.length === 0 ? (
                 <p className="text-sm text-brand-muted">
                   Bạn chưa có đơn mua nào.
                 </p>
               ) : (
-                <div className="divide-y divide-brand-border border-y border-brand-border">
-                  {data.buyOrders.map((o) => {
-                    const item = o.items[0]?.listing;
-                    const alreadyReviewed = (o.reviews?.length ?? 0) > 0;
-                    const locationText =
-                      o.customLocationLabel ??
-                      o.meetingPoint?.buildingName ??
-                      'HCMUTE';
-                    return (
-                      <div key={o.id} className="space-y-3 py-4 text-xs">
-                        <div className="flex flex-wrap items-start justify-between gap-3">
-                          <div className="min-w-0 flex-1">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span className="font-mono font-medium text-foreground">
-                                {o.orderCode}
-                              </span>
-                              <Badge
-                                variant={
-                                  o.status === 'COMPLETED' || o.status === 'PAID'
-                                    ? 'success'
-                                    : o.status === 'DISPUTED' ||
-                                        o.status === 'CANCELLED' ||
-                                        o.status === 'REFUNDED'
-                                      ? 'danger'
-                                      : 'warning'
-                                }
-                              >
-                                {ORDER_STATUS_LABELS[o.status] ?? o.status}
-                              </Badge>
-                            </div>
-                            {item && (
-                              <Link
-                                href={`/listings/${item.slug}`}
-                                className="mt-1 inline-block text-sm font-medium text-foreground hover:text-brand hover:underline"
-                              >
-                                {item.title}
-                              </Link>
-                            )}
-                            <p className="mt-0.5 text-ink-secondary">
-                              {locationText} ·{' '}
-                              {new Date(o.meetupTime).toLocaleString('vi-VN')}
-                            </p>
-                          </div>
-                          <div className="flex items-center gap-3">
-                            <span className="whitespace-nowrap text-sm font-semibold text-foreground tabular-nums">
-                              {o.totalAmount.toLocaleString('vi-VN')} ₫
-                            </span>
-                          </div>
-                        </div>
+                (() => {
+                  const totalBuyPages = Math.max(
+                    1,
+                    Math.ceil(data.buyOrders.length / ACCOUNT_PAGE_SIZE),
+                  );
+                  const safeBuyPage = Math.min(buyPage, totalBuyPages);
+                  const pagedBuyOrders = data.buyOrders.slice(
+                    (safeBuyPage - 1) * ACCOUNT_PAGE_SIZE,
+                    safeBuyPage * ACCOUNT_PAGE_SIZE,
+                  );
 
-                        {o.status === 'MEETUP_SET' &&
-                          o.payment?.method === 'VIETQR' &&
-                          o.payment.qrPayload && (
-                            <div className="flex flex-wrap items-center gap-4 rounded-xl bg-surface-subtle p-3.5">
-                              {/* eslint-disable-next-line @next/next/no-img-element */}
-                              <img
-                                src={o.payment.qrPayload}
-                                alt={`QR ${o.orderCode}`}
-                                className="h-24 w-24 rounded-lg bg-surface object-contain"
-                              />
-                              <div className="space-y-1 text-xs text-ink-secondary">
-                                <p className="font-semibold text-foreground">
-                                  Chưa thanh toán VietQR
-                                </p>
-                                <p>
-                                  Nội dung CK:{' '}
-                                  <code className="font-medium text-foreground">
-                                    CAMPUS {o.orderCode}
-                                  </code>
-                                </p>
+                  return (
+                    <>
+                      <div className="divide-y divide-brand-border border-y border-brand-border">
+                        {pagedBuyOrders.map((o) => {
+                          const item = o.items[0]?.listing;
+                          const thumbUrl = item?.images?.[0]?.imageUrl;
+                          const alreadyReviewed = (o.reviews?.length ?? 0) > 0;
+                          const locationText =
+                            o.customLocationLabel ??
+                            o.meetingPoint?.buildingName ??
+                            'HCMUTE';
+                          const statusBadgeLabel =
+                            o.status === 'MEETUP_SET'
+                              ? o.sellerConfirmedAt
+                                ? o.payment?.method === 'VIETQR'
+                                  ? 'Đã duyệt · Chờ quét VietQR'
+                                  : 'Đã chốt gặp trực tiếp'
+                                : 'Chờ người bán duyệt'
+                              : ORDER_STATUS_LABELS[o.status] ?? o.status;
+
+                          return (
+                            <div key={o.id} className="space-y-3 py-4 text-xs">
+                              <div className="flex flex-wrap items-start justify-between gap-3">
+                                <div className="flex min-w-0 flex-1 items-start gap-3">
+                                  <ProductThumb
+                                    imageUrl={thumbUrl}
+                                    alt={item?.title ?? o.orderCode}
+                                  />
+                                  <div className="min-w-0 flex-1">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                      <span className="font-mono font-medium text-foreground">
+                                        {o.orderCode}
+                                      </span>
+                                      <Badge
+                                        variant={
+                                          o.status === 'COMPLETED' ||
+                                          o.status === 'PAID'
+                                            ? 'success'
+                                            : o.status === 'DISPUTED' ||
+                                                o.status === 'CANCELLED' ||
+                                                o.status === 'REFUNDED'
+                                              ? 'danger'
+                                              : o.sellerConfirmedAt
+                                                ? 'brand'
+                                                : 'warning'
+                                        }
+                                      >
+                                        {statusBadgeLabel}
+                                      </Badge>
+                                    </div>
+                                    {item && (
+                                      <Link
+                                        href={`/listings/${item.slug}`}
+                                        className="mt-1 inline-block text-sm font-medium text-foreground hover:text-brand hover:underline"
+                                      >
+                                        {item.title}
+                                      </Link>
+                                    )}
+                                    <p className="mt-0.5 text-ink-secondary">
+                                      {locationText} ·{' '}
+                                      {new Date(o.meetupTime).toLocaleString(
+                                        'vi-VN',
+                                      )}
+                                    </p>
+                                  </div>
+                                </div>
+                                <div className="flex items-center gap-3">
+                                  <span className="whitespace-nowrap text-sm font-semibold text-foreground tabular-nums">
+                                    {o.totalAmount.toLocaleString('vi-VN')} ₫
+                                  </span>
+                                </div>
                               </div>
-                            </div>
-                          )}
 
-                        {(o.status === 'MEETUP_SET' ||
-                          o.status === 'PAID' ||
-                          o.status === 'DISPUTED' ||
-                          (o.status === 'COMPLETED' && !alreadyReviewed)) && (
-                          <div className="flex flex-wrap gap-2">
-                            {o.status === 'MEETUP_SET' && (
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                disabled={busyId === o.id}
-                                onClick={() =>
-                                  void handleOrderAction(o.id, 'cancel')
-                                }
-                              >
-                                <XCircle className="h-3.5 w-3.5" />
-                                Hủy đơn
-                              </Button>
-                            )}
+                              {o.status === 'MEETUP_SET' &&
+                                o.sellerConfirmedAt &&
+                                o.payment?.method === 'VIETQR' &&
+                                o.payment.qrPayload && (
+                                  <div className="flex flex-wrap items-center gap-4 rounded-xl border border-brand/25 bg-brand-soft/45 p-3.5">
+                                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                                    <img
+                                      src={o.payment.qrPayload}
+                                      alt={`QR ${o.orderCode}`}
+                                      className="h-32 w-32 rounded-lg border border-brand-border bg-surface object-contain"
+                                    />
+                                    <div className="space-y-1 text-xs text-ink-secondary">
+                                      <p className="font-semibold text-foreground">
+                                        Người bán đã tạo mã VietQR · Mời bạn
+                                        chuyển khoản
+                                      </p>
+                                      <p>
+                                        Số tiền:{' '}
+                                        <strong className="font-semibold text-foreground tabular-nums">
+                                          {o.totalAmount.toLocaleString(
+                                            'vi-VN',
+                                          )}{' '}
+                                          ₫
+                                        </strong>
+                                      </p>
+                                      <p>
+                                        Nội dung CK:{' '}
+                                        <code className="rounded bg-surface px-1.5 py-0.5 font-semibold text-foreground">
+                                          CAMPUS {o.orderCode}
+                                        </code>
+                                      </p>
+                                    </div>
+                                  </div>
+                                )}
 
-                            {o.status === 'PAID' && (
-                              <>
-                                <Button
-                                  size="sm"
-                                  variant="primary"
-                                  disabled={busyId === o.id}
-                                  onClick={() =>
-                                    void handleOrderAction(o.id, 'complete')
-                                  }
-                                >
-                                  <CheckCircle2 className="h-3.5 w-3.5" />
-                                  Đã nhận hàng
-                                </Button>
-                                <Button
-                                  size="sm"
-                                  variant="outline"
-                                  disabled={busyId === o.id}
-                                  onClick={() =>
-                                    setDisputingOrderId((prev) =>
-                                      prev === o.id ? null : o.id,
-                                    )
-                                  }
-                                >
-                                  <AlertTriangle className="h-3.5 w-3.5 text-danger" />
-                                  Khiếu nại (3 ngày)
-                                </Button>
-                              </>
-                            )}
+                              {(o.status === 'MEETUP_SET' ||
+                                o.status === 'PAID' ||
+                                o.status === 'DISPUTED' ||
+                                (o.status === 'COMPLETED' &&
+                                  !alreadyReviewed)) && (
+                                <div className="flex flex-wrap gap-2">
+                                  {o.status === 'MEETUP_SET' &&
+                                    o.sellerConfirmedAt &&
+                                    o.payment?.method === 'DIRECT_SWAP' && (
+                                      <Button
+                                        size="sm"
+                                        variant="primary"
+                                        disabled={busyId === o.id}
+                                        onClick={() =>
+                                          void handleOrderAction(
+                                            o.id,
+                                            'complete',
+                                          )
+                                        }
+                                      >
+                                        <CheckCircle2 className="h-3.5 w-3.5" />
+                                        Đã nhận hàng (Hoàn tất)
+                                      </Button>
+                                    )}
 
-                            {(o.status === 'MEETUP_SET' ||
-                              o.status === 'PAID' ||
-                              o.status === 'DISPUTED') &&
-                              o.sellerId && (
-                                <Button
-                                  size="sm"
-                                  variant="outline"
-                                  disabled={busyId === `seller-${o.id}`}
-                                  onClick={() =>
-                                    void openDirectPartnerChat(
-                                      o.sellerId!,
-                                      o.items[0]?.listing.id,
-                                      `seller-${o.id}`,
-                                    )
-                                  }
-                                >
-                                  <MessageCircle className="h-3.5 w-3.5" />
-                                  Nhắn người bán
-                                </Button>
+                                  {o.status === 'MEETUP_SET' && (
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      disabled={busyId === o.id}
+                                      onClick={() =>
+                                        void handleOrderAction(o.id, 'cancel')
+                                      }
+                                    >
+                                      <XCircle className="h-3.5 w-3.5" />
+                                      Hủy yêu cầu
+                                    </Button>
+                                  )}
+
+                                  {o.status === 'PAID' && (
+                                    <>
+                                      <Button
+                                        size="sm"
+                                        variant="primary"
+                                        disabled={busyId === o.id}
+                                        onClick={() =>
+                                          void handleOrderAction(
+                                            o.id,
+                                            'complete',
+                                          )
+                                        }
+                                      >
+                                        <CheckCircle2 className="h-3.5 w-3.5" />
+                                        Đã nhận hàng
+                                      </Button>
+                                      <Button
+                                        size="sm"
+                                        variant="outline"
+                                        disabled={busyId === o.id}
+                                        onClick={() =>
+                                          setDisputingOrderId((prev) =>
+                                            prev === o.id ? null : o.id,
+                                          )
+                                        }
+                                      >
+                                        <AlertTriangle className="h-3.5 w-3.5 text-danger" />
+                                        Khiếu nại (3 ngày)
+                                      </Button>
+                                    </>
+                                  )}
+
+                                  {(o.status === 'MEETUP_SET' ||
+                                    o.status === 'PAID' ||
+                                    o.status === 'DISPUTED') &&
+                                    o.sellerId && (
+                                      <Button
+                                        size="sm"
+                                        variant="outline"
+                                        disabled={busyId === `seller-${o.id}`}
+                                        onClick={() =>
+                                          void openDirectPartnerChat(
+                                            o.sellerId!,
+                                            o.items[0]?.listing.id,
+                                            `seller-${o.id}`,
+                                          )
+                                        }
+                                      >
+                                        <MessageCircle className="h-3.5 w-3.5" />
+                                        Nhắn người bán
+                                      </Button>
+                                    )}
+
+                                  {(o.status === 'PAID' ||
+                                    o.status === 'DISPUTED') && (
+                                    <Button
+                                      size="sm"
+                                      variant="ghost"
+                                      disabled={busyId === o.id}
+                                      onClick={() =>
+                                        void openAdminSupportChat(o.id)
+                                      }
+                                    >
+                                      <MessageCircle className="h-3.5 w-3.5" />
+                                      Chat Admin
+                                    </Button>
+                                  )}
+
+                                  {o.status === 'COMPLETED' &&
+                                    !alreadyReviewed && (
+                                      <Button
+                                        size="sm"
+                                        variant="outline"
+                                        onClick={() =>
+                                          setReviewingOrderId((prev) =>
+                                            prev === o.id ? null : o.id,
+                                          )
+                                        }
+                                      >
+                                        <Star className="h-3.5 w-3.5" />
+                                        Đánh giá người bán
+                                      </Button>
+                                    )}
+                                </div>
                               )}
 
-                            {(o.status === 'PAID' || o.status === 'DISPUTED') && (
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                disabled={busyId === o.id}
-                                onClick={() => void openAdminSupportChat(o.id)}
-                              >
-                                <MessageCircle className="h-3.5 w-3.5" />
-                                Chat Admin
-                              </Button>
-                            )}
-
-                            {o.status === 'COMPLETED' && !alreadyReviewed && (
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() =>
-                                  setReviewingOrderId((prev) =>
-                                    prev === o.id ? null : o.id,
-                                  )
-                                }
-                              >
-                                <Star className="h-3.5 w-3.5" />
-                                Đánh giá người bán
-                              </Button>
-                            )}
-                          </div>
-                        )}
-
-                        {disputingOrderId === o.id && (
-                          <form
-                            onSubmit={(e) => void submitDispute(e, o.id)}
-                            className="space-y-3 rounded-xl border border-danger-border bg-danger-soft/30 p-4"
-                          >
-                            <Select
-                              value={disputeReason}
-                              onChange={(e) => setDisputeReason(e.target.value)}
-                            >
-                              <option value="Người bán không ra điểm hẹn">
-                                Người bán không ra điểm hẹn
-                              </option>
-                              <option value="Sản phẩm không đúng mô tả / bị hư hỏng">
-                                Sản phẩm không đúng mô tả / bị hư hỏng
-                              </option>
-                              <option value="Hai bên thỏa thuận hủy giao dịch">
-                                Hai bên thỏa thuận hủy giao dịch
-                              </option>
-                            </Select>
-                            <Textarea
-                              required
-                              minLength={10}
-                              rows={2}
-                              value={disputeDesc}
-                              onChange={(e) => setDisputeDesc(e.target.value)}
-                              placeholder="Mô tả chi tiết lý do..."
-                            />
-                            <ListingImagesInput
-                              id={`dispute-img-${o.id}`}
-                              imageUrls={disputeEvidence}
-                              onChange={setDisputeEvidence}
-                              onError={(msg) => setNotice(msg)}
-                            />
-                            <Button
-                              type="submit"
-                              size="sm"
-                              variant="danger"
-                              disabled={busyId === o.id}
-                            >
-                              Gửi khiếu nại
-                            </Button>
-                          </form>
-                        )}
-
-                        {reviewingOrderId === o.id && (
-                          <form
-                            onSubmit={(e) => void submitReview(e, o.id)}
-                            className="space-y-3 rounded-xl bg-surface-subtle p-4"
-                          >
-                            <div className="flex gap-1.5">
-                              {[1, 2, 3, 4, 5].map((star) => (
-                                <button
-                                  key={star}
-                                  type="button"
-                                  onClick={() => setReviewRating(star)}
-                                  className={`rounded-lg border px-2.5 py-1 text-xs font-medium ${
-                                    reviewRating >= star
-                                      ? 'border-foreground bg-surface text-foreground'
-                                      : 'border-brand-border text-ink-secondary'
-                                  }`}
+                              {disputingOrderId === o.id && (
+                                <form
+                                  onSubmit={(e) => void submitDispute(e, o.id)}
+                                  className="space-y-3 rounded-xl border border-danger-border bg-danger-soft/30 p-4"
                                 >
-                                  ★ {star}
-                                </button>
-                              ))}
+                                  <Select
+                                    value={disputeReason}
+                                    onChange={(e) =>
+                                      setDisputeReason(e.target.value)
+                                    }
+                                  >
+                                    <option value="Người bán không ra điểm hẹn">
+                                      Người bán không ra điểm hẹn
+                                    </option>
+                                    <option value="Sản phẩm không đúng mô tả / bị hư hỏng">
+                                      Sản phẩm không đúng mô tả / bị hư hỏng
+                                    </option>
+                                    <option value="Hai bên thỏa thuận hủy giao dịch">
+                                      Hai bên thỏa thuận hủy giao dịch
+                                    </option>
+                                  </Select>
+                                  <Textarea
+                                    required
+                                    minLength={10}
+                                    rows={2}
+                                    value={disputeDesc}
+                                    onChange={(e) =>
+                                      setDisputeDesc(e.target.value)
+                                    }
+                                    placeholder="Mô tả chi tiết lý do..."
+                                  />
+                                  <ListingImagesInput
+                                    id={`dispute-img-${o.id}`}
+                                    imageUrls={disputeEvidence}
+                                    onChange={setDisputeEvidence}
+                                    onError={(msg) => setNotice(msg)}
+                                  />
+                                  <Button
+                                    type="submit"
+                                    size="sm"
+                                    variant="danger"
+                                    disabled={busyId === o.id}
+                                  >
+                                    Gửi khiếu nại
+                                  </Button>
+                                </form>
+                              )}
+
+                              {reviewingOrderId === o.id && (
+                                <form
+                                  onSubmit={(e) => void submitReview(e, o.id)}
+                                  className="space-y-3 rounded-xl bg-surface-subtle p-4"
+                                >
+                                  <div className="flex gap-1.5">
+                                    {[1, 2, 3, 4, 5].map((star) => (
+                                      <button
+                                        key={star}
+                                        type="button"
+                                        onClick={() => setReviewRating(star)}
+                                        className={`rounded-lg border px-2.5 py-1 text-xs font-medium ${
+                                          reviewRating >= star
+                                            ? 'border-foreground bg-surface text-foreground'
+                                            : 'border-brand-border text-ink-secondary'
+                                        }`}
+                                      >
+                                        ★ {star}
+                                      </button>
+                                    ))}
+                                  </div>
+                                  <Textarea
+                                    required
+                                    minLength={2}
+                                    rows={2}
+                                    value={reviewComment}
+                                    onChange={(e) =>
+                                      setReviewComment(e.target.value)
+                                    }
+                                  />
+                                  <Button
+                                    type="submit"
+                                    size="sm"
+                                    variant="nocturne"
+                                    disabled={busyId === o.id}
+                                  >
+                                    Gửi đánh giá
+                                  </Button>
+                                </form>
+                              )}
                             </div>
-                            <Textarea
-                              required
-                              minLength={2}
-                              rows={2}
-                              value={reviewComment}
-                              onChange={(e) => setReviewComment(e.target.value)}
-                            />
-                            <Button
-                              type="submit"
-                              size="sm"
-                              variant="nocturne"
-                              disabled={busyId === o.id}
-                            >
-                              Gửi đánh giá
-                            </Button>
-                          </form>
-                        )}
+                          );
+                        })}
                       </div>
-                    );
-                  })}
-                </div>
+                      <PaginationBar
+                        page={safeBuyPage}
+                        total={data.buyOrders.length}
+                        onChange={setBuyPage}
+                      />
+                    </>
+                  );
+                })()
               )}
             </section>
 
@@ -897,99 +1149,179 @@ export default function AccountPage({ tab = 'profile' }: { tab?: string }) {
                   Chưa có đơn bán nào.
                 </p>
               ) : (
-                <div className="divide-y divide-brand-border border-y border-brand-border">
-                  {data.sellOrders.map((o) => {
-                    const item = o.items[0]?.listing;
-                    return (
-                      <div
-                        key={o.id}
-                        className="flex flex-wrap items-center justify-between gap-3 py-3.5 text-xs"
-                      >
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <span className="font-mono font-medium text-foreground">
-                              {o.orderCode}
-                            </span>
-                            <Badge
-                              variant={
-                                o.status === 'COMPLETED' || o.status === 'PAID'
-                                  ? 'success'
-                                  : o.status === 'DISPUTED' ||
-                                      o.status === 'REFUNDED'
-                                    ? 'danger'
-                                    : 'warning'
-                              }
+                (() => {
+                  const totalSellPages = Math.max(
+                    1,
+                    Math.ceil(data.sellOrders.length / ACCOUNT_PAGE_SIZE),
+                  );
+                  const safeSellPage = Math.min(sellPage, totalSellPages);
+                  const pagedSellOrders = data.sellOrders.slice(
+                    (safeSellPage - 1) * ACCOUNT_PAGE_SIZE,
+                    safeSellPage * ACCOUNT_PAGE_SIZE,
+                  );
+
+                  return (
+                    <>
+                      <div className="divide-y divide-brand-border border-y border-brand-border">
+                        {pagedSellOrders.map((o) => {
+                          const item = o.items[0]?.listing;
+                          const thumbUrl = item?.images?.[0]?.imageUrl;
+                          const statusBadgeLabel =
+                            o.status === 'MEETUP_SET'
+                              ? o.sellerConfirmedAt
+                                ? o.payment?.method === 'VIETQR'
+                                  ? 'Đã tạo VietQR · Chờ CK'
+                                  : 'Đã chốt gặp trực tiếp'
+                                : 'Chờ bạn duyệt'
+                              : ORDER_STATUS_LABELS[o.status] ?? o.status;
+
+                          return (
+                            <div
+                              key={o.id}
+                              className="flex flex-wrap items-center justify-between gap-3 py-3.5 text-xs"
                             >
-                              {ORDER_STATUS_LABELS[o.status] ?? o.status}
-                            </Badge>
-                          </div>
-                          {item && (
-                            <p className="mt-1 text-sm font-medium text-foreground">
-                              {item.title}
-                            </p>
-                          )}
-                          <p className="mt-0.5 text-ink-secondary">
-                            Người mua:{' '}
-                            {o.buyer
-                              ? `${o.buyer.fullName} (MSSV ${o.buyer.studentCode})`
-                              : `${o.guestName ?? 'Khách vãng lai'}${o.guestPhone ? ` · ${o.guestPhone}` : ''}${o.guestEmail ? ` · ${o.guestEmail}` : ''}`}{' '}
-                            ·{' '}
-                            {o.customLocationLabel ??
-                              o.meetingPoint?.buildingName ??
-                              'HCMUTE'}{' '}
-                            · {new Date(o.meetupTime).toLocaleString('vi-VN')}
-                          </p>
-                          {o.meetupNote && (
-                            <p className="mt-0.5 text-[11px] text-ink-secondary">
-                              Ghi chú hẹn: {o.meetupNote}
-                            </p>
-                          )}
-                          {o.status === 'DISPUTED' && o.dispute?.reason && (
-                            <p className="mt-1 text-[11px] font-medium text-danger">
-                              Khiếu nại: {o.dispute.reason}
-                            </p>
-                          )}
-                        </div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="whitespace-nowrap text-sm font-semibold text-foreground tabular-nums">
-                            {o.totalAmount.toLocaleString('vi-VN')} ₫
-                          </span>
-                          {o.buyerId &&
-                            (o.status === 'MEETUP_SET' ||
-                              o.status === 'PAID' ||
-                              o.status === 'DISPUTED') && (
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                disabled={busyId === `buyer-${o.id}`}
-                                onClick={() =>
-                                  void openDirectPartnerChat(
-                                    o.buyerId!,
-                                    item?.id,
-                                    `buyer-${o.id}`,
-                                  )
-                                }
-                              >
-                                <MessageCircle className="h-3.5 w-3.5" />
-                                Nhắn người mua
-                              </Button>
-                            )}
-                          {(o.status === 'PAID' || o.status === 'DISPUTED') && (
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              disabled={busyId === o.id}
-                              onClick={() => void openAdminSupportChat(o.id)}
-                            >
-                              <MessageCircle className="h-3.5 w-3.5" />
-                              Chat Admin
-                            </Button>
-                          )}
-                        </div>
+                              <div className="flex min-w-0 flex-1 items-start gap-3">
+                                <ProductThumb
+                                  imageUrl={thumbUrl}
+                                  alt={item?.title ?? o.orderCode}
+                                />
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <span className="font-mono font-medium text-foreground">
+                                      {o.orderCode}
+                                    </span>
+                                    <Badge
+                                      variant={
+                                        o.status === 'COMPLETED' ||
+                                        o.status === 'PAID'
+                                          ? 'success'
+                                          : o.status === 'DISPUTED' ||
+                                              o.status === 'REFUNDED' ||
+                                              o.status === 'CANCELLED'
+                                            ? 'danger'
+                                            : o.sellerConfirmedAt
+                                              ? 'brand'
+                                              : 'warning'
+                                      }
+                                    >
+                                      {statusBadgeLabel}
+                                    </Badge>
+                                  </div>
+                                  {item && (
+                                    <Link
+                                      href={`/listings/${item.slug}`}
+                                      className="mt-1 inline-block text-sm font-medium text-foreground hover:text-brand hover:underline"
+                                    >
+                                      {item.title}
+                                    </Link>
+                                  )}
+                                  <p className="mt-0.5 text-ink-secondary">
+                                    Người mua:{' '}
+                                    {o.buyer
+                                      ? `${o.buyer.fullName} (MSSV ${o.buyer.studentCode})`
+                                      : `${o.guestName ?? 'Khách vãng lai'}${o.guestPhone ? ` · ${o.guestPhone}` : ''}${o.guestEmail ? ` · ${o.guestEmail}` : ''}`}{' '}
+                                    ·{' '}
+                                    {o.customLocationLabel ??
+                                      o.meetingPoint?.buildingName ??
+                                      'HCMUTE'}{' '}
+                                    ·{' '}
+                                    {new Date(o.meetupTime).toLocaleString(
+                                      'vi-VN',
+                                    )}
+                                  </p>
+                                  {o.meetupNote && (
+                                    <p className="mt-0.5 text-[11px] text-ink-secondary">
+                                      Ghi chú hẹn: {o.meetupNote}
+                                    </p>
+                                  )}
+                                  {o.status === 'DISPUTED' &&
+                                    o.dispute?.reason && (
+                                      <p className="mt-1 text-[11px] font-medium text-danger">
+                                        Khiếu nại: {o.dispute.reason}
+                                      </p>
+                                    )}
+                                </div>
+                              </div>
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="whitespace-nowrap text-sm font-semibold text-foreground tabular-nums">
+                                  {o.totalAmount.toLocaleString('vi-VN')} ₫
+                                </span>
+                                {o.status === 'MEETUP_SET' &&
+                                  o.sellerConfirmedAt &&
+                                  o.payment?.method === 'DIRECT_SWAP' && (
+                                    <Button
+                                      size="sm"
+                                      variant="primary"
+                                      disabled={busyId === o.id}
+                                      onClick={() =>
+                                        void handleOrderAction(o.id, 'complete')
+                                      }
+                                    >
+                                      <CheckCircle2 className="h-3.5 w-3.5" />
+                                      Hoàn tất
+                                    </Button>
+                                  )}
+                                {o.status === 'MEETUP_SET' &&
+                                  o.sellerConfirmedAt && (
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      disabled={busyId === o.id}
+                                      onClick={() =>
+                                        void handleOrderAction(o.id, 'cancel')
+                                      }
+                                    >
+                                      <RotateCcw className="h-3.5 w-3.5" />
+                                      Mở lại tin
+                                    </Button>
+                                  )}
+                                {o.buyerId &&
+                                  (o.status === 'MEETUP_SET' ||
+                                    o.status === 'PAID' ||
+                                    o.status === 'DISPUTED') && (
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      disabled={busyId === `buyer-${o.id}`}
+                                      onClick={() =>
+                                        void openDirectPartnerChat(
+                                          o.buyerId!,
+                                          item?.id,
+                                          `buyer-${o.id}`,
+                                        )
+                                      }
+                                    >
+                                      <MessageCircle className="h-3.5 w-3.5" />
+                                      Nhắn người mua
+                                    </Button>
+                                  )}
+                                {(o.status === 'PAID' ||
+                                  o.status === 'DISPUTED') && (
+                                  <Button
+                                    size="sm"
+                                    variant="ghost"
+                                    disabled={busyId === o.id}
+                                    onClick={() =>
+                                      void openAdminSupportChat(o.id)
+                                    }
+                                  >
+                                    <MessageCircle className="h-3.5 w-3.5" />
+                                    Chat Admin
+                                  </Button>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
                       </div>
-                    );
-                  })}
-                </div>
+                      <PaginationBar
+                        page={safeSellPage}
+                        total={data.sellOrders.length}
+                        onChange={setSellPage}
+                      />
+                    </>
+                  );
+                })()
               )}
             </section>
           </div>
@@ -1198,7 +1530,10 @@ export default function AccountPage({ tab = 'profile' }: { tab?: string }) {
                   <button
                     key={pill.key}
                     type="button"
-                    onClick={() => setListingFilter(pill.key)}
+                    onClick={() => {
+                      setListingFilter(pill.key);
+                      setListingsPage(1);
+                    }}
                     className={`cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
                       listingFilter === pill.key
                         ? 'border-nocturne bg-nocturne text-surface'
@@ -1211,6 +1546,44 @@ export default function AccountPage({ tab = 'profile' }: { tab?: string }) {
               </div>
             )}
           </div>
+
+          {sellerPreviewQr && (
+            <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-brand/30 bg-brand-soft/60 p-4 text-xs">
+              <div className="flex flex-wrap items-center gap-4">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={sellerPreviewQr.vietqrUrl}
+                  alt={`QR ${sellerPreviewQr.orderCode}`}
+                  className="h-28 w-28 rounded-xl border border-brand-border bg-surface object-contain"
+                />
+                <div className="space-y-1 text-ink-secondary">
+                  <p className="font-semibold text-foreground">
+                    Đã tạo mã VietQR cho đơn {sellerPreviewQr.orderCode}
+                  </p>
+                  <p>
+                    Số tiền:{' '}
+                    <strong className="text-foreground tabular-nums">
+                      {sellerPreviewQr.amount.toLocaleString('vi-VN')} ₫
+                    </strong>
+                  </p>
+                  <p>
+                    Nội dung CK:{' '}
+                    <code className="rounded bg-surface px-1.5 py-0.5 font-semibold text-foreground">
+                      {sellerPreviewQr.transferContent}
+                    </code>
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSellerPreviewQr(null)}
+                className="cursor-pointer rounded-lg border border-brand-border bg-surface px-3 py-1.5 text-xs font-medium text-ink-secondary hover:text-foreground"
+              >
+                Đóng
+              </button>
+            </div>
+          )}
+
           {data.listings.length === 0 ? (
             <p className="text-sm text-ink-secondary">
               Bạn chưa đăng tin nào.
@@ -1237,172 +1610,343 @@ export default function AccountPage({ tab = 'profile' }: { tab?: string }) {
                 );
               }
 
+              const totalListingPages = Math.max(
+                1,
+                Math.ceil(filteredListings.length / ACCOUNT_PAGE_SIZE),
+              );
+              const safeListingPage = Math.min(listingsPage, totalListingPages);
+              const pagedListings = filteredListings.slice(
+                (safeListingPage - 1) * ACCOUNT_PAGE_SIZE,
+                safeListingPage * ACCOUNT_PAGE_SIZE,
+              );
+
               return (
-                <div className="divide-y divide-brand-border border-y border-brand-border text-xs">
-                  {filteredListings.map((item) => {
-                    const locked =
-                      item.status === 'RESERVED' || item.status === 'SOLD';
-                    const activeOrders = (item.orderItems ?? [])
-                      .map((oi) => oi.order)
-                      .filter((o) => o.status !== 'CANCELLED');
+                <>
+                  <div className="divide-y divide-brand-border border-y border-brand-border text-xs">
+                    {pagedListings.map((item) => {
+                      const locked =
+                        item.status === 'RESERVED' || item.status === 'SOLD';
+                      const activeOrders = (item.orderItems ?? [])
+                        .map((oi) => oi.order)
+                        .filter((o) => o.status !== 'CANCELLED');
+                      const thumbUrl = item.images?.[0]?.imageUrl;
+                      const canAcceptDirect =
+                        item.listingType !== 'SELL' ||
+                        item.allowDirectPay !== false;
+                      const canAcceptVietqr =
+                        item.listingType === 'SELL' &&
+                        item.price > 0 &&
+                        item.allowVietqr !== false;
 
-                    return (
-                      <div key={item.id} className="space-y-2.5 py-4">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <Link
-                              href={`/listings/${item.slug}`}
-                              className="text-sm font-medium text-foreground hover:text-brand hover:underline"
-                            >
-                              {item.title}
-                            </Link>
-                            {activeOrders.length > 0 ? (
-                              <Badge variant="warning">
-                                {activeOrders.length} đơn đặt
-                              </Badge>
-                            ) : (
-                              <span className="text-[11px] text-brand-muted">
-                                Chưa có người đặt hẹn
-                              </span>
-                            )}
-                          </div>
-                          <div className="flex items-center gap-3 font-sans">
-                            <span className="text-ink-secondary">
-                              {item.courseCode}
-                            </span>
-                            <span className="font-semibold tabular-nums">
-                              {item.price.toLocaleString('vi-VN')} ₫
-                            </span>
-                            <Badge
-                              variant={
-                                item.status === 'ACTIVE' ? 'success' : 'default'
-                              }
-                            >
-                              {LISTING_STATUS_LABELS[
-                                item.status as keyof typeof LISTING_STATUS_LABELS
-                              ] ?? item.status}
-                            </Badge>
-                            {!locked && (
-                              <>
-                                <Link
-                                  href={`/listings/${item.slug}/edit`}
-                                  className="inline-flex items-center gap-1 rounded-full border border-brand-border px-3 py-1 font-sans text-[11px] font-medium text-foreground transition-colors hover:border-foreground"
-                                >
-                                  <Pencil
-                                    className="h-3 w-3"
-                                    aria-hidden="true"
-                                  />
-                                  Sửa
-                                </Link>
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    toggleListingStatus(item.id, item.status)
-                                  }
-                                  className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-brand-border px-3 py-1 font-sans text-[11px] font-medium text-ink-secondary transition-colors hover:border-foreground hover:text-foreground"
-                                >
-                                  {item.status === 'ACTIVE' ? (
-                                    <>
-                                      <EyeOff
-                                        className="h-3 w-3"
-                                        aria-hidden="true"
-                                      />
-                                      Ẩn tin
-                                    </>
-                                  ) : (
-                                    <>
-                                      <Eye
-                                        className="h-3 w-3"
-                                        aria-hidden="true"
-                                      />
-                                      Mở lại
-                                    </>
-                                  )}
-                                </button>
-                              </>
-                            )}
-                          </div>
-                        </div>
-
-                        {activeOrders.length > 0 && (
-                          <div className="space-y-2 rounded-xl border border-brand-border/80 bg-surface-subtle/60 p-3">
-                            {activeOrders.map((ord) => (
-                              <div
-                                key={ord.id}
-                                className="flex flex-wrap items-center justify-between gap-2 text-xs"
-                              >
-                                <div className="space-y-0.5">
-                                  <div className="flex flex-wrap items-center gap-2">
-                                    <span className="font-mono font-semibold text-foreground">
-                                      {ord.orderCode}
-                                    </span>
-                                    <Badge
-                                      variant={
-                                        ord.status === 'COMPLETED' ||
-                                        ord.status === 'PAID'
-                                          ? 'success'
-                                          : ord.status === 'DISPUTED' ||
-                                              ord.status === 'REFUNDED'
-                                            ? 'danger'
-                                            : 'warning'
-                                      }
-                                    >
-                                      {ORDER_STATUS_LABELS[ord.status] ??
-                                        ord.status}
+                      return (
+                        <div key={item.id} className="space-y-3 py-4">
+                          <div className="flex flex-wrap items-center justify-between gap-3">
+                            <div className="flex min-w-0 flex-1 items-center gap-3">
+                              <ProductThumb
+                                imageUrl={thumbUrl}
+                                alt={item.title}
+                              />
+                              <div className="min-w-0 space-y-1">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <Link
+                                    href={`/listings/${item.slug}`}
+                                    className="text-sm font-medium text-foreground hover:text-brand hover:underline"
+                                  >
+                                    {item.title}
+                                  </Link>
+                                  {activeOrders.length > 0 ? (
+                                    <Badge variant="warning">
+                                      {activeOrders.length} đơn đặt
                                     </Badge>
-                                    {ord.payment && (
-                                      <span className="text-[11px] text-ink-secondary">
-                                        · TT: {ord.payment.status}
-                                      </span>
-                                    )}
-                                  </div>
-                                  <p className="text-ink-secondary">
-                                    Người đặt:{' '}
-                                    <strong className="font-medium text-foreground">
-                                      {ord.buyer
-                                        ? `${ord.buyer.fullName} (MSSV ${ord.buyer.studentCode})`
-                                        : `${ord.guestName ?? 'Khách vãng lai'}${ord.guestPhone ? ` · ${ord.guestPhone}` : ''}${ord.guestEmail ? ` · ${ord.guestEmail}` : ''}`}
-                                    </strong>{' '}
-                                    ·{' '}
-                                    {ord.customLocationLabel ??
-                                      ord.meetingPoint?.buildingName ??
-                                      'HCMUTE'}{' '}
-                                    ·{' '}
-                                    {new Date(ord.meetupTime).toLocaleString(
-                                      'vi-VN',
-                                    )}
-                                  </p>
-                                  {ord.meetupNote && (
-                                    <p className="text-[11px] text-ink-secondary">
-                                      Ghi chú: {ord.meetupNote}
-                                    </p>
+                                  ) : (
+                                    <span className="text-[11px] text-brand-muted">
+                                      Chưa có người đặt hẹn
+                                    </span>
                                   )}
                                 </div>
-                                {ord.buyerId && (
-                                  <Button
-                                    size="sm"
-                                    variant="outline"
-                                    disabled={busyId === `ord-${ord.id}`}
-                                    onClick={() =>
-                                      void openDirectPartnerChat(
-                                        ord.buyerId!,
-                                        item.id,
-                                        `ord-${ord.id}`,
-                                      )
-                                    }
-                                  >
-                                    <MessageCircle className="h-3.5 w-3.5" />
-                                    Nhắn người mua
-                                  </Button>
-                                )}
+                                <div className="flex flex-wrap items-center gap-2 text-[11px] text-ink-secondary">
+                                  <span>{item.courseCode}</span>
+                                  <span>·</span>
+                                  <span>
+                                    {item.listingType === 'SELL'
+                                      ? item.allowVietqr && item.allowDirectPay
+                                        ? 'Tiền mặt / VietQR'
+                                        : item.allowVietqr
+                                          ? 'Chỉ VietQR'
+                                          : 'Chỉ Tiền mặt'
+                                      : item.listingType === 'FREE_SHARE'
+                                        ? 'Tặng miễn phí'
+                                        : 'Đổi chéo'}
+                                  </span>
+                                </div>
                               </div>
-                            ))}
+                            </div>
+                            <div className="flex flex-wrap items-center gap-3 font-sans">
+                              <span className="font-semibold tabular-nums">
+                                {item.price.toLocaleString('vi-VN')} ₫
+                              </span>
+                              <Badge
+                                variant={
+                                  item.status === 'ACTIVE'
+                                    ? 'success'
+                                    : item.status === 'RESERVED'
+                                      ? 'warning'
+                                      : 'default'
+                                }
+                              >
+                                {LISTING_STATUS_LABELS[
+                                  item.status as keyof typeof LISTING_STATUS_LABELS
+                                ] ?? item.status}
+                              </Badge>
+                              {!locked && (
+                                <>
+                                  <Link
+                                    href={`/listings/${item.slug}/edit`}
+                                    className="inline-flex items-center gap-1 rounded-full border border-brand-border px-3 py-1 font-sans text-[11px] font-medium text-foreground transition-colors hover:border-foreground"
+                                  >
+                                    <Pencil
+                                      className="h-3 w-3"
+                                      aria-hidden="true"
+                                    />
+                                    Sửa
+                                  </Link>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      toggleListingStatus(item.id, item.status)
+                                    }
+                                    className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-brand-border px-3 py-1 font-sans text-[11px] font-medium text-ink-secondary transition-colors hover:border-foreground hover:text-foreground"
+                                  >
+                                    {item.status === 'ACTIVE' ? (
+                                      <>
+                                        <EyeOff
+                                          className="h-3 w-3"
+                                          aria-hidden="true"
+                                        />
+                                        Ẩn tin
+                                      </>
+                                    ) : (
+                                      <>
+                                        <Eye
+                                          className="h-3 w-3"
+                                          aria-hidden="true"
+                                        />
+                                        Mở lại
+                                      </>
+                                    )}
+                                  </button>
+                                </>
+                              )}
+                            </div>
                           </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
+
+                          {activeOrders.length > 0 && (
+                            <div className="space-y-2.5 rounded-xl border border-brand-border/80 bg-surface-subtle/60 p-3">
+                              {activeOrders.map((ord) => {
+                                const ordStatusLabel =
+                                  ord.status === 'MEETUP_SET'
+                                    ? ord.sellerConfirmedAt
+                                      ? ord.payment?.method === 'VIETQR'
+                                        ? 'Đã tạo VietQR · Chờ CK'
+                                        : 'Đã chốt gặp trực tiếp'
+                                      : 'Chờ bạn duyệt'
+                                    : ORDER_STATUS_LABELS[ord.status] ??
+                                      ord.status;
+
+                                return (
+                                  <div
+                                    key={ord.id}
+                                    className="flex flex-wrap items-center justify-between gap-2.5 border-b border-brand-border/50 pb-2.5 text-xs last:border-b-0 last:pb-0"
+                                  >
+                                    <div className="space-y-0.5">
+                                      <div className="flex flex-wrap items-center gap-2">
+                                        <span className="font-mono font-semibold text-foreground">
+                                          {ord.orderCode}
+                                        </span>
+                                        <Badge
+                                          variant={
+                                            ord.status === 'COMPLETED' ||
+                                            ord.status === 'PAID'
+                                              ? 'success'
+                                              : ord.status === 'DISPUTED' ||
+                                                  ord.status === 'REFUNDED'
+                                                ? 'danger'
+                                                : ord.sellerConfirmedAt
+                                                  ? 'brand'
+                                                  : 'warning'
+                                          }
+                                        >
+                                          {ordStatusLabel}
+                                        </Badge>
+                                        {ord.payment && (
+                                          <span className="text-[11px] text-ink-secondary">
+                                            ·{' '}
+                                            {ord.payment.method === 'VIETQR'
+                                              ? 'VietQR'
+                                              : 'Trực tiếp'}{' '}
+                                            ({ord.payment.status})
+                                          </span>
+                                        )}
+                                      </div>
+                                      <p className="text-ink-secondary">
+                                        Người đặt:{' '}
+                                        <strong className="font-medium text-foreground">
+                                          {ord.buyer
+                                            ? `${ord.buyer.fullName} (MSSV ${ord.buyer.studentCode})`
+                                            : `${ord.guestName ?? 'Khách vãng lai'}${ord.guestPhone ? ` · ${ord.guestPhone}` : ''}${ord.guestEmail ? ` · ${ord.guestEmail}` : ''}`}
+                                        </strong>{' '}
+                                        ·{' '}
+                                        {ord.customLocationLabel ??
+                                          ord.meetingPoint?.buildingName ??
+                                          'HCMUTE'}{' '}
+                                        ·{' '}
+                                        {new Date(
+                                          ord.meetupTime,
+                                        ).toLocaleString('vi-VN')}
+                                      </p>
+                                      {ord.meetupNote && (
+                                        <p className="text-[11px] text-ink-secondary">
+                                          Ghi chú: {ord.meetupNote}
+                                        </p>
+                                      )}
+                                    </div>
+                                    <div className="flex flex-wrap items-center gap-1.5">
+                                      {ord.buyerId && (
+                                        <Button
+                                          size="sm"
+                                          variant="outline"
+                                          disabled={busyId === `ord-${ord.id}`}
+                                          onClick={() =>
+                                            void openDirectPartnerChat(
+                                              ord.buyerId!,
+                                              item.id,
+                                              `ord-${ord.id}`,
+                                            )
+                                          }
+                                        >
+                                          <MessageCircle className="h-3.5 w-3.5" />
+                                          Nhắn người mua
+                                        </Button>
+                                      )}
+                                      {item.status === 'ACTIVE' &&
+                                        ord.status === 'MEETUP_SET' &&
+                                        !ord.sellerConfirmedAt && (
+                                          <>
+                                            {canAcceptDirect && (
+                                              <Button
+                                                size="sm"
+                                                variant="outline"
+                                                disabled={
+                                                  busyId ===
+                                                  `accept-${ord.id}`
+                                                }
+                                                onClick={() =>
+                                                  void handleAcceptOrder(
+                                                    ord.id,
+                                                    'DIRECT',
+                                                    ord.orderCode,
+                                                  )
+                                                }
+                                              >
+                                                <Banknote className="h-3.5 w-3.5" />
+                                                Chốt gặp tiền mặt
+                                              </Button>
+                                            )}
+                                            {canAcceptVietqr && (
+                                              <Button
+                                                size="sm"
+                                                variant="primary"
+                                                disabled={
+                                                  busyId ===
+                                                  `accept-${ord.id}`
+                                                }
+                                                onClick={() =>
+                                                  void handleAcceptOrder(
+                                                    ord.id,
+                                                    'VIETQR',
+                                                    ord.orderCode,
+                                                  )
+                                                }
+                                              >
+                                                <QrCode className="h-3.5 w-3.5" />
+                                                Tạo mã VietQR
+                                              </Button>
+                                            )}
+                                          </>
+                                        )}
+                                      {ord.status === 'MEETUP_SET' &&
+                                        ord.sellerConfirmedAt &&
+                                        ord.payment?.method ===
+                                          'DIRECT_SWAP' && (
+                                          <Button
+                                            size="sm"
+                                            variant="primary"
+                                            disabled={busyId === ord.id}
+                                            onClick={() =>
+                                              void handleOrderAction(
+                                                ord.id,
+                                                'complete',
+                                              )
+                                            }
+                                          >
+                                            <CheckCircle2 className="h-3.5 w-3.5" />
+                                            Hoàn tất giao dịch
+                                          </Button>
+                                        )}
+                                      {ord.status === 'MEETUP_SET' &&
+                                        ord.sellerConfirmedAt &&
+                                        ord.payment?.method === 'VIETQR' &&
+                                        ord.payment.qrPayload && (
+                                          <Button
+                                            size="sm"
+                                            variant="outline"
+                                            onClick={() =>
+                                              setSellerPreviewQr({
+                                                orderCode: ord.orderCode,
+                                                vietqrUrl:
+                                                  ord.payment!.qrPayload!,
+                                                transferContent: `CAMPUS ${ord.orderCode}`,
+                                                amount: ord.totalAmount,
+                                              })
+                                            }
+                                          >
+                                            <QrCode className="h-3.5 w-3.5" />
+                                            Xem mã VietQR
+                                          </Button>
+                                        )}
+                                      {ord.status === 'MEETUP_SET' &&
+                                        ord.sellerConfirmedAt && (
+                                          <Button
+                                            size="sm"
+                                            variant="ghost"
+                                            disabled={busyId === ord.id}
+                                            onClick={() =>
+                                              void handleOrderAction(
+                                                ord.id,
+                                                'cancel',
+                                              )
+                                            }
+                                          >
+                                            <RotateCcw className="h-3.5 w-3.5" />
+                                            Hủy chốt / Mở lại tin
+                                          </Button>
+                                        )}
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <PaginationBar
+                    page={safeListingPage}
+                    total={filteredListings.length}
+                    onChange={setListingsPage}
+                  />
+                </>
               );
             })()
           )}

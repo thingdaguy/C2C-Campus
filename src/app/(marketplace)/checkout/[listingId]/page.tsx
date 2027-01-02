@@ -5,16 +5,29 @@ import { CheckoutInteractive } from '@/components/checkout/CheckoutInteractive';
 import { LISTING_STATUS_LABELS } from '@/config/order-status.config';
 import { canTradeOnMarketplace } from '@/lib/auth/rbac';
 import { getSessionUser } from '@/lib/auth/session';
+import { prisma } from '@/lib/prisma';
 import { listingService } from '@/modules/listings/listing.service';
+import { getGuestSessionId } from '@/modules/orders/guest-session';
 
 type Params = Promise<{ listingId: string }>;
+type SearchParams = Promise<{ orderId?: string }>;
 
-export default async function CheckoutPage({ params }: { params: Params }) {
+export const dynamic = 'force-dynamic';
+
+export default async function CheckoutPage({
+  params,
+  searchParams,
+}: {
+  params: Params;
+  searchParams: SearchParams;
+}) {
   const { listingId } = await params;
-  const [listing, allMeetingPoints, session] = await Promise.all([
+  const sp = await searchParams;
+  const [listing, allMeetingPoints, session, guestSessionId] = await Promise.all([
     listingService.findById(listingId),
     listingService.getMeetingPoints(),
     getSessionUser(),
+    getGuestSessionId(),
   ]);
 
   if (!listing) notFound();
@@ -22,8 +35,55 @@ export default async function CheckoutPage({ params }: { params: Params }) {
     redirect(`/listings/${listing.slug}`);
   }
 
+  let initialOrder: {
+    id: string;
+    orderCode: string;
+    status: 'PENDING' | 'MEETUP_SET' | 'PAID' | 'COMPLETED' | 'DISPUTED' | 'REFUNDED' | 'CANCELLED';
+    totalAmount: number;
+    sellerConfirmedAt: string | null;
+    paymentMethod: 'VIETQR' | 'DIRECT_SWAP';
+    qrCheckinToken: string | null;
+    vietqrUrl: string | null;
+    transferContent: string;
+    isGuestOrder: boolean;
+  } | null = null;
+
+  if (sp.orderId && (session || guestSessionId)) {
+    const found = await prisma.order.findUnique({
+      where: { id: sp.orderId },
+      include: { payment: true, items: { select: { listingId: true } } },
+    });
+    const owns =
+      found &&
+      found.items.some((i) => i.listingId === listing.id) &&
+      ((session && found.buyerId === session.userId) ||
+        (!found.buyerId &&
+          guestSessionId &&
+          found.guestSessionId === guestSessionId));
+    if (owns && found) {
+      initialOrder = {
+        id: found.id,
+        orderCode: found.orderCode,
+        status: found.status,
+        totalAmount: found.totalAmount,
+        sellerConfirmedAt: found.sellerConfirmedAt
+          ? found.sellerConfirmedAt.toISOString()
+          : null,
+        paymentMethod: found.payment?.method ?? 'VIETQR',
+        qrCheckinToken: found.qrCheckinToken,
+        vietqrUrl:
+          found.payment?.method === 'VIETQR' && found.payment.qrPayload
+            ? found.payment.qrPayload
+            : null,
+        transferContent: `CAMPUS ${found.orderCode}`,
+        isGuestOrder: !found.buyerId,
+      };
+    }
+  }
+
   const adminBlocked = !canTradeOnMarketplace(session?.role);
-  const unavailableForPurchase = listing.status !== 'ACTIVE';
+  const unavailableForPurchase =
+    !initialOrder && listing.status !== 'ACTIVE';
   const requiresLoginForNonSale = !session && listing.listingType !== 'SELL';
 
   const points = allMeetingPoints.filter(
@@ -133,6 +193,7 @@ export default async function CheckoutPage({ params }: { params: Params }) {
             listing={listing}
             meetingPoints={points}
             isLoggedIn={Boolean(session)}
+            initialOrder={initialOrder}
           />
         )}
       </main>

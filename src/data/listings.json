@@ -11,7 +11,7 @@
     "pointValue": 65,
     "condition": "LIKE_NEW",
     "listingType": "SELL",
-    "status": "ACTIVE",
+    "status": "SOLD",
     "meetingPointIds": ["mp-library", "mp-main"],
     "campusZone": "LIBRARY",
     "images": [
@@ -42,7 +42,7 @@
     "pointValue": 85,
     "condition": "GOOD",
     "listingType": "SWAP",
-    "status": "ACTIVE",
+    "status": "SOLD",
     "meetingPointIds": ["mp-library", "mp-dorm-a"],
     "campusZone": "LIBRARY",
     "images": [
@@ -73,7 +73,7 @@
     "pointValue": 190,
     "condition": "LIKE_NEW",
     "listingType": "SELL",
-    "status": "ACTIVE",
+    "status": "RESERVED",
     "meetingPointIds": ["mp-lab", "mp-main"],
     "campusZone": "LAB_AREA",
     "images": [
@@ -107,7 +107,7 @@
     "pointValue": 420,
     "condition": "LIKE_NEW",
     "listingType": "SELL",
-    "status": "ACTIVE",
+    "status": "RESERVED",
     "meetingPointIds": ["mp-dorm-a", "mp-main"],
     "campusZone": "DORM_A",
     "images": [
@@ -137,7 +137,7 @@
     "pointValue": 0,
     "condition": "GOOD",
     "listingType": "FREE_SHARE",
-    "status": "ACTIVE",
+    "status": "SOLD",
     "meetingPointIds": ["mp-library", "mp-dorm-b"],
     "campusZone": "DORM_B",
     "images": [
@@ -233,7 +233,7 @@
     "pointValue": 680,
     "condition": "LIKE_NEW",
     "listingType": "SELL",
-    "status": "ACTIVE",
+    "status": "RESERVED",
     "meetingPointIds": ["mp-library", "mp-main"],
     "campusZone": "MAIN_CAMPUS",
     "images": [
@@ -297,7 +297,7 @@
     "pointValue": 45,
     "condition": "FAIR",
     "listingType": "SELL",
-    "status": "ACTIVE",
+    "status": "RESERVED",
     "meetingPointIds": ["mp-dorm-a", "mp-dorm-b"],
     "campusZone": "DORM_A",
     "images": [
