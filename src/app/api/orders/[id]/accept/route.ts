@@ -197,7 +197,7 @@ export async function POST(req: Request, { params }: { params: Params }) {
               where: { id: existingThread.id },
               data: {
                 lastMessageAt: now,
-                ...(existingThread.orderId ? {} : { orderId: order.id }),
+                orderId: order.id,
               },
             })
           : await tx.chatThread.create({

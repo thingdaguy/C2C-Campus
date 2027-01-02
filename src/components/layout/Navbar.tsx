@@ -163,6 +163,7 @@ export default function Navbar({
               <button
                 type="button"
                 onClick={() => setMenuOpen((prev) => !prev)}
+                aria-label={`Menu tài khoản (${user.fullName.split(' ').at(-1)})`}
                 aria-expanded={menuOpen}
                 aria-haspopup="menu"
                 className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl px-2.5 text-sm font-medium text-foreground transition-colors hover:bg-canvas"

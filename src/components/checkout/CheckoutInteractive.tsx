@@ -551,8 +551,8 @@ export function CheckoutInteractive({
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-brand/30 bg-brand-soft/60 px-4 py-3 text-xs text-foreground">
             <span>
               Bạn đang đặt mua ở chế độ <strong>Khách chưa đăng nhập</strong>{' '}
-              (chỉ hỗ trợ VietQR trả trước). Đăng nhập sau khi thanh toán sẽ tự
-              động gộp đơn vào tài khoản.
+              (gửi yêu cầu đặt hẹn &amp; quét VietQR ngay khi người bán duyệt). Đăng nhập
+              sau khi thanh toán sẽ tự động gộp đơn vào tài khoản.
             </span>
             <Link href={`/login?next=/checkout/${listing.id}`} className="font-semibold text-brand underline">
               Đăng nhập ngay

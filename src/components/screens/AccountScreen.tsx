@@ -410,13 +410,13 @@ export default function AccountPage({ tab = 'profile' }: { tab?: string }) {
         setNotice(json.error?.message ?? 'Thao tác thất bại.');
         return;
       }
+      await loadAccount();
+      setSellerPreviewQr(null);
       setNotice(
         action === 'complete'
           ? 'Đã xác nhận hoàn tất giao dịch!'
           : 'Đã hủy chốt và mở lại tin đăng.',
       );
-      setSellerPreviewQr(null);
-      await loadAccount();
     } finally {
       setBusyId(null);
     }
@@ -440,6 +440,7 @@ export default function AccountPage({ tab = 'profile' }: { tab?: string }) {
         setNotice(json.error?.message ?? 'Không thể duyệt đơn hàng.');
         return;
       }
+      await loadAccount();
       if (mode === 'VIETQR' && json.data.vietqrUrl) {
         setSellerPreviewQr({
           orderCode,
@@ -456,7 +457,6 @@ export default function AccountPage({ tab = 'profile' }: { tab?: string }) {
           `Đã chốt gặp mặt trực tiếp cho đơn ${orderCode} và khóa giữ chỗ tin đăng.`,
         );
       }
-      await loadAccount();
     } finally {
       setBusyId(null);
     }
