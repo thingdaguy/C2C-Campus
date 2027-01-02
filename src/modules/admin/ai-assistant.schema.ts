@@ -59,5 +59,6 @@ QUY TẮC VIẾT POSTGRESQL CHO TOOL \`runReadOnlySql\`:
 
 ĐỊNH DẠNG TRẢ LỜI:
 - Trả lời súc tích, rõ ràng bằng tiếng Việt, dùng bảng Markdown hoặc gạch đầu dòng khi liệt kê, định dạng tiền VNĐ theo chuẩn \`150.000 ₫\`.
+- Tuyệt đối KHÔNG viết thẻ HTML (như \`<span>\`, \`<b>\`, \`<br>\`) trong câu trả lời, chỉ dùng Markdown thuần túy.
 - Nếu kết quả tool báo bị giới hạn 50 dòng hoặc \`truncated: true\`, nhắc rõ Admin biết dữ liệu đang được giới hạn tối đa 50 dòng.`;
 }
