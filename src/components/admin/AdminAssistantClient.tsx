@@ -3,12 +3,11 @@
 import { useChat } from '@ai-sdk/react';
 import { DefaultChatTransport, type UIMessage } from 'ai';
 import {
+  ArrowUp,
   Bot,
   ChevronDown,
   Database,
   RotateCcw,
-  SendHorizontal,
-  ShieldCheck,
   Sparkles,
   Square,
   Terminal,
@@ -17,21 +16,37 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ADMIN_AI_ALLOWED_MODELS } from '@/modules/admin/ai-assistant.schema';
 
 const QUICK_PROMPTS = [
-  'Đối soát 2 dòng tiền hiện tại: doanh thu sàn, tiền giữ hộ VietQR và tổng số dư ví người bán.',
-  'Top 5 khoa có nhiều đơn hàng và doanh thu cao nhất từ trước đến nay?',
-  'Liệt kê tối đa 10 đơn VietQR đang PAID hoặc DISPUTED có giá trị cao nhất.',
-  'Thống kê phễu chuyển đổi BehaviorEvent và tỷ lệ hoàn tất tại từng điểm hẹn.',
+  {
+    title: 'Đối soát 2 dòng tiền',
+    prompt:
+      'Đối soát 2 dòng tiền hiện tại: doanh thu sàn, tiền giữ hộ VietQR và tổng số dư ví người bán.',
+  },
+  {
+    title: 'Top 5 khoa có nhiều đơn nhất',
+    prompt:
+      'Dùng SQL thống kê top 5 khoa của người bán có số lượng đơn hàng và doanh thu cao nhất.',
+  },
+  {
+    title: 'Đơn VietQR đang giữ tiền lớn nhất',
+    prompt:
+      'Liệt kê tối đa 10 đơn VietQR đang PAID hoặc DISPUTED có giá trị cao nhất.',
+  },
+  {
+    title: 'Phễu chuyển đổi & điểm hẹn',
+    prompt:
+      'Thống kê phễu chuyển đổi BehaviorEvent và tỷ lệ hoàn tất tại từng điểm hẹn.',
+  },
 ];
 
 function getToolLabel(toolName: string): string {
   if (toolName === 'getLedgerAndOverview') {
-    return 'Đối soát 2 dòng tiền & KPI sàn (Prisma ai_readonly)';
+    return 'Số liệu đối soát & tổng quan sàn';
   }
   if (toolName === 'getBiAnalytics') {
-    return 'Phân tích BI (/api/admin/bi · Prisma ai_readonly)';
+    return 'Báo cáo phân tích BI';
   }
   if (toolName === 'runReadOnlySql') {
-    return 'PostgreSQL Read-Only (ai_readonly · LIMIT 50 · 5s)';
+    return 'Truy vấn dữ liệu trực tiếp';
   }
   return toolName;
 }
@@ -70,23 +85,21 @@ function ToolCallCard({
     null;
 
   return (
-    <details className="my-2 rounded-xl border border-brand-border bg-surface-subtle/70 px-3.5 py-2.5 text-xs">
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-2 font-medium text-foreground">
-        <span className="flex items-center gap-2">
+    <details className="my-2 rounded-xl border border-brand-border/80 bg-surface px-3 py-2 text-xs">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-ink-secondary hover:text-foreground">
+        <span className="flex items-center gap-2 font-medium text-foreground">
           <Database className="h-3.5 w-3.5 text-brand" />
           <span>{getToolLabel(toolName)}</span>
         </span>
-        <span className="flex items-center gap-1.5 text-[11px] font-normal text-ink-secondary">
+        <span className="flex items-center gap-1.5 text-[11px]">
           {isRunning ? (
-            <span className="text-brand">Đang truy vấn…</span>
+            <span className="text-brand">Đang xử lý…</span>
           ) : isError ? (
-            <span className="text-danger">Bị từ chối / Lỗi</span>
+            <span className="text-danger">Không hợp lệ</span>
           ) : rowCount !== null ? (
-            <span className="text-success tabular-nums">
-              {rowCount} dòng (tối đa 50)
-            </span>
+            <span className="text-success tabular-nums">{rowCount} dòng</span>
           ) : (
-            <span className="text-success">Hoàn tất</span>
+            <span className="text-success">Xong</span>
           )}
           <ChevronDown className="h-3.5 w-3.5 text-brand-muted" />
         </span>
@@ -96,9 +109,9 @@ function ToolCallCard({
         {sqlText && (
           <div>
             <p className="mb-1 flex items-center gap-1 text-[11px] font-medium text-brand-muted">
-              <Terminal className="h-3 w-3" /> SQL đã kiểm duyệt AST &amp; thực thi
+              <Terminal className="h-3 w-3" /> SQL đã thực thi
             </p>
-            <pre className="overflow-x-auto rounded-lg border border-brand-border bg-surface p-2.5 font-mono text-[11px] leading-relaxed text-foreground">
+            <pre className="overflow-x-auto rounded-lg bg-[#f6f7f9] p-2.5 font-mono text-[11px] leading-relaxed text-foreground">
               {sqlText}
             </pre>
           </div>
@@ -109,7 +122,7 @@ function ToolCallCard({
           </p>
         )}
         {state === 'output-available' && 'output' in part && (
-          <pre className="max-h-56 overflow-auto rounded-lg border border-brand-border bg-surface p-2.5 font-mono text-[11px] leading-relaxed text-ink-secondary">
+          <pre className="max-h-56 overflow-auto rounded-lg bg-[#f6f7f9] p-2.5 font-mono text-[11px] leading-relaxed text-ink-secondary">
             {JSON.stringify(
               outputObj
                 ? Object.fromEntries(
@@ -127,7 +140,7 @@ function ToolCallCard({
 }
 
 function renderInline(text: string): React.ReactNode[] {
-  const tokens = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+  const tokens = text.split(/(\*\*[^*]+\*\*|`[^`]+`|\*[^*]+\*)/g);
   return tokens.map((tok, i) => {
     if (tok.startsWith('**') && tok.endsWith('**') && tok.length > 4) {
       return (
@@ -136,11 +149,18 @@ function renderInline(text: string): React.ReactNode[] {
         </strong>
       );
     }
+    if (tok.startsWith('*') && tok.endsWith('*') && tok.length > 2) {
+      return (
+        <em key={i} className="italic text-ink-secondary">
+          {tok.slice(1, -1)}
+        </em>
+      );
+    }
     if (tok.startsWith('`') && tok.endsWith('`') && tok.length > 2) {
       return (
         <code
           key={i}
-          className="rounded bg-surface-muted px-1.5 py-0.5 font-mono text-[12px] text-foreground"
+          className="rounded bg-[#eef0f4] px-1.5 py-0.5 font-mono text-[12px] text-foreground"
         >
           {tok.slice(1, -1)}
         </code>
@@ -183,15 +203,15 @@ function FormattedMarkdown({ text }: { text: string }) {
       blocks.push(
         <div
           key={`tbl-${i}`}
-          className="my-2 overflow-x-auto rounded-xl border border-brand-border bg-surface"
+          className="my-2.5 overflow-x-auto rounded-xl border border-brand-border bg-surface"
         >
-          <table className="w-full border-collapse text-left text-xs">
+          <table className="w-full border-collapse text-left text-[13px]">
             <thead>
-              <tr className="border-b border-brand-border bg-surface-subtle/70">
+              <tr className="border-b border-brand-border bg-[#f8f9fb]">
                 {headers.map((h, hi) => (
                   <th
                     key={hi}
-                    className="px-3 py-2 font-semibold text-foreground"
+                    className="px-3.5 py-2.5 font-semibold text-foreground"
                   >
                     {renderInline(h)}
                   </th>
@@ -200,11 +220,11 @@ function FormattedMarkdown({ text }: { text: string }) {
             </thead>
             <tbody className="divide-y divide-brand-border/60">
               {rows.map((r, ri) => (
-                <tr key={ri}>
+                <tr key={ri} className="hover:bg-[#fafbfc]">
                   {headers.map((_, ci) => (
                     <td
                       key={ci}
-                      className="px-3 py-1.5 text-ink-secondary tabular-nums"
+                      className="px-3.5 py-2 text-ink-secondary tabular-nums"
                     >
                       {renderInline(r[ci] ?? '')}
                     </td>
@@ -225,7 +245,7 @@ function FormattedMarkdown({ text }: { text: string }) {
         i++;
       }
       blocks.push(
-        <ul key={`ul-${i}`} className="my-1.5 list-disc space-y-1 pl-5">
+        <ul key={`ul-${i}`} className="my-2 list-disc space-y-1.5 pl-5">
           {listItems.map((item, idx) => (
             <li key={idx}>{renderInline(item)}</li>
           ))}
@@ -237,7 +257,7 @@ function FormattedMarkdown({ text }: { text: string }) {
     if (/^#{1,3}\s+/.test(line.trim())) {
       const heading = line.trim().replace(/^#{1,3}\s+/, '');
       blocks.push(
-        <p key={`h-${i}`} className="mt-2 font-semibold text-foreground">
+        <p key={`h-${i}`} className="mt-3 text-[15px] font-semibold text-foreground">
           {renderInline(heading)}
         </p>,
       );
@@ -252,14 +272,14 @@ function FormattedMarkdown({ text }: { text: string }) {
     }
 
     blocks.push(
-      <p key={`p-${i}`} className="leading-relaxed">
+      <p key={`p-${i}`} className="leading-[1.65]">
         {renderInline(line)}
       </p>,
     );
     i++;
   }
 
-  return <div className="space-y-1">{blocks}</div>;
+  return <div className="space-y-1.5">{blocks}</div>;
 }
 
 export function AdminAssistantClient() {
@@ -267,7 +287,7 @@ export function AdminAssistantClient() {
     ADMIN_AI_ALLOWED_MODELS[0].id,
   );
   const [input, setInput] = useState('');
-  const listRef = useRef<HTMLDivElement | null>(null);
+  const bottomRef = useRef<HTMLDivElement | null>(null);
 
   const transport = useMemo(
     () =>
@@ -284,10 +304,9 @@ export function AdminAssistantClient() {
   const isBusy = status === 'submitted' || status === 'streaming';
 
   useEffect(() => {
-    listRef.current?.scrollTo({
-      top: listRef.current.scrollHeight,
-      behavior: 'smooth',
-    });
+    if (messages.length > 0) {
+      bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    }
   }, [messages, status]);
 
   function handleAsk(text: string) {
@@ -298,34 +317,25 @@ export function AdminAssistantClient() {
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-brand-border bg-surface px-4 py-3">
-        <div className="flex flex-wrap items-center gap-2 text-xs text-ink-secondary">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-success-border bg-success-soft px-2.5 py-1 text-[11px] font-medium text-success">
-            <ShieldCheck className="h-3.5 w-3.5" />
-            Role: ai_readonly · SELECT only
-          </span>
-          <span className="rounded-full border border-brand-border bg-surface-subtle px-2.5 py-1 text-[11px]">
-            Timeout: 5s / 6s
-          </span>
-          <span className="rounded-full border border-brand-border bg-surface-subtle px-2.5 py-1 text-[11px]">
-            Auto LIMIT 50
-          </span>
+    <div className="mx-auto flex min-h-[calc(100dvh-136px)] max-w-4xl flex-col">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-brand-border/70 pb-4">
+        <div>
+          <h1 className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
+            Trợ lý AI BI
+          </h1>
+          <p className="mt-0.5 text-xs text-ink-secondary">
+            Hỏi đáp số liệu vận hành và đối soát dòng tiền trực tiếp
+          </p>
         </div>
 
         <div className="flex items-center gap-2">
-          <label
-            htmlFor="admin-ai-model"
-            className="text-xs font-medium text-ink-secondary"
-          >
-            Model:
-          </label>
           <select
             id="admin-ai-model"
+            aria-label="Chọn model Gemini"
             value={selectedModel}
             onChange={(e) => setSelectedModel(e.target.value)}
             disabled={isBusy}
-            className="h-9 rounded-xl border border-brand-border bg-surface px-2.5 text-xs font-medium text-foreground focus:border-brand focus:outline-none"
+            className="h-9 cursor-pointer rounded-xl border border-brand-border bg-surface px-3 text-xs font-medium text-foreground shadow-2xs focus:border-brand focus:outline-none"
           >
             {ADMIN_AI_ALLOWED_MODELS.map((m) => (
               <option key={m.id} value={m.id}>
@@ -340,75 +350,78 @@ export function AdminAssistantClient() {
                 if (isBusy) void stop();
                 setMessages([]);
               }}
-              className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-brand-border bg-surface px-3 text-xs font-medium text-ink-secondary hover:border-foreground hover:text-foreground"
+              className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-brand-border bg-surface px-3 text-xs font-medium text-ink-secondary transition-colors hover:border-foreground hover:text-foreground"
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              Mới
+              Cuộc mới
             </button>
           )}
         </div>
       </div>
 
-      <div className="flex h-[calc(100vh-290px)] min-h-[460px] flex-col overflow-hidden rounded-2xl border border-brand-border bg-surface">
-        <div ref={listRef} className="flex-1 space-y-4 overflow-y-auto p-5">
-          {messages.length === 0 ? (
-            <div className="mx-auto max-w-2xl space-y-5 py-8 text-center">
-              <div className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-brand-soft text-brand">
-                <Sparkles className="h-6 w-6" />
-              </div>
-              <div className="space-y-1.5">
-                <h2 className="text-base font-semibold text-foreground">
-                  Hỏi đáp số liệu thật &amp; đối soát vận hành CampusC2C
-                </h2>
-                <p className="text-xs leading-relaxed text-ink-secondary">
-                  Trợ lý tự động chọn giữa tool đối soát 2 dòng tiền/BI có sẵn
-                  hoặc viết truy vấn SQL chỉ-đọc qua role{' '}
-                  <code>ai_readonly</code> trên Neon để trả lời tức thì.
-                </p>
-              </div>
-              <div className="grid gap-2 text-left sm:grid-cols-2">
-                {QUICK_PROMPTS.map((q) => (
-                  <button
-                    key={q}
-                    type="button"
-                    onClick={() => handleAsk(q)}
-                    className="cursor-pointer rounded-xl border border-brand-border bg-surface-subtle/50 p-3 text-xs leading-relaxed text-foreground transition-colors hover:border-brand hover:bg-brand-soft/40"
-                  >
-                    {q}
-                  </button>
-                ))}
-              </div>
+      <div className="flex flex-1 flex-col py-6">
+        {messages.length === 0 ? (
+          <div className="my-auto flex flex-col items-center justify-center py-8">
+            <div className="flex size-12 items-center justify-center rounded-2xl bg-[#111318] text-white shadow-xs">
+              <Sparkles className="h-5 w-5" />
             </div>
-          ) : (
-            messages.map((message) => {
-              const isUser = message.role === 'user';
-              return (
-                <div
-                  key={message.id}
-                  className={`flex gap-3 ${isUser ? 'justify-end' : 'justify-start'}`}
+            <h2 className="mt-4 text-center text-lg font-semibold tracking-tight text-foreground">
+              Bạn muốn kiểm tra số liệu nào hôm nay?
+            </h2>
+            <p className="mt-1 max-w-md text-center text-xs leading-relaxed text-ink-secondary">
+              Chọn nhanh một gợi ý bên dưới hoặc đặt câu hỏi thống kê bất kỳ về
+              đơn hàng, dòng tiền và hành vi người dùng.
+            </p>
+            <div className="mt-6 grid w-full max-w-2xl gap-2.5 sm:grid-cols-2">
+              {QUICK_PROMPTS.map((q) => (
+                <button
+                  key={q.title}
+                  type="button"
+                  onClick={() => handleAsk(q.prompt)}
+                  className="group cursor-pointer rounded-2xl border border-brand-border bg-surface p-4 text-left transition-colors hover:border-[#cfd5e2] hover:bg-[#fafbfc]"
                 >
-                  {!isUser && (
-                    <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-xl bg-nocturne text-surface">
-                      <Bot className="h-4 w-4" />
-                    </span>
-                  )}
-                  <div
-                    className={`max-w-[85%] space-y-1 rounded-2xl px-4 py-3 text-sm leading-relaxed ${
-                      isUser
-                        ? 'rounded-tr-sm bg-brand text-surface'
-                        : 'rounded-tl-sm border border-brand-border bg-canvas/40 text-foreground'
-                    }`}
-                  >
-                    {message.parts.map((part, idx) => {
-                      if (part.type === 'text') {
-                        return isUser ? (
+                  <p className="text-[13px] font-semibold text-foreground group-hover:text-brand">
+                    {q.title}
+                  </p>
+                  <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-ink-secondary">
+                    {q.prompt}
+                  </p>
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-6">
+            {messages.map((message) => {
+              const isUser = message.role === 'user';
+              if (isUser) {
+                return (
+                  <div key={message.id} className="flex justify-end">
+                    <div className="max-w-[78%] rounded-2xl rounded-tr-sm bg-[#111318] px-4 py-2.5 text-sm leading-relaxed text-white shadow-2xs">
+                      {message.parts.map((part, idx) =>
+                        part.type === 'text' ? (
                           <div
                             key={`${message.id}-${idx}`}
                             className="whitespace-pre-wrap break-words"
                           >
                             {part.text}
                           </div>
-                        ) : (
+                        ) : null,
+                      )}
+                    </div>
+                  </div>
+                );
+              }
+
+              return (
+                <div key={message.id} className="flex items-start gap-3.5">
+                  <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-xl border border-brand-border bg-surface text-foreground shadow-2xs">
+                    <Bot className="h-4 w-4 text-brand" />
+                  </span>
+                  <div className="min-w-0 flex-1 space-y-2 pt-0.5 text-[14px] text-foreground">
+                    {message.parts.map((part, idx) => {
+                      if (part.type === 'text') {
+                        return (
                           <FormattedMarkdown
                             key={`${message.id}-${idx}`}
                             text={part.text}
@@ -425,7 +438,8 @@ export function AdminAssistantClient() {
                             part={
                               part as Extract<
                                 UIMessage['parts'][number],
-                                { type: `tool-${string}` } | { type: 'dynamic-tool' }
+                                | { type: `tool-${string}` }
+                                | { type: 'dynamic-tool' }
                               >
                             }
                           />
@@ -436,35 +450,40 @@ export function AdminAssistantClient() {
                   </div>
                 </div>
               );
-            })
-          )}
+            })}
 
-          {status === 'submitted' && (
-            <div className="flex items-center gap-2 text-xs text-brand-muted">
-              <Bot className="h-4 w-4 animate-pulse text-brand" />
-              Gemini đang phân tích câu hỏi và truy vấn dữ liệu…
-            </div>
-          )}
+            {status === 'submitted' && (
+              <div className="flex items-center gap-3 text-xs text-ink-secondary">
+                <span className="flex size-8 items-center justify-center rounded-xl border border-brand-border bg-surface">
+                  <Bot className="h-4 w-4 animate-pulse text-brand" />
+                </span>
+                <span>Đang phân tích dữ liệu…</span>
+              </div>
+            )}
 
-          {error && (
-            <div
-              role="alert"
-              className="rounded-xl border border-danger-border bg-danger-soft px-3.5 py-2.5 text-xs text-danger"
-            >
-              Không thể phản hồi: {error.message || 'Lỗi kết nối máy chủ AI.'}
-            </div>
-          )}
-        </div>
+            {error && (
+              <div
+                role="alert"
+                className="rounded-xl border border-danger-border bg-danger-soft px-4 py-3 text-xs text-danger"
+              >
+                Không thể phản hồi: {error.message || 'Lỗi kết nối máy chủ AI.'}
+              </div>
+            )}
+          </div>
+        )}
+        <div ref={bottomRef} className="h-4" />
+      </div>
 
+      <div className="sticky bottom-0 mt-auto bg-canvas pb-3 pt-2">
         <form
           onSubmit={(e) => {
             e.preventDefault();
             handleAsk(input);
           }}
-          className="flex items-end gap-2.5 border-t border-brand-border bg-surface p-3.5"
+          className="flex items-end gap-2 rounded-2xl border border-brand-border bg-surface p-2 shadow-sm focus-within:border-brand"
         >
           <textarea
-            rows={2}
+            rows={1}
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => {
@@ -473,14 +492,15 @@ export function AdminAssistantClient() {
                 handleAsk(input);
               }
             }}
-            placeholder="Đặt câu hỏi thống kê, đối soát dòng tiền, đơn quá hạn… (Enter để gửi)"
-            className="min-h-[48px] flex-1 resize-none rounded-xl border border-brand-border bg-surface-subtle/40 px-3.5 py-2.5 text-sm text-foreground placeholder:text-brand-muted focus:border-brand focus:bg-surface focus:outline-none"
+            placeholder="Hỏi về doanh thu, đối soát VietQR, đơn hàng hoặc thống kê…"
+            className="max-h-36 min-h-[42px] flex-1 resize-none bg-transparent px-3 py-2 text-sm text-foreground placeholder:text-brand-muted focus:outline-none"
           />
           {isBusy ? (
             <button
               type="button"
               onClick={() => void stop()}
-              className="inline-flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-danger-border bg-danger-soft px-4 text-xs font-semibold text-danger hover:bg-danger/10"
+              aria-label="Dừng"
+              className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-danger-soft px-3.5 text-xs font-semibold text-danger hover:bg-danger/15"
             >
               <Square className="h-3.5 w-3.5 fill-current" />
               Dừng
@@ -489,10 +509,10 @@ export function AdminAssistantClient() {
             <button
               type="submit"
               disabled={!input.trim()}
-              className="inline-flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-nocturne px-4 text-xs font-semibold text-surface transition-colors hover:bg-brand disabled:cursor-not-allowed disabled:opacity-45"
+              aria-label="Hỏi AI"
+              className="inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-[#111318] text-white transition-colors hover:bg-brand disabled:cursor-not-allowed disabled:opacity-35"
             >
-              <SendHorizontal className="h-3.5 w-3.5" />
-              Hỏi AI
+              <ArrowUp className="h-4 w-4" />
             </button>
           )}
         </form>

@@ -193,11 +193,15 @@ async function run() {
       await page.getByRole('link', { name: 'Trợ lý BI' }).first().click();
       await page.waitForURL((u) => u.pathname === '/admin/assistant', { timeout: 15000 });
       await page.getByRole('heading', { name: /Trợ lý AI BI/ }).waitFor({ state: 'visible', timeout: 10000 });
+      await page.screenshot({
+        path: 'C:/Users/hp/.gemini/antigravity/brain/e2133672-09f0-4cdd-9fda-d6ebeba68b47/screenshots/admin_ai_empty.png',
+        fullPage: true,
+      });
 
       // Question 1: Function tool getLedgerAndOverview
       await page
         .getByRole('button', {
-          name: /Đối soát 2 dòng tiền hiện tại/,
+          name: /Đối soát 2 dòng tiền/,
         })
         .click();
 
@@ -215,13 +219,13 @@ async function run() {
       await page.getByRole('button', { name: 'Hỏi AI' }).click();
       await page.getByRole('button', { name: 'Hỏi AI' }).waitFor({ state: 'visible', timeout: 45000 });
       await page
-        .getByText(/PostgreSQL Read-Only \(ai_readonly/)
+        .getByText(/Truy vấn dữ liệu trực tiếp/)
         .first()
         .waitFor({ state: 'visible', timeout: 15000 });
 
       // Expand SQL details to verify executed SQL is inspectable
       await page
-        .locator('details summary', { hasText: 'PostgreSQL Read-Only' })
+        .locator('details summary', { hasText: 'Truy vấn dữ liệu trực tiếp' })
         .first()
         .click();
 

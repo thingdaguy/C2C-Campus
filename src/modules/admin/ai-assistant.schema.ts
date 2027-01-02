@@ -1,15 +1,15 @@
 export const ADMIN_AI_ALLOWED_MODELS = [
   {
     id: 'gemini-3-flash-preview',
-    label: 'Gemini 3 Flash (Khuyên dùng · p/p tốt nhất)',
+    label: 'Gemini 3 Flash',
   },
   {
     id: 'gemini-2.5-flash',
-    label: 'Gemini 2.5 Flash (Tiết kiệm nhất)',
+    label: 'Gemini 2.5 Flash',
   },
   {
     id: 'gemini-2.5-pro',
-    label: 'Gemini 2.5 Pro (Phân tích sâu)',
+    label: 'Gemini 2.5 Pro',
   },
 ] as const;
 
