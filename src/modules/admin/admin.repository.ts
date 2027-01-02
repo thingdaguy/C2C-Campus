@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/prisma';
 import {
   Prisma,
+  type PrismaClient,
   type ListingStatus,
   type OrderStatus,
   type WithdrawalStatus,
@@ -8,9 +9,9 @@ import {
 import { PAGE_SIZE, type AdminQuery } from './admin.schema';
 
 export const adminRepository = {
-  async analyticsData() {
+  async analyticsData(db: PrismaClient = prisma) {
     const [orders, events, courses, points, quotaPurchases] = await Promise.all([
-      prisma.order.findMany({
+      db.order.findMany({
         select: {
           status: true,
           totalAmount: true,
@@ -22,7 +23,7 @@ export const adminRepository = {
           payment: { select: { method: true, status: true, amount: true } },
         },
       }),
-      prisma.behaviorEvent.findMany({
+      db.behaviorEvent.findMany({
         select: {
           createdAt: true,
           courseCode: true,
@@ -30,9 +31,9 @@ export const adminRepository = {
           eventType: true,
         },
       }),
-      prisma.course.findMany(),
-      prisma.meetingPoint.findMany(),
-      prisma.listingQuotaPurchase.findMany({
+      db.course.findMany(),
+      db.meetingPoint.findMany(),
+      db.listingQuotaPurchase.findMany({
         where: { status: 'PAID' },
         select: { amount: true, slots: true, qrUrl: true, paidAt: true },
       }),
@@ -200,7 +201,8 @@ export const adminRepository = {
     ]);
     return { rows, total };
   },
-  async overview() {
+  async overview(db: PrismaClient = prisma) {
+    const isReadOnlyClient = db !== prisma;
     const [
       orders,
       withdrawals,
@@ -217,34 +219,41 @@ export const adminRepository = {
       vietqrOrderPayments,
       escrowVietqrOrders,
     ] = await Promise.all([
-      prisma.order.groupBy({
+      db.order.groupBy({
         by: ['status'],
         _sum: { totalAmount: true },
         _count: true,
       }),
-      prisma.withdrawalRequest.groupBy({
+      db.withdrawalRequest.groupBy({
         by: ['status'],
         _sum: { amount: true },
         _count: true,
       }),
-      prisma.listing.count({ where: { status: 'ACTIVE' } }),
-      prisma.listing.count({ where: { status: 'HIDDEN' } }),
-      prisma.studentUser.count({ where: { status: 'ACTIVE' } }),
-      prisma.securityAuditLog.count({ where: { riskLevel: 'HIGH' } }),
-      prisma.order.findMany({
+      db.listing.count({ where: { status: 'ACTIVE' } }),
+      db.listing.count({ where: { status: 'HIDDEN' } }),
+      db.studentUser.count({ where: { status: 'ACTIVE' } }),
+      db.securityAuditLog.count({ where: { riskLevel: 'HIGH' } }),
+      db.order.findMany({
         take: 6,
         orderBy: { createdAt: 'desc' },
-        include: {
+        select: {
+          id: true,
+          orderCode: true,
+          status: true,
+          totalAmount: true,
+          createdAt: true,
+          customLocationLabel: true,
+          ...(isReadOnlyClient ? {} : { guestName: true }),
           buyer: { select: { fullName: true, faculty: true } },
           meetingPoint: { select: { buildingName: true } },
         },
       }),
-      prisma.listing.groupBy({
+      db.listing.groupBy({
         by: ['category'],
         where: { status: 'ACTIVE' },
         _count: true,
       }),
-      prisma.order.findMany({
+      db.order.findMany({
         select: {
           createdAt: true,
           totalAmount: true,
@@ -253,27 +262,27 @@ export const adminRepository = {
           seller: { select: { faculty: true } },
         },
       }),
-      prisma.behaviorEvent.groupBy({
+      db.behaviorEvent.groupBy({
         by: ['courseCode'],
         where: { courseCode: { not: 'GENERAL' } },
         _count: true,
         orderBy: { _count: { courseCode: 'desc' } },
         take: 1,
       }),
-      prisma.studentUser.aggregate({
+      db.studentUser.aggregate({
         _sum: { walletBalance: true },
       }),
-      prisma.listingQuotaPurchase.findMany({
+      db.listingQuotaPurchase.findMany({
         where: { status: 'PAID' },
         select: { amount: true, slots: true, qrUrl: true },
       }),
-      prisma.payment.groupBy({
+      db.payment.groupBy({
         by: ['status'],
         where: { method: 'VIETQR', status: { in: ['PAID', 'REFUNDED'] } },
         _sum: { amount: true },
         _count: true,
       }),
-      prisma.order.findMany({
+      db.order.findMany({
         where: {
           status: { in: ['PAID', 'DISPUTED'] },
           payment: { method: 'VIETQR', status: 'PAID' },
@@ -340,7 +349,7 @@ export const adminRepository = {
 
     const topCode = topCourses[0]?.courseCode;
     const topCourseMeta = topCode
-      ? await prisma.course.findUnique({
+      ? await db.course.findUnique({
           where: { courseCode: topCode },
           select: { courseCode: true, courseName: true },
         })

@@ -1,3 +1,5 @@
+import type { PrismaClient } from '@prisma/client';
+import { prisma } from '@/lib/prisma';
 import { adminRepository } from './admin.repository';
 
 export interface AnalyticsFilter {
@@ -17,8 +19,11 @@ const FUNNEL_STEPS = [
   { key: 'purchase', label: 'Hoàn tất mua' },
 ] as const;
 
-export async function getAnalytics(filter: AnalyticsFilter = {}) {
-  const data = await adminRepository.analyticsData();
+export async function getAnalytics(
+  filter: AnalyticsFilter = {},
+  db: PrismaClient = prisma,
+) {
+  const data = await adminRepository.analyticsData(db);
   const courseFaculty = new Map(
     data.courses.map((c) => [c.courseCode, c.faculty]),
   );
